@@ -1,6 +1,14 @@
 import { QRCodeSVG } from 'qrcode.react';
 
-export function QrCodeSvg({ value, size = 144 }: { value: string; size?: number }) {
+export function QrCodeSvg({
+  value,
+  size = 144,
+  label = 'Kode QR ISTTS Pengesahan Proposal',
+}: {
+  value: string;
+  size?: number;
+  label?: string;
+}) {
   return (
     <QRCodeSVG
       value={value}
@@ -9,7 +17,7 @@ export function QrCodeSvg({ value, size = 144 }: { value: string; size?: number 
       marginSize={4}
       fgColor="#0F2A66"
       role="img"
-      aria-label={`Kode QR ${value}`}
+      aria-label={label}
     />
   );
 }

@@ -3,6 +3,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
 import { formatDateId } from '../../utils/format';
+import { isRejectedStatus } from '../../utils/revision';
 
 export const KaprodiDashboard: React.FC = () => {
   const { currentUser, theses, lecturers, period, navigateWithContext, setActiveTab } =
@@ -11,7 +12,7 @@ export const KaprodiDashboard: React.FC = () => {
 
   const awaitingPlotting = theses.filter((t) => t.proposalReviewers.length === 0);
   const readyForSchedule = theses.filter(
-    (t) => t.proposalReviewers.length > 0 && !t.defenseSchedule && t.status !== 'Ditolak',
+    (t) => t.proposalReviewers.length > 0 && !t.defenseSchedule && !isRejectedStatus(t.status),
   );
 
   const stageCounts = [

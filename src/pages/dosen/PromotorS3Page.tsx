@@ -22,6 +22,7 @@ const DOCTORAL_STAGES: DoctoralStage[] = [
 
 export const PromotorS3Page: React.FC = () => {
   const {
+    currentUser,
     doctoralStudents,
     reviewDoctoralLog,
     addDoctoralLogNote,
@@ -30,7 +31,12 @@ export const PromotorS3Page: React.FC = () => {
     showToast,
   } = usePortal();
 
-  const [selectedId, setSelectedId] = useState<string>(doctoralStudents[0]?.id ?? '');
+  const myDoctoralStudents = useMemo(
+    () => doctoralStudents.filter((s) => !s.promoterId || s.promoterId === currentUser?.id),
+    [doctoralStudents, currentUser],
+  );
+
+  const [selectedId, setSelectedId] = useState<string>(myDoctoralStudents[0]?.id ?? '');
   const [logModalOpen, setLogModalOpen] = useState(false);
   const [logTopic, setLogTopic] = useState('');
   const [logSummary, setLogSummary] = useState('');
@@ -49,8 +55,8 @@ export const PromotorS3Page: React.FC = () => {
   const [stageNote, setStageNote] = useState('');
 
   const activeStudent: DoctoralStudentRecord | undefined = useMemo(
-    () => doctoralStudents.find((s) => s.id === selectedId) ?? doctoralStudents[0],
-    [doctoralStudents, selectedId],
+    () => myDoctoralStudents.find((s) => s.id === selectedId) ?? myDoctoralStudents[0],
+    [myDoctoralStudents, selectedId],
   );
 
   if (!activeStudent) {
@@ -153,7 +159,7 @@ export const PromotorS3Page: React.FC = () => {
               <h2 className="headline-sm text-ink">Kandidat Doktor Bimbingan</h2>
             </div>
             <div className="divide-y divide-border">
-              {doctoralStudents.map((student) => {
+              {myDoctoralStudents.map((student) => {
                 const isSelected = student.id === activeStudent.id;
                 return (
                   <button

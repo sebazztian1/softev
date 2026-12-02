@@ -122,7 +122,7 @@ test('30. QR pada layar terdekode menjadi token yang unik lintas pengajuan mahas
   const next = aktif(await state(page));
   expect(next.submissions[0].versionLabel).toBe('Revisi v1.0');
   expect(next.revisionQrToken).toBe('ISTTS-REV-221116942-V8');
-  await expect(page.getByText(next.revisionQrToken, { exact: true })).toBeVisible();
+  await expect(page.getByText(next.revisionQrToken, { exact: true })).toHaveCount(0);
   expect(await readQr(page)).toBe(next.revisionQrToken);
 });
 

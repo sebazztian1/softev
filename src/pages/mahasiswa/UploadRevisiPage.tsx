@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AlertBanner } from '../../components/ui/AlertBanner';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { FileDropzone } from '../../components/ui/FileDropzone';
@@ -7,6 +7,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
 import type { ThesisRecord, UserAccount } from '../../types/portal';
 import { formatCountdown, formatDateTimeId, getLecturerName } from '../../utils/format';
+import { downloadQrSvgAsPng } from '../../utils/qrScanner';
 import { getRevisionDetails, needsRevision } from '../../utils/revision';
 import { advisorQuotaFull } from '../../utils/studentSubmission';
 
@@ -108,6 +109,7 @@ function RevisionForm({ thesis, student }: { thesis: ThesisRecord; student: User
 export function UploadRevisiPage() {
   const { currentUser, studentThesis: thesis, period, setActiveTab } = usePortal();
   const deadline = thesis?.revisionDeadline ?? period.revisionDeadline;
+  const qrContainerRef = useRef<HTMLDivElement | null>(null);
   const [countdown, setCountdown] = useState(() => formatCountdown(deadline));
   useEffect(() => {
     let timer: number;
@@ -153,13 +155,35 @@ export function UploadRevisiPage() {
             <section className="student-panel p-[var(--panel-inset)]">
               <h2 className="headline-sm text-navy">{waiting ? 'Revisi menunggu verifikasi' : 'Revisi terakhir'}</h2>
               <div className="mt-3 flex flex-wrap items-center gap-4">
-                {qrToken && <QrCodeSvg value={qrToken} size={132} />}
+                {qrToken && (
+                  <div ref={qrContainerRef} className="shrink-0">
+                    <QrCodeSvg value={qrToken} size={132} />
+                  </div>
+                )}
                 <div className="min-w-0 flex-1 basis-44 space-y-1">
                   <p className="body-semibold break-all">{revision.fileName}</p>
                   <p className="code-meta text-ink-secondary">{revision.versionLabel} · {formatDateTimeId(revision.uploadedAt)}</p>
-                  {qrToken && <p className="font-mono text-sm break-all text-ink">{qrToken}</p>}
-                  {waiting && qrToken && <p className="body-base text-ink-secondary">Tunjukkan kode QR ini kepada pembimbing atau Kaprodi.</p>}
-                  <button className="student-link" onClick={() => setActiveTab('download-proposal')}>Lihat berkas</button>
+                  <p className="code-meta text-ink-secondary">Proposal · {thesis.newTitle ?? thesis.title}</p>
+                  {waiting && qrToken && (
+                    <p className="body-base text-ink-secondary">
+                      QR ini khusus untuk pengesahan revisi proposal ini. Saat dipindai pembimbing, TTD pengesahan otomatis dibubuhkan pada PDF.
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-4 pt-1">
+                    <button className="student-link" onClick={() => setActiveTab('download-proposal')}>Lihat berkas</button>
+                    {qrToken && (
+                      <button
+                        type="button"
+                        className="student-link"
+                        onClick={() => {
+                          const svg = qrContainerRef.current?.querySelector('svg');
+                          if (svg) downloadQrSvgAsPng(svg, `QR_Pengesahan_${thesis.id}.png`);
+                        }}
+                      >
+                        Unduh gambar QR
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             </section>

@@ -1,4 +1,5 @@
 import type { AcademicPeriod, LecturerProfile, MaxQuotaSetting, ThesisRecord, UserAccount } from '../types/portal';
+import { isRejectedStatus } from './revision';
 
 type Student = Pick<UserAccount, 'id' | 'department'>;
 
@@ -31,7 +32,7 @@ export function advisorQuotaFull(
   );
   const assigned = new Set(
     theses.filter((thesis) =>
-      !thesis.isArchived && thesis.status !== 'Ditolak' && thesis.studentId !== student.id &&
+      !thesis.isArchived && !isRejectedStatus(thesis.status) && thesis.studentId !== student.id &&
       thesis.programStudi === student.department && thesis.semester === period.semesterLabel &&
       (thesis.advisor1Id === lecturer.id || thesis.advisor2Id === lecturer.id),
     ).map((thesis) => thesis.studentId),

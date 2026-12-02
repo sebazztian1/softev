@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Eye, QrCode, Sparkles, UserCheck, XCircle } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, Eye, QrCode, Sparkles, Upload, UserCheck, XCircle } from 'lucide-react';
 import { AlertBanner } from '../../components/ui/AlertBanner';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Modal } from '../../components/ui/Modal';
@@ -8,6 +8,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
 import { ThesisRecord } from '../../types/portal';
 import { getLecturerName } from '../../utils/format';
+import { decodeQrFromImageFile, findThesisByQrScan } from '../../utils/qrScanner';
 
 export const PlottingReviewerPage: React.FC = () => {
   const {
@@ -35,9 +36,9 @@ export const PlottingReviewerPage: React.FC = () => {
   const [selectedExaminers, setSelectedExaminers] = useState<string[]>([]);
 
   // QR Approval State
-  const [qrInput, setQrInput] = useState('');
   const [qrTarget, setQrTarget] = useState<ThesisRecord | null>(null);
   const [qrNotes, setQrNotes] = useState('Revisi telah memenuhi syarat Program Studi.');
+  const qrFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (activeSubTab === 'penguji-ta') setTab('penguji-ta');
@@ -48,7 +49,6 @@ export const PlottingReviewerPage: React.FC = () => {
       const target = theses.find((t) => t.id === focusedThesisId);
       if (target) {
         if (activeSubTab === 'qr-approval') {
-          setQrInput(target.revisionQrToken ?? target.id);
           setQrTarget(target);
         } else {
           openProposalPlotModal(target);
@@ -150,26 +150,47 @@ export const PlottingReviewerPage: React.FC = () => {
     if (ok) setTaThesis(null);
   };
 
-  const handleLookupQr = (tokenValue: string) => {
-    const clean = tokenValue.trim().toLowerCase();
-    const found = theses.find(
-      (t) =>
-        t.id.toLowerCase() === clean ||
-        (t.revisionQrToken && t.revisionQrToken.toLowerCase() === clean),
-    );
+  const handleLookupQr = (scannedValue: string) => {
+    const found = findThesisByQrScan(theses, scannedValue);
     if (!found) {
-      showToast('Token QR tidak ditemukan.', 'error');
+      showToast('Kode QR revisi proposal tidak ditemukan.', 'error');
       setQrTarget(null);
       return;
     }
-    setQrInput(found.revisionQrToken ?? found.id);
     setQrTarget(found);
   };
 
-  const handleQrDecision = (decision: 'Diterima' | 'Ditolak') => {
+  const handleQrImageSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const decoded = await decodeQrFromImageFile(file);
+      if (!decoded) {
+        showToast('Kode QR tidak terdeteksi pada gambar yang dipilih.', 'error');
+        return;
+      }
+      const found = findThesisByQrScan(theses, decoded);
+      if (!found) {
+        showToast('Kode QR tidak cocok dengan proposal revisi di sistem.', 'error');
+        return;
+      }
+      setQrTarget(found);
+      await approveRevisionByQr(
+        found.id,
+        'Diterima',
+        qrNotes.trim() || 'Verifikasi revisi dan pembubuhan TTD PDF oleh Kaprodi melalui pemindaian QR.',
+      );
+      setQrTarget((prev) => theses.find((t) => t.id === (prev?.id ?? found.id)) ?? found);
+    } catch {
+      showToast('Gambar QR gagal dibaca.', 'error');
+    }
+  };
+
+  const handleQrDecision = async (decision: 'Diterima' | 'Ditolak') => {
     if (!qrTarget) return;
-    const ok = approveRevisionByQr(
-      qrTarget.revisionQrToken ?? qrTarget.id,
+    const ok = await approveRevisionByQr(
+      qrTarget.id,
       decision,
       qrNotes.trim() || 'Verifikasi revisi oleh Kaprodi melalui QR Code.',
     );
@@ -381,25 +402,29 @@ export const PlottingReviewerPage: React.FC = () => {
             <AlertBanner
               variant="info"
               title="Persetujuan Revisi Proposal melalui Pemindaian QR Code"
-              description="Kaprodi dapat menyetujui atau menolak hasil revisi mahasiswa langsung melalui token QR tanpa mengunduh ulang PDF secara manual."
+              description="Kaprodi dapat memindai gambar QR atau memilih QR per proposal di sebelah kanan untuk menyetujui revisi dan membubuhkan pengesahan ke PDF tanpa menampilkan token QR."
             />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div className="lg:col-span-7 space-y-4">
-                <div className="flex flex-col sm:flex-row gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-canvas p-4">
+                  <p className="body-base text-ink-secondary">
+                    Unggah gambar QR pengesahan proposal untuk memverifikasi dan menandatangani PDF secara otomatis.
+                  </p>
                   <input
-                    type="text"
-                    value={qrInput}
-                    onChange={(e) => setQrInput(e.target.value)}
-                    placeholder="Masukkan token QR revisi (misal: ISTTS-REV-221116942-V1)"
-                    className="input-field flex-1"
+                    ref={qrFileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    onChange={(e) => void handleQrImageSelected(e)}
+                    className="sr-only"
                   />
                   <button
                     type="button"
-                    onClick={() => handleLookupQr(qrInput)}
+                    onClick={() => qrFileInputRef.current?.click()}
                     className="btn-primary shrink-0"
                   >
-                    Verifikasi QR
+                    <Upload className="w-4 h-4 stroke-[1.5]" />
+                    Pindai Gambar QR
                   </button>
                 </div>
 
@@ -408,12 +433,14 @@ export const PlottingReviewerPage: React.FC = () => {
                     <div className="flex items-start justify-between gap-3 pb-3 border-b border-border">
                       <div>
                         <p className="code-meta text-navy font-semibold">
-                          Token: {qrTarget.revisionQrToken}
+                          QR Terverifikasi untuk Proposal
                         </p>
                         <h3 className="headline-sm text-ink mt-1">
-                          {qrTarget.studentName} ({qrTarget.studentNim})
+                          {qrTarget.newTitle ?? qrTarget.title}
                         </h3>
-                        <p className="body-base text-ink-secondary">{qrTarget.title}</p>
+                        <p className="body-base text-ink-secondary mt-0.5">
+                          {qrTarget.studentName} ({qrTarget.studentNim})
+                        </p>
                       </div>
                       <StatusBadge status={qrTarget.status} />
                     </div>
@@ -434,7 +461,7 @@ export const PlottingReviewerPage: React.FC = () => {
                     <div className="flex justify-end gap-3 pt-2">
                       <button
                         type="button"
-                        onClick={() => handleQrDecision('Ditolak')}
+                        onClick={() => void handleQrDecision('Ditolak')}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-danger-border bg-surface px-4 h-[42px] body-semibold text-danger hover:bg-danger-soft cursor-pointer"
                       >
                         <XCircle className="w-4 h-4 stroke-[1.5]" />
@@ -442,7 +469,7 @@ export const PlottingReviewerPage: React.FC = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleQrDecision('Diterima')}
+                        onClick={() => void handleQrDecision('Diterima')}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-success-border bg-success-soft px-4 h-[42px] body-semibold text-success hover:bg-success-border cursor-pointer"
                       >
                         <CheckCircle2 className="w-4 h-4 stroke-[1.5]" />
@@ -453,30 +480,37 @@ export const PlottingReviewerPage: React.FC = () => {
                 ) : (
                   <EmptyState
                     icon={QrCode}
-                    message="Pilih salah satu kode QR mahasiswa di sebelah kanan atau masukkan token QR."
+                    message="Pindai gambar QR proposal atau pilih salah satu kode QR proposal di sebelah kanan."
                   />
                 )}
               </div>
 
               <div className="lg:col-span-5 rounded-lg border border-border divide-y divide-border">
-                {qrCandidates.map((cand) => (
-                  <div key={cand.id} className="p-4 flex items-center gap-4">
-                    <QrCodeSvg value={cand.revisionQrToken ?? cand.id} size={72} />
-                    <div className="min-w-0 flex-1">
-                      <p className="body-semibold text-ink truncate">{cand.studentName}</p>
-                      <p className="code-meta text-navy font-semibold truncate">
-                        {cand.revisionQrToken}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => handleLookupQr(cand.revisionQrToken ?? cand.id)}
-                        className="label-md text-navy hover:underline mt-1 cursor-pointer"
-                      >
-                        Pindai QR ini
-                      </button>
+                {qrCandidates.map((cand) => {
+                  const proposalTitle = cand.newTitle ?? cand.title;
+                  return (
+                    <div key={cand.id} className="p-4 flex items-center gap-4">
+                      <QrCodeSvg
+                        value={cand.revisionQrToken ?? cand.id}
+                        size={72}
+                        label={`QR Pengesahan Proposal ${proposalTitle}`}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="body-semibold text-ink line-clamp-2">{proposalTitle}</p>
+                        <p className="code-meta text-ink-secondary mt-0.5">
+                          {cand.studentName} ({cand.studentNim})
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => handleLookupQr(cand.id)}
+                          className="label-md text-navy hover:underline mt-1 cursor-pointer"
+                        >
+                          Pilih QR Proposal ini
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>

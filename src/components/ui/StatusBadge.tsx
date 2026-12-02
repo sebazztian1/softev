@@ -20,6 +20,10 @@ const STYLE_MAP: Record<
   BadgeVariant,
   { container: string; icon: React.ComponentType<{ className?: string }> }
 > = {
+  Approved: {
+    container: 'bg-success-soft text-success border-success-border',
+    icon: CheckCircle2,
+  },
   Diterima: {
     container: 'bg-success-soft text-success border-success-border',
     icon: CheckCircle2,
@@ -36,6 +40,14 @@ const STYLE_MAP: Record<
     container: 'bg-success-soft text-success border-success-border',
     icon: CheckCircle2,
   },
+  Minor: {
+    container: 'bg-warning-soft text-warning border-warning-border',
+    icon: AlertTriangle,
+  },
+  Major: {
+    container: 'bg-warning-soft text-warning border-warning-border',
+    icon: AlertTriangle,
+  },
   'Perlu Revisi': {
     container: 'bg-warning-soft text-warning border-warning-border',
     icon: AlertTriangle,
@@ -51,6 +63,10 @@ const STYLE_MAP: Record<
   Reserved: {
     container: 'bg-info-soft text-info border-info-border',
     icon: BookmarkCheck,
+  },
+  Rejected: {
+    container: 'bg-danger-soft text-danger border-danger-border',
+    icon: XCircle,
   },
   Ditolak: {
     container: 'bg-danger-soft text-danger border-danger-border',

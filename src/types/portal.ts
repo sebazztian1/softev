@@ -5,13 +5,18 @@ export type DosenStructuralRole =
   | 'promotor-s3'
   | 'koordinator-jadwal';
 
+export type DosenScenario = 'pembimbing' | 'penguji';
+
+export type ProposalDecisionStatus = 'Approved' | 'Minor' | 'Major' | 'Rejected';
+
 export type AcademicStatus =
   | 'Menunggu Verifikasi'
   | 'Perlu Revisi'
   | 'Diperbaiki'
   | 'Perbaikan Bersyarat'
   | 'Diterima'
-  | 'Ditolak';
+  | 'Ditolak'
+  | ProposalDecisionStatus;
 
 export type RevisionApprovalMethod = 'ttd-dosen' | 'qr-opsional';
 
@@ -32,6 +37,7 @@ export type DoctoralStage =
 export interface UserAccount {
   id: string;
   role: UserRole;
+  dosenScenario?: DosenScenario;
   username: string;
   name: string;
   identifier: string; // NRP/NIM for mahasiswa, NIDN for dosen/kaprodi
@@ -192,6 +198,8 @@ export interface OfficialTemplate {
 export interface NotificationItem {
   id: string;
   targetRole: UserRole | 'all';
+  targetLecturerId?: string;
+  targetDosenScenario?: DosenScenario;
   title: string;
   message: string;
   createdAt: string;
@@ -256,6 +264,7 @@ export interface DoctoralPublication {
 
 export interface DoctoralStudentRecord {
   id: string;
+  promoterId?: string;
   name: string;
   nim: string;
   programStudi: string;
@@ -272,6 +281,7 @@ export interface DoctoralStudentRecord {
 
 export interface LecturerScheduleItem {
   id: string;
+  lecturerId?: string;
   dayOfWeek: string;
   date: string; // YYYY-MM-DD
   startTime: string; // HH:mm

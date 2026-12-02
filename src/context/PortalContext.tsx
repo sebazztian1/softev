@@ -7,6 +7,8 @@ import {
   SEED_LATE_REVISION_STUDENT,
   SEED_LATE_REVISION_THESIS,
   SEED_QUOTA_ALLOCATION,
+  SEED_EXAMINER_DOSEN,
+  SEED_PENGUJI_THESES,
   SEED_ARCHIVE,
   SEED_BAA_ROOM_SLOTS,
   SEED_DOCTORAL_STUDENTS,
@@ -24,11 +26,11 @@ import {
   AcademicStatus,
   ArchiveEntry,
   BaaRoomSlot,
-  DefenseRubricScore,
   DefenseSchedule,
   DoctoralPublication,
   DoctoralStage,
   DoctoralStudentRecord,
+  DosenScenario,
   DosenStructuralRole,
   EvaluationRecord,
   LecturerProfile,
@@ -46,8 +48,25 @@ import {
 } from '../types/portal';
 import { deleteFileBlob, saveFileBlob } from '../utils/fileStorage';
 import { flushSync } from 'react-dom';
-import { getRevisionDetails, needsRevision, nextRevisionToken, type RevisionDetails } from '../utils/revision';
-import { formatDateTimeId, formatFileSize } from '../utils/format';
+import {
+  getDosenScenario,
+  isDosenPenguji,
+} from '../utils/lecturerScope';
+import {
+  getRevisionDetails,
+  isApprovedStatus,
+  needsRevision,
+  nextRevisionToken,
+  type RevisionDetails,
+} from '../utils/revision';
+import {
+  formatDateTimeId,
+  formatFileSize,
+  resolvePdfPayload,
+  submissionPdf,
+} from '../utils/format';
+import { createSignedRevisionPdf } from '../utils/pdfSignature';
+import { findThesisByQrScan } from '../utils/qrScanner';
 import { getAdvisorQuotaError, getProposalDeadline, validateStudentPdf } from '../utils/studentSubmission';
 
 const STORAGE_KEY = 'istts_portal_ta_state_v3';
@@ -55,6 +74,7 @@ const STORAGE_KEY = 'istts_portal_ta_state_v3';
 interface PersistedState {
   accounts: Record<UserRole, UserAccount>;
   studentAccounts: UserAccount[];
+  dosenAccounts: UserAccount[];
   currentRole: UserRole | null;
   activeTab: string;
   activeSubTab: string | null;
@@ -86,12 +106,13 @@ function buildInitialState(): PersistedState {
   return {
     accounts: SEED_ACCOUNTS,
     studentAccounts: [SEED_ACCOUNTS.mahasiswa, SEED_NEW_STUDENT, SEED_QUOTA_STUDENT, SEED_LATE_STUDENT, SEED_LATE_REVISION_STUDENT],
+    dosenAccounts: [SEED_ACCOUNTS.dosen, SEED_EXAMINER_DOSEN],
     currentRole: null,
     activeTab: 'dashboard',
     activeSubTab: null,
     focusedThesisId: null,
     lecturers: SEED_LECTURERS,
-    theses: [...SEED_THESES, SEED_QUOTA_ALLOCATION, SEED_LATE_REVISION_THESIS],
+    theses: [...SEED_THESES, SEED_QUOTA_ALLOCATION, SEED_LATE_REVISION_THESIS, ...SEED_PENGUJI_THESES],
     topics: SEED_TOPICS,
     pendingTopic: null,
     archive: SEED_ARCHIVE,
@@ -129,35 +150,86 @@ function loadState(): PersistedState {
     if (!raw) return buildInitialState();
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
     const fallback = buildInitialState();
+    const missingExaminer = !parsed.dosenAccounts?.some(account => account.id === SEED_EXAMINER_DOSEN.id);
+    const mergedLecturers = parsed.lecturers
+      ? Array.from(new Map([
+          ...parsed.lecturers,
+          ...(missingExaminer ? fallback.lecturers : []),
+        ].map(l => [l.id, l])).values())
+      : fallback.lecturers;
+    const mergedThesesBase = parsed.theses
+      ? [...parsed.theses, ...(!parsed.studentAccounts?.some(account => account.id === SEED_QUOTA_STUDENT.id) &&
+          !parsed.theses.some(thesis => thesis.id === SEED_QUOTA_ALLOCATION.id) ? [SEED_QUOTA_ALLOCATION] : []),
+          ...(!parsed.studentAccounts?.some(account => account.id === SEED_LATE_REVISION_STUDENT.id) &&
+          !parsed.theses.some(thesis => thesis.studentId === SEED_LATE_REVISION_STUDENT.id)
+            ? [SEED_LATE_REVISION_THESIS] : []),
+          ...(missingExaminer
+            ? SEED_PENGUJI_THESES.filter(pt => !parsed.theses?.some(t => t.id === pt.id))
+            : [])]
+      : fallback.theses;
+    const mergedSchedules = parsed.lecturerSchedules
+      ? Array.from(new Map([
+          ...parsed.lecturerSchedules.map(s => ({ ...s, lecturerId: s.lecturerId ?? SEED_ACCOUNTS.dosen.id })),
+          ...(missingExaminer ? fallback.lecturerSchedules.filter(s => s.lecturerId === SEED_EXAMINER_DOSEN.id) : []),
+        ].map(s => [s.id, s])).values())
+      : fallback.lecturerSchedules;
+    const mergedNotifications = parsed.notifications
+      ? [
+          ...parsed.notifications.map((n) => {
+            if (n.targetRole !== 'dosen' || n.targetDosenScenario) return n;
+            const seededMatch = fallback.notifications.find((fn) => fn.id === n.id);
+            return seededMatch
+              ? { ...n, targetLecturerId: seededMatch.targetLecturerId, targetDosenScenario: seededMatch.targetDosenScenario }
+              : n;
+          }),
+          ...(missingExaminer
+            ? fallback.notifications.filter(fn => fn.targetLecturerId === SEED_EXAMINER_DOSEN.id && !parsed.notifications?.some(n => n.id === fn.id))
+            : []),
+        ]
+      : fallback.notifications;
+    const mergedDoctoral = parsed.doctoralStudents
+      ? parsed.doctoralStudents.map(s => ({ ...s, promoterId: s.promoterId ?? SEED_ACCOUNTS.dosen.id }))
+      : fallback.doctoralStudents;
+
     return {
-      accounts: { ...fallback.accounts, ...parsed.accounts },
+      accounts: {
+        ...fallback.accounts,
+        ...parsed.accounts,
+        dosen: {
+          ...fallback.accounts.dosen,
+          ...parsed.accounts?.dosen,
+          dosenScenario: parsed.accounts?.dosen?.dosenScenario ?? (parsed.accounts?.dosen?.id === SEED_EXAMINER_DOSEN.id ? 'penguji' : 'pembimbing'),
+        },
+      },
       studentAccounts: Array.from(new Map([
         ...fallback.studentAccounts,
         ...(parsed.studentAccounts ?? []),
         parsed.accounts?.mahasiswa ?? fallback.accounts.mahasiswa,
       ].map(account => [account.id, account])).values()),
+      dosenAccounts: Array.from(new Map([
+        ...fallback.dosenAccounts,
+        ...(parsed.dosenAccounts ?? []),
+        ...(parsed.accounts?.dosen ? [{
+          ...parsed.accounts.dosen,
+          dosenScenario: parsed.accounts.dosen.dosenScenario ?? (parsed.accounts.dosen.id === SEED_EXAMINER_DOSEN.id ? 'penguji' as const : 'pembimbing' as const),
+        }] : []),
+      ].map(account => [account.id, account])).values()),
       currentRole: parsed.currentRole ?? null,
       activeTab: parsed.activeTab ?? 'dashboard',
       activeSubTab: parsed.activeSubTab ?? null,
       focusedThesisId: parsed.focusedThesisId ?? null,
-      lecturers: parsed.lecturers ?? fallback.lecturers,
-      theses: parsed.theses
-        ? [...parsed.theses, ...(!parsed.studentAccounts?.some(account => account.id === SEED_QUOTA_STUDENT.id) &&
-            !parsed.theses.some(thesis => thesis.id === SEED_QUOTA_ALLOCATION.id) ? [SEED_QUOTA_ALLOCATION] : []),
-            ...(!parsed.studentAccounts?.some(account => account.id === SEED_LATE_REVISION_STUDENT.id) &&
-            !parsed.theses.some(thesis => thesis.studentId === SEED_LATE_REVISION_STUDENT.id)
-              ? [SEED_LATE_REVISION_THESIS] : [])]
-        : fallback.theses,
+      lecturers: mergedLecturers,
+      theses: mergedThesesBase,
       topics: parsed.topics ?? fallback.topics,
       pendingTopic: parsed.pendingTopic ?? null,
       archive: parsed.archive ?? fallback.archive,
       templates: parsed.templates ?? fallback.templates,
-      notifications: parsed.notifications ?? fallback.notifications,
+      notifications: mergedNotifications,
       period: parsed.period ?? fallback.period,
       maxQuotas: parsed.maxQuotas ?? fallback.maxQuotas,
       baaRoomSlots: parsed.baaRoomSlots ?? fallback.baaRoomSlots,
-      doctoralStudents: parsed.doctoralStudents ?? fallback.doctoralStudents,
-      lecturerSchedules: parsed.lecturerSchedules ?? fallback.lecturerSchedules,
+      doctoralStudents: mergedDoctoral,
+      lecturerSchedules: mergedSchedules,
     };
   } catch {
     return buildInitialState();
@@ -221,7 +293,7 @@ interface PortalContextValue {
   showToast: (message: string, type?: ToastMessage['type']) => void;
   dismissToast: () => void;
   login: (identifier: string, password: string) => boolean;
-  loginAsRole: (role: UserRole, studentId?: string) => void;
+  loginAsRole: (role: UserRole, accountId?: string) => void;
   switchRole: (role: UserRole) => void;
   logout: () => void;
   updateProfile: (updates: Pick<UserAccount, 'name' | 'email'>) => void;
@@ -239,15 +311,14 @@ interface PortalContextValue {
     decision: 'Diterima' | 'Ditolak',
     notes: string,
     method?: RevisionApprovalMethod,
-  ) => boolean;
+  ) => Promise<boolean>;
   approveRevisionByQr: (
     qrTokenOrThesisId: string,
     decision: 'Diterima' | 'Ditolak',
     notes: string,
-  ) => boolean;
+  ) => Promise<boolean>;
   submitDefenseScore: (
     thesisId: string,
-    rubric: Omit<DefenseRubricScore, 'totalScore' | 'grade'>,
     decision: AcademicStatus,
     notes: string,
   ) => void;
@@ -289,17 +360,6 @@ interface PortalContextValue {
 }
 
 const PortalContext = createContext<PortalContextValue | null>(null);
-
-function computeGrade(score: number): string {
-  if (score >= 85) return 'A';
-  if (score >= 80) return 'A-';
-  if (score >= 75) return 'B+';
-  if (score >= 70) return 'B';
-  if (score >= 65) return 'B-';
-  if (score >= 60) return 'C+';
-  if (score >= 55) return 'C';
-  return 'D';
-}
 
 export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<PersistedState>(() => loadState());
@@ -345,9 +405,18 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return state.notifications
       .filter((n) => n.targetRole === currentUser.role || n.targetRole === 'all')
       .filter((n) => {
-        if (currentUser.role !== 'mahasiswa' || n.targetRole === 'all') return true;
-        if (!n.targetThesisId) return currentUser.id === SEED_ACCOUNTS.mahasiswa.id;
-        return state.theses.some(thesis => thesis.id === n.targetThesisId && thesis.studentId === currentUser.id);
+        if (currentUser.role === 'mahasiswa') {
+          if (n.targetRole === 'all') return true;
+          if (!n.targetThesisId) return currentUser.id === SEED_ACCOUNTS.mahasiswa.id;
+          return state.theses.some(thesis => thesis.id === n.targetThesisId && thesis.studentId === currentUser.id);
+        }
+        if (currentUser.role === 'dosen') {
+          if (n.targetRole === 'all') return true;
+          if (n.targetDosenScenario && n.targetDosenScenario !== getDosenScenario(currentUser)) return false;
+          if (n.targetLecturerId && n.targetLecturerId !== currentUser.id) return false;
+          return true;
+        }
+        return true;
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [state.notifications, state.theses, currentUser]);
@@ -365,10 +434,14 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     targetTab?: string,
     targetSubTab?: string,
     targetThesisId?: string,
+    targetLecturerId?: string,
+    targetDosenScenario?: DosenScenario,
   ): NotificationItem[] => [
     {
       id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       targetRole,
+      targetLecturerId,
+      targetDosenScenario,
       title,
       message,
       createdAt: new Date().toISOString(),
@@ -408,7 +481,11 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const login = (identifierInput: string, password: string): boolean => {
     const clean = identifierInput.trim().toLowerCase();
-    const matched = [...state.studentAccounts, ...Object.values(state.accounts)].find(
+    const matched = [
+      ...state.studentAccounts,
+      ...state.dosenAccounts,
+      ...Object.values(state.accounts),
+    ].find(
       (acc) =>
         acc.username.toLowerCase() === clean ||
         acc.identifier.toLowerCase() === clean ||
@@ -420,8 +497,14 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     setState((prev) => ({
       ...prev,
-      accounts: matched.role === 'mahasiswa' ? { ...prev.accounts, mahasiswa: matched } : prev.accounts,
+      accounts:
+        matched.role === 'mahasiswa'
+          ? { ...prev.accounts, mahasiswa: matched }
+          : matched.role === 'dosen'
+            ? { ...prev.accounts, dosen: matched }
+            : prev.accounts,
       studentAccounts: prev.studentAccounts.map(account => account.id === prev.accounts.mahasiswa.id ? prev.accounts.mahasiswa : account),
+      dosenAccounts: prev.dosenAccounts.map(account => account.id === prev.accounts.dosen.id ? prev.accounts.dosen : account),
       topics: matched.role === 'mahasiswa' && matched.id !== prev.accounts.mahasiswa.id ? releaseDraftTopic(prev) : prev.topics,
       pendingTopic: matched.role === 'mahasiswa' && matched.id !== prev.accounts.mahasiswa.id ? null : prev.pendingTopic,
       currentRole: matched.role,
@@ -433,14 +516,23 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return true;
   };
 
-  const loginAsRole = (role: UserRole, studentId = SEED_ACCOUNTS.mahasiswa.id) => {
-    const acc = role === 'mahasiswa'
-      ? state.studentAccounts.find(student => student.id === studentId) ?? state.accounts.mahasiswa
-      : state.accounts[role];
+  const loginAsRole = (role: UserRole, accountId?: string) => {
+    const acc =
+      role === 'mahasiswa'
+        ? state.studentAccounts.find(student => student.id === (accountId ?? SEED_ACCOUNTS.mahasiswa.id)) ?? state.accounts.mahasiswa
+        : role === 'dosen'
+          ? state.dosenAccounts.find(dosen => dosen.id === (accountId ?? SEED_ACCOUNTS.dosen.id)) ?? state.accounts.dosen
+          : state.accounts[role];
     setState((prev) => ({
       ...prev,
-      accounts: role === 'mahasiswa' ? { ...prev.accounts, mahasiswa: acc } : prev.accounts,
+      accounts:
+        role === 'mahasiswa'
+          ? { ...prev.accounts, mahasiswa: acc }
+          : role === 'dosen'
+            ? { ...prev.accounts, dosen: acc }
+            : prev.accounts,
       studentAccounts: prev.studentAccounts.map(account => account.id === prev.accounts.mahasiswa.id ? prev.accounts.mahasiswa : account),
+      dosenAccounts: prev.dosenAccounts.map(account => account.id === prev.accounts.dosen.id ? prev.accounts.dosen : account),
       topics: role === 'mahasiswa' && acc.id !== prev.accounts.mahasiswa.id ? releaseDraftTopic(prev) : prev.topics,
       pendingTopic: role === 'mahasiswa' && acc.id !== prev.accounts.mahasiswa.id ? null : prev.pendingTopic,
       currentRole: role,
@@ -487,6 +579,8 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       ...prev,
       studentAccounts: role === 'mahasiswa' ? prev.studentAccounts.map(account =>
         account.id === prev.accounts.mahasiswa.id ? { ...account, email: updates.email.trim() } : account) : prev.studentAccounts,
+      dosenAccounts: role === 'dosen' ? prev.dosenAccounts.map(account =>
+        account.id === prev.accounts.dosen.id ? { ...account, name: nextName, email: updates.email.trim(), initials } : account) : prev.dosenAccounts,
       accounts: {
         ...prev.accounts,
         [role]: {
@@ -516,15 +610,18 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         nextTab = 'dashboard';
       }
 
+      const updatedDosen = {
+        ...prev.accounts.dosen,
+        structuralRoles: nextRoles,
+      };
+
       return {
         ...prev,
         activeTab: nextTab,
+        dosenAccounts: prev.dosenAccounts.map(d => d.id === updatedDosen.id ? updatedDosen : d),
         accounts: {
           ...prev.accounts,
-          dosen: {
-            ...prev.accounts.dosen,
-            structuralRoles: nextRoles,
-          },
+          dosen: updatedDosen,
         },
       };
     });
@@ -614,7 +711,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           'plotting-reviewer', 'proposal', thesisId);
         notifications = pushNotification(notifications, 'dosen', 'Tugas Review Proposal Baru',
           `${student.name} mengajukan proposal (${payload.submissionType}) pada bidang ${payload.field}.`,
-          'tulis-review', 'review-list', thesisId);
+          'tulis-review', 'review-list', thesisId, payload.proposedAdvisor1Id, 'pembimbing');
         notifications = pushNotification(notifications, 'mahasiswa', 'Bukti pengajuan proposal',
           `${receipt.title}. Pembimbing: ${[receipt.advisor1Name, receipt.advisor2Name].filter(Boolean).join(' dan ')}. ` +
           `${receipt.semester}, ${formatDateTimeId(uploadedAt)}. ${file.name} (${formatFileSize(file.size)}).`,
@@ -700,11 +797,11 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         } : item);
         let notifications = pushNotification(prev.notifications, 'dosen',
           `Permintaan Persetujuan Revisi: ${student.name}`,
-          `${student.name} (${student.identifier}) mengunggah ${revision.versionLabel}. Pengesahan dapat dilakukan dengan TTD dosen atau QR Code opsional (${qrToken}).`,
-          'tulis-review', 'qr-approval', thesisId);
+          `${student.name} (${student.identifier}) mengunggah ${revision.versionLabel} untuk "${title}". Pengesahan dan TTD PDF dapat dilakukan via TTD langsung atau pemindaian QR proposal.`,
+          'tulis-review', 'qr-approval', thesisId, edited.advisor1Id || thesis.advisor1Id, 'pembimbing');
         notifications = pushNotification(notifications, 'kaprodi',
           `Revisi Siap Verifikasi QR: ${student.name}`,
-          `${student.name} mengunggah berkas revisi dengan token QR ${qrToken}.`,
+          `${student.name} mengunggah berkas ${revision.versionLabel} untuk "${title}" yang siap diverifikasi melalui QR Code.`,
           'plotting-reviewer', 'qr-approval', thesisId);
         return { ...prev, theses, notifications };
       }));
@@ -712,7 +809,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       await deleteFileBlob(fileId);
       throw error;
     }
-    showToast('Berkas revisi berhasil diunggah dan token QR telah diterbitkan');
+    showToast('Berkas revisi berhasil diunggah dan QR pengesahan proposal telah diterbitkan');
   };
 
   const submitDosenEvaluation = async (
@@ -765,9 +862,9 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       };
 
       const nextStage =
-        decision === 'Diterima' && target.stage === 'Revisi Proposal'
+        isApprovedStatus(decision) && target.stage === 'Revisi Proposal'
           ? ('Pengesahan Akhir' as const)
-          : decision === 'Perlu Revisi' && target.stage === 'Sidang Proposal'
+          : needsRevision(decision) && target.stage === 'Sidang Proposal'
             ? ('Revisi Proposal' as const)
             : target.stage;
 
@@ -777,8 +874,11 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               ...item,
               status: decision,
               stage: nextStage,
-              ...(target.stage === 'Revisi Proposal' && decision === 'Diterima'
+              ...(target.stage === 'Revisi Proposal' && isApprovedStatus(decision)
                 ? { revisionApprovalMethod: 'ttd-dosen' as const }
+                : {}),
+              ...(needsRevision(decision)
+                ? { revisionDeadline: prev.period.revisionDeadline }
                 : {}),
               updatedAt: new Date().toISOString(),
               evaluations: [newEval, ...item.evaluations],
@@ -794,7 +894,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         'mahasiswa',
         `Pembaruan Evaluasi: ${decision}`,
         `${dosen.name} memberikan status "${decision}" pada berkas Anda.`,
-        decision === 'Perlu Revisi' ? 'upload-revisi' : 'hasil-sidang',
+        needsRevision(decision) ? 'upload-revisi' : 'hasil-sidang',
       );
 
       return {
@@ -807,22 +907,17 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     showToast('Catatan review dan evaluasi berhasil disimpan');
   };
 
-  const approveRevision = (
+  const approveRevision = async (
     thesisIdOrQrToken: string,
     decision: 'Diterima' | 'Ditolak',
     notes: string,
     method: RevisionApprovalMethod = 'qr-opsional',
-  ): boolean => {
-    const clean = thesisIdOrQrToken.trim().toLowerCase();
-    const target = state.theses.find(
-      (t) =>
-        t.id.toLowerCase() === clean ||
-        (t.revisionQrToken && t.revisionQrToken.toLowerCase() === clean),
-    );
+  ): Promise<boolean> => {
+    const target = findThesisByQrScan(state.theses, thesisIdOrQrToken);
     if (!target) {
       showToast(
         method === 'qr-opsional'
-          ? 'Token QR revisi tidak ditemukan pada sistem.'
+          ? 'Kode QR revisi proposal tidak dikenali atau sudah diarsipkan.'
           : 'Data revisi mahasiswa tidak ditemukan pada sistem.',
         'error',
       );
@@ -830,7 +925,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
 
     const actor = currentUser ?? state.accounts.dosen;
-    const statusFinal: AcademicStatus = decision === 'Diterima' ? 'Diterima' : 'Perlu Revisi';
+    const statusFinal: AcademicStatus = decision === 'Diterima' ? 'Approved' : 'Minor';
     const evaluatorRole =
       actor.role === 'kaprodi'
         ? 'Kaprodi'
@@ -842,24 +937,74 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const noteSuffix =
       actor.role === 'kaprodi'
-        ? `(Verifikasi QR: ${target.revisionQrToken ?? target.id})`
+        ? '(Verifikasi QR Pengesahan Proposal)'
         : method === 'qr-opsional'
-          ? `(Persetujuan QR Opsional — Pengganti TTD Dosen: ${target.revisionQrToken ?? target.id})`
-          : '(Persetujuan Langsung / TTD Dosen tanpa QR)';
+          ? '(Pengesahan Otomatis QR Code — TTD Digital PDF)'
+          : '(Persetujuan Langsung / TTD Dosen)';
 
     const notifTitle =
       actor.role === 'kaprodi'
         ? `Verifikasi QR Revisi: ${decision === 'Diterima' ? 'Disetujui' : 'Ditolak'}`
         : method === 'ttd-dosen'
           ? `Persetujuan Revisi (TTD Dosen): ${decision === 'Diterima' ? 'Disetujui' : 'Ditolak'}`
-          : `Persetujuan Revisi (QR): ${decision === 'Diterima' ? 'Disetujui' : 'Ditolak'}`;
+          : `Pengesahan Revisi & TTD PDF (QR): ${decision === 'Diterima' ? 'Disetujui' : 'Ditolak'}`;
 
     const notifMessage =
       actor.role === 'kaprodi'
         ? `${actor.name} memverifikasi revisi melalui QR Code dengan status "${statusFinal}".`
         : method === 'ttd-dosen'
-          ? `${actor.name} memverifikasi revisi secara langsung (TTD dosen) dengan status "${statusFinal}".`
-          : `${actor.name} memverifikasi revisi melalui QR Code (pengganti TTD dosen) dengan status "${statusFinal}".`;
+          ? `${actor.name} menyetujui revisi dan membubuhkan TTD digital pada PDF ("${statusFinal}").`
+          : `${actor.name} memindai QR pengesahan proposal sehingga TTD elektronik otomatis dibubuhkan pada PDF revisi.`;
+
+    const signedAtIso = new Date().toISOString();
+    let signedSubmission: SubmissionFile | null = null;
+
+    if (decision === 'Diterima') {
+      const sourceSubmission =
+        target.submissions.find(
+          (s) => s.kind === 'revisi' && !s.fileName.includes('_TTD_Disahkan'),
+        ) ?? target.submissions[0];
+      if (sourceSubmission) {
+        try {
+          const sourceBlob = await resolvePdfPayload(
+            submissionPdf(target, sourceSubmission),
+            false,
+          );
+          const signedBlob = await createSignedRevisionPdf({
+            sourceBlob,
+            proposalTitle: target.newTitle ?? target.title,
+            studentName: target.studentName,
+            studentNim: target.studentNim,
+            versionLabel: sourceSubmission.versionLabel,
+            signerName: actor.name,
+            signerIdentifier: actor.identifier,
+            signerRole: evaluatorRole,
+            signedAtIso,
+            notes,
+            approvalMethod: method,
+          });
+          const signedFileId = `ttd-${Date.now()}`;
+          await saveFileBlob(signedFileId, signedBlob);
+          signedSubmission = {
+            id: signedFileId,
+            kind: 'revisi',
+            versionLabel: `${sourceSubmission.versionLabel} (Disahkan TTD)`,
+            fileName: sourceSubmission.fileName.replace(/(_TTD_Disahkan)?\.pdf$/i, '_TTD_Disahkan.pdf'),
+            fileSize: signedBlob.size,
+            uploadedAt: signedAtIso,
+            uploadedBy: actor.name,
+            summary:
+              method === 'qr-opsional'
+                ? `Dokumen disahkan dan dibubuhi TTD elektronik otomatis melalui pemindaian QR oleh ${actor.name}.`
+                : `Dokumen disahkan dan dibubuhi TTD elektronik oleh ${actor.name}.`,
+            hasRealBlob: true,
+          };
+        } catch {
+          // If PDF stamping fails unexpectedly, state approval still proceeds cleanly.
+          signedSubmission = null;
+        }
+      }
+    }
 
     setState((prev) => {
       const evalRecord: EvaluationRecord = {
@@ -870,7 +1015,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         stage: 'Revisi Proposal',
         status: statusFinal,
         notes: `${notes} ${noteSuffix}`,
-        evaluatedAt: new Date().toISOString(),
+        evaluatedAt: signedAtIso,
         approvalMethod: method,
       };
 
@@ -884,8 +1029,11 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   ? ('Pengesahan Akhir' as const)
                   : ('Revisi Proposal' as const),
               revisionApprovalMethod: decision === 'Diterima' ? method : undefined,
-              updatedAt: new Date().toISOString(),
+              updatedAt: signedAtIso,
               evaluations: [evalRecord, ...item.evaluations],
+              submissions: signedSubmission
+                ? [signedSubmission, ...item.submissions]
+                : item.submissions,
             }
           : item,
       );
@@ -895,7 +1043,9 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         'mahasiswa',
         notifTitle,
         notifMessage,
-        decision === 'Diterima' ? 'hasil-sidang' : 'upload-revisi',
+        decision === 'Diterima' ? 'download-proposal' : 'upload-revisi',
+        undefined,
+        target.id,
       );
 
       return {
@@ -908,10 +1058,10 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (decision === 'Diterima') {
       showToast(
         actor.role === 'kaprodi'
-          ? `Revisi ${target.studentName} disetujui melalui QR Code`
+          ? `Revisi ${target.studentName} disetujui via QR dan PDF dibubuhi TTD pengesahan`
           : method === 'ttd-dosen'
-            ? `Revisi ${target.studentName} disetujui secara langsung (TTD dosen)`
-            : `Revisi ${target.studentName} disetujui melalui QR Code (pengganti TTD dosen)`,
+            ? `Revisi ${target.studentName} disetujui dan TTD dibubuhkan pada PDF`
+            : `QR berhasil dipindai: revisi disahkan dan TTD otomatis terpasang pada PDF`,
       );
     } else {
       showToast(`Revisi ${target.studentName} ditolak dan dikembalikan untuk perbaikan`);
@@ -919,54 +1069,48 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return true;
   };
 
-  const approveRevisionByQr = (
+  const approveRevisionByQr = async (
     qrTokenOrThesisId: string,
     decision: 'Diterima' | 'Ditolak',
     notes: string,
-  ): boolean => approveRevision(qrTokenOrThesisId, decision, notes, 'qr-opsional');
+  ): Promise<boolean> => approveRevision(qrTokenOrThesisId, decision, notes, 'qr-opsional');
 
   const submitDefenseScore = (
     thesisId: string,
-    rubric: Omit<DefenseRubricScore, 'totalScore' | 'grade'>,
     decision: AcademicStatus,
     notes: string,
   ) => {
     const dosen = state.accounts.dosen;
-    const totalScore = Number(
-      (
-        rubric.perumusanMasalah * 0.25 +
-        rubric.tinjauanPustaka * 0.2 +
-        rubric.metodologi * 0.35 +
-        rubric.presentasiTanyaJawab * 0.2
-      ).toFixed(1),
-    );
-    const grade = computeGrade(totalScore);
 
     setState((prev) => {
       const target = prev.theses.find((t) => t.id === thesisId);
       if (!target) return prev;
 
+      const isPenguji = isDosenPenguji(dosen);
+      const evaluatorRole = isPenguji
+        ? target.defenseSchedule?.examiner2Id === dosen.id
+          ? 'Penguji 2'
+          : 'Penguji 1'
+        : target.advisor2Id === dosen.id
+          ? 'Pembimbing 2'
+          : 'Pembimbing 1';
+
       const evalRecord: EvaluationRecord = {
         id: `eval-def-${Date.now()}`,
         evaluatorId: dosen.id,
         evaluatorName: dosen.name,
-        evaluatorRole:
-          target.defenseSchedule?.examiner2Id === dosen.id ? 'Penguji 2' : 'Penguji 1',
+        evaluatorRole,
         stage: 'Sidang Proposal',
         status: decision,
         notes,
         evaluatedAt: new Date().toISOString(),
-        score: totalScore,
       };
 
-      const needsRevision =
-        decision === 'Perlu Revisi' ||
-        decision === 'Diperbaiki' ||
-        decision === 'Perbaikan Bersyarat';
+      const requiresRevision = needsRevision(decision);
 
-      const nextStage = needsRevision
+      const nextStage = requiresRevision
         ? ('Revisi Proposal' as const)
-        : decision === 'Diterima'
+        : isApprovedStatus(decision)
           ? ('Pengesahan Akhir' as const)
           : ('Sidang Proposal' as const);
 
@@ -976,8 +1120,9 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
               ...item,
               stage: nextStage,
               status: decision,
-              defenseScore: { ...rubric, totalScore, grade },
-              revisionDeadline: needsRevision ? prev.period.revisionDeadline : item.revisionDeadline,
+              revisionDeadline: requiresRevision
+                ? prev.period.revisionDeadline
+                : item.revisionDeadline,
               updatedAt: new Date().toISOString(),
               evaluations: [evalRecord, ...item.evaluations],
             }
@@ -988,7 +1133,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         prev.notifications,
         'mahasiswa',
         'Hasil Sidang Proposal Telah Dirilis',
-        `Nilai sidang: ${totalScore} (${grade}) dengan keputusan "${decision}".`,
+        `${dosen.name} menetapkan keputusan "${decision}" pada hasil sidang proposal Anda.`,
         'hasil-sidang',
       );
 
@@ -999,7 +1144,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       };
     });
 
-    showToast(`Hasil sidang proposal (${decision} — ${totalScore}) berhasil disimpan`);
+    showToast(`Hasil sidang proposal (${decision}) berhasil disimpan`);
   };
 
   const saveProposalReviewers = (thesisId: string, reviewerIds: string[]) => {
@@ -1026,6 +1171,8 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         'tulis-review',
         'review-list',
         thesisId,
+        target.advisor1Id || capped[0],
+        'pembimbing',
       );
       notifs = pushNotification(
         notifs,
@@ -1062,21 +1209,32 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
     }
 
-    setState((prev) => ({
-      ...prev,
-      theses: prev.theses.map((item) =>
-        item.id === thesisId
-          ? { ...item, taExaminers: capped, updatedAt: new Date().toISOString() }
-          : item,
-      ),
-      notifications: pushNotification(
-        prev.notifications,
-        'dosen',
-        `Penugasan Penguji Sidang TA: ${target.studentName}`,
-        `Kaprodi menetapkan ${capped.length} dosen penguji TA (minimal 2 dari reviewer proposal).`,
-        'sidang-proposal',
-      ),
-    }));
+    setState((prev) => {
+      let notifications = prev.notifications;
+      const targetExaminers = Array.from(new Set(capped));
+      for (const examinerId of targetExaminers) {
+        notifications = pushNotification(
+          notifications,
+          'dosen',
+          `Penugasan Penguji Sidang TA: ${target.studentName}`,
+          `Kaprodi menetapkan ${capped.length} dosen penguji TA (minimal 2 dari reviewer proposal).`,
+          'sidang-proposal',
+          undefined,
+          thesisId,
+          examinerId,
+          'penguji',
+        );
+      }
+      return {
+        ...prev,
+        theses: prev.theses.map((item) =>
+          item.id === thesisId
+            ? { ...item, taExaminers: capped, updatedAt: new Date().toISOString() }
+            : item,
+        ),
+        notifications,
+      };
+    });
     showToast('Plotting penguji Tugas Akhir berhasil disimpan');
     return true;
   };
@@ -1116,8 +1274,10 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         ? 'Terjadwal'
         : dayNames[parsedDate.getDay()];
 
-      const newCalendarEntry: LecturerScheduleItem = {
-        id: `sch-def-${Date.now()}`,
+      const examinerIds = Array.from(new Set([schedule.examiner1Id, schedule.examiner2Id].filter(Boolean)));
+      const newCalendarEntries: LecturerScheduleItem[] = examinerIds.map((examinerId, idx) => ({
+        id: `sch-def-${Date.now()}-${idx}`,
+        lecturerId: examinerId,
         dayOfWeek,
         date: schedule.date,
         startTime: startTime.trim(),
@@ -1126,7 +1286,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         category: 'Sidang Terkonfirmasi',
         room: schedule.room,
         thesisId: target.id,
-      };
+      }));
 
       const filteredSchedules = prev.lecturerSchedules.filter(
         (s) => !(s.category === 'Sidang Terkonfirmasi' && s.thesisId === target.id),
@@ -1139,20 +1299,24 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         `Sidang dijadwalkan pada ${schedule.date} pukul ${schedule.time} di ${schedule.room}.`,
         'dashboard',
       );
-      notifs = pushNotification(
-        notifs,
-        'dosen',
-        `Jadwal Sidang Terkonfirmasi: ${target.studentName}`,
-        `Slot bebas bentrok pada ${schedule.date} pukul ${schedule.time} di ${schedule.room} telah masuk ke kalender Anda.`,
-        'sidang-proposal',
-        'input-hasil',
-        target.id,
-      );
+      for (const examinerId of examinerIds) {
+        notifs = pushNotification(
+          notifs,
+          'dosen',
+          `Jadwal Sidang Terkonfirmasi: ${target.studentName}`,
+          `Slot bebas bentrok pada ${schedule.date} pukul ${schedule.time} di ${schedule.room} telah masuk ke kalender Anda.`,
+          'sidang-proposal',
+          'input-hasil',
+          target.id,
+          examinerId,
+          'penguji',
+        );
+      }
 
       return {
         ...prev,
         theses: updatedTheses,
-        lecturerSchedules: [...filteredSchedules, newCalendarEntry],
+        lecturerSchedules: [...filteredSchedules, ...newCalendarEntries],
         notifications: notifs,
       };
     });
@@ -1388,6 +1552,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const newItem: LecturerScheduleItem = {
       ...item,
       id: `sch-${Date.now()}`,
+      lecturerId: state.accounts.dosen.id,
     };
     setState((prev) => ({
       ...prev,

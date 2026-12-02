@@ -3,6 +3,7 @@ import { Bell, ChevronDown, LogOut, Menu, User, Users, X } from 'lucide-react';
 import { usePortal } from '../../context/PortalContext';
 import { UserRole } from '../../types/portal';
 import { formatDateTimeId } from '../../utils/format';
+import { getDosenRoleLabel, isDosenPenguji } from '../../utils/lecturerScope';
 import { IsttsLogo } from '../ui/IsttsLogo';
 
 interface NavItem {
@@ -57,6 +58,7 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
     unreadCount,
     markNotificationRead,
     markAllNotificationsRead,
+    loginAsRole,
     switchRole,
     logout,
   } = usePortal();
@@ -93,6 +95,18 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
     if (currentUser.role === 'dekan') return DEKAN_NAV;
 
     const roles = currentUser.structuralRoles ?? [];
+    if (isDosenPenguji(currentUser)) {
+      const pengujiItems: NavItem[] = [
+        { id: 'dashboard', label: 'Dashboard' },
+        { id: 'sidang-proposal', label: 'Sidang Proposal' },
+        { id: 'cari-dokumen', label: 'Cari Dokumen' },
+      ];
+      if (roles.includes('koordinator-jadwal')) {
+        pengujiItems.push({ id: 'sinkronisasi-jadwal', label: 'Kalender Jadwal' });
+      }
+      return pengujiItems;
+    }
+
     const items: NavItem[] = [
       { id: 'dashboard', label: 'Dashboard' },
       { id: 'tulis-review', label: 'Tulis Review' },
@@ -132,7 +146,7 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
         <button
           type="button"
           onClick={() => handleSelectNav('dashboard')}
-          aria-label={`Portal Upload Tugas Akhir ISTTS — Dashboard ${ROLE_LABEL[currentUser.role].toLowerCase()}`}
+          aria-label={`Portal Upload Tugas Akhir ISTTS — Dashboard ${(currentUser.role === 'dosen' ? getDosenRoleLabel(currentUser) : ROLE_LABEL[currentUser.role]).toLowerCase()}`}
           className="flex items-center gap-3 shrink-0 text-left cursor-pointer"
         >
           <IsttsLogo className="w-9 h-9 shrink-0" />
@@ -141,7 +155,7 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
               <span className="sm:hidden">Portal TA ISTTS</span><span className="hidden sm:inline">Portal Tugas Akhir</span>
             </span>
             <span className="block text-xs text-ink-secondary">
-              {ROLE_LABEL[currentUser.role]}
+              {currentUser.role === 'dosen' ? getDosenRoleLabel(currentUser) : ROLE_LABEL[currentUser.role]}
             </span>
           </div>
         </button>
@@ -279,7 +293,65 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
                   <p className="px-4 py-1 label-sm uppercase text-ink-muted">
                     Simulasi Ganti Peran
                   </p>
-                  {(['mahasiswa', 'dosen', 'kaprodi', 'dekan'] as UserRole[]).map((role) => (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      switchRole('mahasiswa');
+                      setProfileOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between px-4 py-2 body-medium hover:bg-surface-subtle cursor-pointer ${
+                      currentUser.role === 'mahasiswa' ? 'text-navy font-semibold' : 'text-ink'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Users className="w-4 h-4 text-ink-secondary stroke-[1.5]" />
+                      Mahasiswa
+                    </span>
+                    {currentUser.role === 'mahasiswa' && (
+                      <span className="label-sm text-navy">Aktif</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      loginAsRole('dosen', 'lec-01');
+                      setProfileOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between px-4 py-2 body-medium hover:bg-surface-subtle cursor-pointer ${
+                      currentUser.role === 'dosen' && !isDosenPenguji(currentUser)
+                        ? 'text-navy font-semibold'
+                        : 'text-ink'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Users className="w-4 h-4 text-ink-secondary stroke-[1.5]" />
+                      Dosen Pembimbing
+                    </span>
+                    {currentUser.role === 'dosen' && !isDosenPenguji(currentUser) && (
+                      <span className="label-sm text-navy">Aktif</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      loginAsRole('dosen', 'lec-05');
+                      setProfileOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between px-4 py-2 body-medium hover:bg-surface-subtle cursor-pointer ${
+                      currentUser.role === 'dosen' && isDosenPenguji(currentUser)
+                        ? 'text-navy font-semibold'
+                        : 'text-ink'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Users className="w-4 h-4 text-ink-secondary stroke-[1.5]" />
+                      Dosen Penguji
+                    </span>
+                    {currentUser.role === 'dosen' && isDosenPenguji(currentUser) && (
+                      <span className="label-sm text-navy">Aktif</span>
+                    )}
+                  </button>
+                  {(['kaprodi', 'dekan'] as UserRole[]).map((role) => (
                     <button
                       key={role}
                       type="button"

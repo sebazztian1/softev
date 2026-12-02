@@ -5,6 +5,7 @@ import { TopAppBar } from './components/layout/TopAppBar';
 import { PdfPreviewModal } from './components/ui/PdfPreviewModal';
 import { Toast } from './components/ui/Toast';
 import { PortalProvider, usePortal } from './context/PortalContext';
+import { isDosenPenguji } from './utils/lecturerScope';
 import { LoginPage } from './pages/LoginPage';
 import { DosenDashboard } from './pages/dosen/DosenDashboard';
 import { DosenRekomendasiPage } from './pages/dosen/DosenRekomendasiPage';
@@ -78,17 +79,18 @@ const PortalShell: React.FC = () => {
     }
 
     if (currentUser.role === 'dosen') {
+      const penguji = isDosenPenguji(currentUser);
       switch (activeTab) {
         case 'tulis-review':
-          return <TulisReviewPage />;
+          return penguji ? <DosenDashboard /> : <TulisReviewPage />;
         case 'sidang-proposal':
           return <SidangPenilaianPage />;
         case 'rekomendasi-judul':
-          return <DosenRekomendasiPage />;
+          return penguji ? <DosenDashboard /> : <DosenRekomendasiPage />;
         case 'cari-dokumen':
           return <CariProposalPage pageTitle="Cari Dokumen TA & Tesis" />;
         case 'promotor-s3':
-          return <PromotorS3Page />;
+          return penguji ? <DosenDashboard /> : <PromotorS3Page />;
         case 'sinkronisasi-jadwal':
           return <SinkronisasiJadwalPage />;
         default:
