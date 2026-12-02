@@ -16,6 +16,36 @@ export async function validateStudentPdf(file: File, maxSizeMb = 20): Promise<st
   return null;
 }
 
+export function getAdvisorActiveCount(
+  lecturerId: string,
+  theses: ThesisRecord[],
+  department: string,
+  semester: string,
+  excludedStudentId?: string,
+): number {
+  return new Set(
+    theses.filter((thesis) =>
+      !thesis.isArchived && thesis.status !== 'Ditolak' && thesis.studentId !== excludedStudentId &&
+      thesis.programStudi === department && thesis.semester === semester &&
+      (thesis.advisor1Id === lecturerId || thesis.advisor2Id === lecturerId),
+    ).map((thesis) => thesis.studentId),
+  ).size;
+}
+
+export function getAdvisorQuotaLimit(
+  lecturer: LecturerProfile,
+  department: string,
+  period: AcademicPeriod,
+  maxQuotas: MaxQuotaSetting[],
+): number {
+  const setting = maxQuotas.find((item) => item.department === department);
+  return Math.min(
+    lecturer.maxQuota,
+    setting?.maxPerPeriod ?? period.maxAdvisorQuota,
+    setting?.maxPerSemester ?? Infinity,
+  );
+}
+
 export function advisorQuotaFull(
   lecturer: LecturerProfile,
   theses: ThesisRecord[],
@@ -23,20 +53,11 @@ export function advisorQuotaFull(
   period: AcademicPeriod,
   maxQuotas: MaxQuotaSetting[],
 ): boolean {
-  const setting = maxQuotas.find((item) => item.department === student.department);
-  const limit = Math.min(
-    lecturer.maxQuota,
-    setting?.maxPerPeriod ?? period.maxAdvisorQuota,
-    setting?.maxPerSemester ?? Infinity,
+  const limit = getAdvisorQuotaLimit(lecturer, student.department, period, maxQuotas);
+  const assigned = getAdvisorActiveCount(
+    lecturer.id, theses, student.department, period.semesterLabel, student.id,
   );
-  const assigned = new Set(
-    theses.filter((thesis) =>
-      !thesis.isArchived && thesis.status !== 'Ditolak' && thesis.studentId !== student.id &&
-      thesis.programStudi === student.department && thesis.semester === period.semesterLabel &&
-      (thesis.advisor1Id === lecturer.id || thesis.advisor2Id === lecturer.id),
-    ).map((thesis) => thesis.studentId),
-  );
-  return assigned.size >= limit;
+  return assigned >= limit;
 }
 
 export function getAdvisorQuotaError(
