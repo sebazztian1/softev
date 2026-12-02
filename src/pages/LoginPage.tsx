@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { ArrowRight, Eye, EyeOff, RotateCcw } from 'lucide-react';
 import { usePortal } from '../context/PortalContext';
 import { IsttsLogo } from '../components/ui/IsttsLogo';
+import { Footer } from '../components/layout/Footer';
+import { Modal } from '../components/ui/Modal';
 import { UserRole } from '../types/portal';
 
 const SIMULATION_ROLES: Array<{
@@ -79,6 +81,8 @@ export const LoginPage: React.FC = () => {
   const [identifier, setIdentifier] = useState('hendra.wijaya');
   const [password, setPassword] = useState('istts2026');
   const [showPassword, setShowPassword] = useState(false);
+  const [showIdentifiers, setShowIdentifiers] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockedUntil, setLockedUntil] = useState(0);
@@ -137,37 +141,41 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col justify-between px-4 py-10">
-      <div className="my-auto mx-auto w-full max-w-[460px]">
-        <div className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 p-8">
-          <div className="flex items-center gap-3 pb-6 border-b border-[#E2E8F0]">
-            <IsttsLogo className="w-10 h-10 shrink-0" />
-            <div>
-              <h1 className="headline-md text-[#0F2A66]">Portal Upload Tugas Akhir</h1>
-              <p className="code-meta text-[#475569]">
-                Institut Sains dan Teknologi Terpadu Surabaya
-              </p>
-            </div>
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <header className="border-b border-border bg-surface">
+        <div className="flex min-h-16 items-center gap-3 workspace-gutter py-3">
+          <IsttsLogo className="size-9 shrink-0" />
+          <div>
+            <p className="body-semibold">Portal Tugas Akhir</p>
+            <p className="text-xs text-ink-secondary">Institut Sains dan Teknologi Terpadu Surabaya</p>
           </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4 mt-6">
+        </div>
+      </header>
+      <main className="grid w-full flex-1 content-start items-start gap-8 workspace-gutter py-6 sm:py-8 lg:grid-cols-[minmax(18rem,25rem)_minmax(0,36rem)] lg:gap-12">
+        <section className="rounded-lg border border-border bg-surface p-[var(--panel-inset)] lg:sticky lg:top-6 lg:self-start" aria-labelledby="login-heading">
+          <h1 id="login-heading" className="headline-lg">Masuk ke portal</h1>
+          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
             <div>
-              <label htmlFor="login-id" className="block label-md text-[#0B1C30] mb-1.5">
-                Username / NRP / NIDN / Surel Institusi
+              <label htmlFor="login-id" className="mb-2 block body-medium">
+                Username, NRP, NIDN, atau surel institusi
               </label>
               <input
                 id="login-id"
                 type="text"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="Contoh: hendra.wijaya atau 221116942"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'login-error' : undefined}
                 className="input-field"
               />
             </div>
 
             <div>
-              <label htmlFor="login-pw" className="block label-md text-[#0B1C30] mb-1.5">
-                Kata Sandi
+              <label htmlFor="login-pw" className="mb-2 block body-medium">
+                Kata sandi
               </label>
               <div className="relative">
                 <input
@@ -175,13 +183,15 @@ export const LoginPage: React.FC = () => {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Masukkan kata sandi"
+                  autoComplete="current-password"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'login-error' : undefined}
                   className="input-field pr-11"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded text-[#475569] hover:text-[#0F2A66] cursor-pointer"
+                  className="absolute inset-y-0 right-0 flex w-11 cursor-pointer items-center justify-center rounded-md text-ink-secondary hover:text-navy"
                   aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                   title={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                 >
@@ -191,7 +201,7 @@ export const LoginPage: React.FC = () => {
             </div>
 
             {error && (
-              <p className="body-base text-[#B91C1C]" role="alert">
+              <p id="login-error" className="rounded-md border border-danger-border bg-danger-soft p-3 body-base text-danger" role="alert">
                 {error}
               </p>
             )}
@@ -199,47 +209,57 @@ export const LoginPage: React.FC = () => {
             <button type="submit" className="btn-primary w-full">
               Masuk
             </button>
-            <p className="body-base text-[#475569]">
-              Jika lupa kata sandi, hubungi Departemen IT.
+            <p className="border-t border-border pt-4 text-sm text-ink-secondary">
+              Lupa kata sandi? Hubungi Departemen IT.
             </p>
           </form>
 
-          <div className="mt-7 pt-6 border-t border-[#E2E8F0]">
-            <div className="flex items-center justify-between mb-3">
-              <span className="label-md uppercase text-[#475569]">Akses Cepat Simulasi</span>
+        </section>
+        <section className="min-w-0 overflow-hidden rounded-lg border border-border bg-surface" aria-labelledby="simulation-heading">
+            <div className="flex items-center justify-between gap-4 border-b border-border px-[var(--panel-inset)] py-2">
+              <h2 id="simulation-heading" className="headline-md">Akun simulasi</h2>
               <button
                 type="button"
-                onClick={resetDemoData}
-                className="inline-flex items-center gap-1 label-md text-[#0284C7] hover:underline cursor-pointer"
+                onClick={() => setResetOpen(true)}
+                className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-2 text-sm font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink"
               >
                 <RotateCcw className="w-3.5 h-3.5 stroke-[1.5]" />
                 Reset Data
               </button>
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] divide-y divide-[#E2E8F0] overflow-hidden">
+            <div className="divide-y divide-border">
               {SIMULATION_ROLES.map((item) => (
                 <button
                   key={item.studentId ?? item.username}
                   type="button"
                   onClick={() => handleSimulationLogin(item)}
-                  className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-white hover:bg-[#F8FAFC] text-left transition-colors cursor-pointer"
+                  aria-label={`${item.title} ${item.name} — @${item.username} (${item.identifier})`}
+                  className="group flex min-h-16 w-full cursor-pointer items-center gap-4 px-[var(--panel-inset)] py-3 text-left transition-colors hover:bg-surface-subtle focus-visible:-outline-offset-2"
                 >
-                  <div className="min-w-0">
-                    <p className="body-semibold text-[#0B1C30]">{item.title}</p>
-                    <p className="code-meta text-[#475569] truncate">
-                      {item.name} — @{item.username} ({item.identifier})
-                    </p>
+                  <div className="min-w-0 flex-1">
+                    <p className="body-semibold">{item.name}</p>
+                    <p className="mt-0.5 text-sm text-ink-secondary">{item.title}</p>
+                    {showIdentifiers && <p className="mt-1 break-words font-mono text-xs text-ink-secondary">@{item.username} · {item.identifier}</p>}
                   </div>
-                  <ArrowRight className="w-4 h-4 text-[#0284C7] shrink-0 stroke-[1.75]" />
+                  <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-ink-muted group-hover:text-navy" />
                 </button>
               ))}
             </div>
-          </div>
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 border-t border-border px-[var(--panel-inset)] text-sm text-ink-secondary">
+              <input type="checkbox" checked={showIdentifiers} onChange={e => setShowIdentifiers(e.target.checked)} className="size-4 accent-navy" />
+              Tampilkan identitas akun
+            </label>
+        </section>
+      </main>
+      <Footer />
+      <Modal open={resetOpen} onClose={() => setResetOpen(false)} title="Kembalikan data simulasi?" maxWidthClass="max-w-md">
+        <p className="body-base text-ink-secondary">Semua perubahan pada akun simulasi di browser ini akan diganti dengan data awal.</p>
+        <div className="mt-6 flex justify-end gap-2">
+          <button type="button" className="btn-secondary" onClick={() => setResetOpen(false)}>Batal</button>
+          <button type="button" className="btn-primary" onClick={() => { setResetOpen(false); resetDemoData(); }}>Reset Data</button>
         </div>
-      </div>
-
-      <p className="text-center body-base text-[#475569] mt-8">© ISTTS - Departemen IT</p>
+      </Modal>
     </div>
   );
 };

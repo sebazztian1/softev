@@ -51,28 +51,25 @@ export const DekanProposalPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <h1 className="headline-lg text-[#0B1C30]">Daftar Proposal TA/Tesis</h1>
-        <div className="flex flex-wrap items-end gap-3">
+      <h1 className="headline-lg text-ink">Daftar Proposal TA/Tesis</h1>
+      <DekanPanel title={appliedFilter ? `${appliedFilter.program} · ${selectedPeriod}` : 'Daftar Proposal'}>
+        <div className="grid items-end gap-4 border-b border-border px-[var(--panel-inset)] py-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
           <div>
             <label htmlFor="dekan-proposal-program" className="mb-1.5 block label-md">Program Studi</label>
-            <select id="dekan-proposal-program" className="input-field min-w-56" value={program} onChange={(event) => setProgram(event.target.value)}>
+            <select id="dekan-proposal-program" className="input-field" value={program} onChange={(event) => setProgram(event.target.value)}>
               <option value="">Pilih Program Studi</option>
               {PROGRAMS.map((item) => <option key={item.code} value={item.name}>{item.name}</option>)}
             </select>
           </div>
           <div>
             <label htmlFor="dekan-proposal-period" className="mb-1.5 block label-md">Periode</label>
-            <select id="dekan-proposal-period" className="input-field min-w-48" value={period} onChange={(event) => setPeriod(event.target.value)}>
+            <select id="dekan-proposal-period" className="input-field" value={period} onChange={(event) => setPeriod(event.target.value)}>
               <option value="">Pilih Periode</option>
               {PERIODS.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
             </select>
           </div>
           <button type="button" className="btn-primary" disabled={!program || !period} onClick={showResults}>Tampilkan</button>
         </div>
-      </div>
-
-      <DekanPanel title={appliedFilter ? `${appliedFilter.program} · ${selectedPeriod}` : 'Daftar Proposal'}>
         {error ? (
           <DekanError message={error} onRetry={() => setError('')} />
         ) : !appliedFilter ? (
@@ -81,31 +78,36 @@ export const DekanProposalPage: React.FC = () => {
           <DekanEmpty message="Tidak ada proposal yang sesuai dengan program studi dan periode yang dipilih." />
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="max-w-full overflow-x-auto">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="bg-[#F1F5F9]">
-                    {['NRP', 'Nama', 'IPK', 'Judul', 'Pembimbing', 'Co-Pembimbing', 'Periode', 'Perpanjangan', 'Download'].map((heading) => (
-                      <th key={heading} className={`px-4 py-3 label-md uppercase text-[#475569] ${heading === 'NRP' || heading === 'IPK' ? 'text-right' : ''}`}>{heading}</th>
+                  <tr className="bg-surface-subtle">
+                    {['Mahasiswa', 'IPK', 'Proposal', 'Pembimbing', 'Berkas'].map((heading) => (
+                      <th key={heading} scope="col" className="px-4 py-3 label-md text-ink-secondary">{heading}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
-                  {rows.map((proposal, index) => {
+                <tbody className="divide-y divide-border">
+                  {rows.map((proposal) => {
                     return (
-                      <tr key={proposal.id} className={index % 2 ? 'bg-[#F8FAFC]' : 'bg-white'}>
-                        <td className="whitespace-nowrap px-4 py-3 text-right code-meta">{proposal.nrp}</td>
-                        <td className="px-4 py-3 body-base">{proposal.studentName}</td>
-                        <td className="px-4 py-3 text-right code-meta">{proposal.ipk.toFixed(2)}</td>
-                        <td className="min-w-72 px-4 py-3 body-base">{proposal.title}</td>
-                        <td className="px-4 py-3 body-base">{getLecturer(proposal.advisorId)?.name ?? '—'}</td>
-                        <td className="px-4 py-3 body-base">{getLecturer(proposal.coAdvisorId)?.name ?? '—'}</td>
-                        <td className="whitespace-nowrap px-4 py-3 code-meta">{PERIODS.find((item) => item.code === proposal.period)?.label}</td>
-                        <td className="px-4 py-3 body-base">{proposal.type === 'Perpanjangan' ? 'Ya' : 'Tidak'}</td>
+                      <tr key={proposal.id} className="align-top hover:bg-surface-subtle">
+                        <th scope="row" className="min-w-44 px-4 py-3 text-left">
+                          <span className="block body-semibold">{proposal.studentName}</span>
+                          <span className="code-meta text-ink-secondary">{proposal.nrp}</span>
+                        </th>
+                        <td className="px-4 py-3 code-meta">{proposal.ipk.toFixed(2)}</td>
+                        <td className="min-w-60 px-4 py-3">
+                          <p className="body-medium">{proposal.title}</p>
+                          <p className="mt-1 text-xs text-ink-secondary">{PERIODS.find((item) => item.code === proposal.period)?.label} · {proposal.type}</p>
+                        </td>
+                        <td className="min-w-52 px-4 py-3 body-base">
+                          <p>{getLecturer(proposal.advisorId)?.name ?? '—'}</p>
+                          <p className="mt-1 text-xs text-ink-secondary">Pendamping · {getLecturer(proposal.coAdvisorId)?.name ?? '—'}</p>
+                        </td>
                         <td className="px-4 py-3 text-right">
                           <button
                             type="button"
-                            className="body-semibold text-[#0284C7]"
+                            className="body-semibold text-navy"
                             onClick={() => {
                               if (proposal.damaged) {
                                 setDownloadError(`E-DL-002 — Berkas proposal ${proposal.nrp} rusak dan tidak dapat diunduh.`);
@@ -125,17 +127,17 @@ export const DekanProposalPage: React.FC = () => {
               </table>
             </div>
             {downloadError && <DekanError message={downloadError} onRetry={() => setDownloadError('')} />}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] px-5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-[var(--panel-inset)] py-3">
               <div className="flex flex-wrap items-center gap-2">
-                <label htmlFor="dekan-page-size" className="label-sm text-[#475569]">Jumlah entri</label>
+                <label htmlFor="dekan-page-size" className="label-sm text-ink-secondary">Jumlah entri</label>
                 <select id="dekan-page-size" className="input-field h-9 w-20" value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }}>
                   {[10, 25, 50, 100].map((size) => <option key={size} value={size}>{size}</option>)}
                 </select>
-                <span className="code-meta text-[#475569]">Menampilkan {firstItem} sampai {lastItem} dari {filtered.length} data</span>
+                <span className="code-meta text-ink-secondary">Menampilkan {firstItem} sampai {lastItem} dari {filtered.length} data</span>
               </div>
               <div className="flex items-center gap-2">
                 <button type="button" className="btn-secondary h-9 px-3" disabled={page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Sebelumnya</button>
-                <span className="code-meta text-[#475569]">{page} / {Math.max(1, Math.ceil(filtered.length / pageSize))}</span>
+                <span className="code-meta text-ink-secondary">{page} / {Math.max(1, Math.ceil(filtered.length / pageSize))}</span>
                 <button type="button" className="btn-secondary h-9 px-3" disabled={page >= Math.ceil(filtered.length / pageSize)} onClick={() => setPage((current) => Math.min(Math.ceil(filtered.length / pageSize), current + 1))}>Berikutnya</button>
               </div>
             </div>

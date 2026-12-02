@@ -70,8 +70,8 @@ export const LaporanKaprodiPage: React.FC = () => {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="headline-lg text-[#0B1C30]">Laporan Akademik Kaprodi</h1>
-          <p className="body-base text-[#475569] mt-1">
+          <h1 className="headline-lg text-ink">Laporan Akademik Kaprodi</h1>
+          <p className="body-base text-ink-secondary mt-1">
             Laporan akumulasi bimbingan dosen, catatan review proposal, serta statistik unggahan dan
             penerbitan SK
           </p>
@@ -105,79 +105,82 @@ export const LaporanKaprodiPage: React.FC = () => {
         </div>
       </div>
 
-      <section className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 overflow-hidden">
-        <div className="flex flex-wrap items-center border-b border-[#E2E8F0] px-6 gap-6">
+      <section className="min-w-0 rounded-lg border border-border bg-surface overflow-hidden">
+        <div className="flex items-stretch gap-5 overflow-x-auto border-b border-border px-[var(--panel-inset)]">
           <button
             type="button"
             onClick={() => setTab('bimbingan')}
-            className={`relative py-4 body-semibold cursor-pointer ${
-              tab === 'bimbingan' ? 'text-[#0F2A66]' : 'text-[#475569] hover:text-[#0F2A66]'
+            aria-pressed={tab === 'bimbingan'}
+            className={`relative shrink-0 py-3.5 body-semibold cursor-pointer ${
+              tab === 'bimbingan' ? 'text-navy' : 'text-ink-secondary hover:text-navy'
             }`}
           >
             Laporan Bimbingan
             {tab === 'bimbingan' && (
-              <span className="absolute bottom-0 inset-x-0 h-[3px] bg-[#0F2A66]" />
+              <span className="absolute bottom-0 inset-x-0 h-0.5 bg-navy" />
             )}
           </button>
           <button
             type="button"
             onClick={() => setTab('review')}
-            className={`relative py-4 body-semibold cursor-pointer ${
-              tab === 'review' ? 'text-[#0F2A66]' : 'text-[#475569] hover:text-[#0F2A66]'
+            aria-pressed={tab === 'review'}
+            className={`relative shrink-0 py-3.5 body-semibold cursor-pointer ${
+              tab === 'review' ? 'text-navy' : 'text-ink-secondary hover:text-navy'
             }`}
           >
             Laporan Review
             {tab === 'review' && (
-              <span className="absolute bottom-0 inset-x-0 h-[3px] bg-[#0F2A66]" />
+              <span className="absolute bottom-0 inset-x-0 h-0.5 bg-navy" />
             )}
           </button>
           <button
             type="button"
             onClick={() => setTab('upload')}
-            className={`relative py-4 body-semibold cursor-pointer ${
-              tab === 'upload' ? 'text-[#0F2A66]' : 'text-[#475569] hover:text-[#0F2A66]'
+            aria-pressed={tab === 'upload'}
+            className={`relative shrink-0 py-3.5 body-semibold cursor-pointer ${
+              tab === 'upload' ? 'text-navy' : 'text-ink-secondary hover:text-navy'
             }`}
           >
             Laporan Upload &amp; SK
             {tab === 'upload' && (
-              <span className="absolute bottom-0 inset-x-0 h-[3px] bg-[#0F2A66]" />
+              <span className="absolute bottom-0 inset-x-0 h-0.5 bg-navy" />
             )}
           </button>
         </div>
 
         {tab === 'bimbingan' && (
-          <div className="overflow-x-auto">
+          <div className="max-w-full overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F1F5F9] border-b border-[#E2E8F0]">
-                  <th className="py-3 px-6 label-md uppercase text-[#475569]">Nama Dosen</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">NIDN</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569] text-right">
+                <tr className="bg-surface-subtle border-b border-border">
+                  <th className="py-2.5 px-4 label-md text-ink-secondary">Nama Dosen</th>
+                  <th className="py-2.5 px-4 label-md text-ink-secondary">NIDN</th>
+                  <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
                     Pembimbing Utama
                   </th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569] text-right">
+                  <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
                     Co-Pembimbing
                   </th>
-                  <th className="py-3 px-6 label-md uppercase text-[#0F2A66] text-right">
+                  <th className="py-2.5 px-4 label-md text-navy text-right">
                     Total Akumulasi
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-border">
                 {advisingSummary.map((row, idx) => (
                   <tr
                     key={row.lecturer.id}
-                    className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}
+                    className={idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'}
                   >
-                    <td className="py-4 px-6 body-semibold text-[#0B1C30]">
+                    <td className="py-4 px-6 body-semibold text-ink">
                       {row.lecturer.name}
                     </td>
-                    <td className="py-4 px-4 code-meta text-[#475569]">{row.lecturer.nidn}</td>
-                    <td className="py-4 px-4 body-medium text-[#0B1C30] text-right">
+                    <td className="py-4 px-4 code-meta text-ink-secondary">{row.lecturer.nidn}</td>
+                    <td className="py-4 px-4 body-medium text-ink text-right">
                       {row.asMain}
                     </td>
-                    <td className="py-4 px-4 body-medium text-[#0B1C30] text-right">{row.asCo}</td>
-                    <td className="py-4 px-6 body-semibold text-[#0F2A66] text-right">
+                    <td className="py-4 px-4 body-medium text-ink text-right">{row.asCo}</td>
+                    <td className="py-4 px-6 body-semibold text-navy text-right">
                       {row.total} mahasiswa
                     </td>
                   </tr>
@@ -188,40 +191,40 @@ export const LaporanKaprodiPage: React.FC = () => {
         )}
 
         {tab === 'review' && (
-          <div className="overflow-x-auto">
+          <div className="max-w-full overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F1F5F9] border-b border-[#E2E8F0]">
-                  <th className="py-3 px-6 label-md uppercase text-[#475569]">Mahasiswa</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">Penilai</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">Status</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">Isi Review</th>
-                  <th className="py-3 px-6 label-md uppercase text-[#475569] text-right">
+                <tr className="bg-surface-subtle border-b border-border">
+                  <th className="py-2.5 px-4 label-md text-ink-secondary">Mahasiswa</th>
+                  <th className="py-2.5 px-4 label-md text-ink-secondary">Penilai</th>
+                  <th className="py-2.5 px-4 label-md text-ink-secondary">Status</th>
+                  <th className="py-2.5 px-4 label-md text-ink-secondary">Isi Review</th>
+                  <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
                     Tanggal
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-border">
                 {reviewRows.map(({ thesis, evaluation }, idx) => (
                   <tr
                     key={evaluation.id}
-                    className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}
+                    className={idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'}
                   >
-                    <td className="py-4 px-6 whitespace-nowrap">
-                      <p className="body-semibold text-[#0B1C30]">{thesis.studentName}</p>
-                      <p className="code-meta text-[#475569]">{thesis.semester}</p>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <p className="body-semibold text-ink">{thesis.studentName}</p>
+                      <p className="code-meta text-ink-secondary">{thesis.semester}</p>
                     </td>
                     <td className="py-4 px-4 whitespace-nowrap">
-                      <p className="body-medium text-[#0B1C30]">{evaluation.evaluatorName}</p>
-                      <p className="code-meta text-[#475569]">{evaluation.evaluatorRole}</p>
+                      <p className="body-medium text-ink">{evaluation.evaluatorName}</p>
+                      <p className="code-meta text-ink-secondary">{evaluation.evaluatorRole}</p>
                     </td>
                     <td className="py-4 px-4">
                       <StatusBadge status={evaluation.status} />
                     </td>
-                    <td className="py-4 px-4 body-base text-[#0B1C30] max-w-md">
+                    <td className="py-4 px-4 body-base text-ink max-w-md">
                       {evaluation.notes}
                     </td>
-                    <td className="py-4 px-6 code-meta text-[#475569] text-right whitespace-nowrap">
+                    <td className="py-3 px-4 code-meta text-ink-secondary text-right whitespace-nowrap">
                       {formatDateTimeId(evaluation.evaluatedAt)}
                     </td>
                   </tr>
@@ -233,41 +236,41 @@ export const LaporanKaprodiPage: React.FC = () => {
 
         {tab === 'upload' && (
           <div className="space-y-6">
-            <div className="overflow-x-auto">
+            <div className="max-w-full overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#F1F5F9] border-b border-[#E2E8F0]">
-                    <th className="py-3 px-6 label-md uppercase text-[#475569]">Periode</th>
-                    <th className="py-3 px-4 label-md uppercase text-[#475569] text-right">
+                  <tr className="bg-surface-subtle border-b border-border">
+                    <th className="py-2.5 px-4 label-md text-ink-secondary">Periode</th>
+                    <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
                       Diunggah
                     </th>
-                    <th className="py-3 px-4 label-md uppercase text-[#15803D] text-right">
+                    <th className="py-2.5 px-4 label-md text-success text-right">
                       Diterima
                     </th>
-                    <th className="py-3 px-4 label-md uppercase text-[#C2410C] text-right">
+                    <th className="py-2.5 px-4 label-md text-warning text-right">
                       Diperbaiki
                     </th>
-                    <th className="py-3 px-4 label-md uppercase text-[#C2410C] text-right">
+                    <th className="py-2.5 px-4 label-md text-warning text-right">
                       Bersyarat
                     </th>
-                    <th className="py-3 px-4 label-md uppercase text-[#B91C1C] text-right">
+                    <th className="py-2.5 px-4 label-md text-danger text-right">
                       Ditolak
                     </th>
-                    <th className="py-3 px-4 label-md uppercase text-[#475569] text-right">
+                    <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
                       File PDF
                     </th>
-                    <th className="py-3 px-6 label-md uppercase text-[#0F2A66] text-right">
+                    <th className="py-2.5 px-4 label-md text-navy text-right">
                       SK Terbit
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-border">
                   {uploadStatsByPeriod.map((row, idx) => (
                     <tr
                       key={row.semester}
-                      className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}
+                      className={idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'}
                     >
-                      <td className="py-3.5 px-6 body-semibold text-[#0B1C30]">
+                      <td className="py-3.5 px-6 body-semibold text-ink">
                         {row.semester}
                       </td>
                       <td className="py-3.5 px-4 body-medium text-right">{row.totalProposal}</td>
@@ -276,7 +279,7 @@ export const LaporanKaprodiPage: React.FC = () => {
                       <td className="py-3.5 px-4 body-medium text-right">{row.bersyarat}</td>
                       <td className="py-3.5 px-4 body-medium text-right">{row.ditolak}</td>
                       <td className="py-3.5 px-4 body-medium text-right">{row.totalPdf}</td>
-                      <td className="py-3.5 px-6 body-semibold text-[#0F2A66] text-right">
+                      <td className="py-3.5 px-6 body-semibold text-navy text-right">
                         {row.totalSk}
                       </td>
                     </tr>
@@ -286,32 +289,32 @@ export const LaporanKaprodiPage: React.FC = () => {
             </div>
 
             <div className="px-6 pb-6">
-              <h3 className="headline-sm text-[#0B1C30] mb-3">
+              <h3 className="headline-sm text-ink mb-3">
                 Status Penerbitan SK per Mahasiswa
               </h3>
-              <div className="rounded-xl border border-[#E2E8F0] overflow-x-auto">
+              <div className="rounded-lg border border-border overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#F1F5F9] border-b border-[#E2E8F0]">
-                      <th className="py-3 px-4 label-md uppercase text-[#475569]">Mahasiswa</th>
-                      <th className="py-3 px-4 label-md uppercase text-[#475569]">Status</th>
-                      <th className="py-3 px-4 label-md uppercase text-[#475569]">Status SK</th>
-                      <th className="py-3 px-4 label-md uppercase text-[#475569] text-right">
+                    <tr className="bg-surface-subtle border-b border-border">
+                      <th className="py-2.5 px-4 label-md text-ink-secondary">Mahasiswa</th>
+                      <th className="py-2.5 px-4 label-md text-ink-secondary">Status</th>
+                      <th className="py-2.5 px-4 label-md text-ink-secondary">Status SK</th>
+                      <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
                         Aksi
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-border">
                     {filteredTheses.map((item, idx) => (
-                      <tr key={item.id} className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}>
+                      <tr key={item.id} className={idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'}>
                         <td className="py-3 px-4">
-                          <p className="body-semibold text-[#0B1C30]">{item.studentName}</p>
-                          <p className="code-meta text-[#475569]">{item.studentNim}</p>
+                          <p className="body-semibold text-ink">{item.studentName}</p>
+                          <p className="font-mono code-meta text-ink-secondary">{item.studentNim}</p>
                         </td>
                         <td className="py-3 px-4">
                           <StatusBadge status={item.status} />
                         </td>
-                        <td className="py-3 px-4 code-meta text-[#0B1C30]">
+                        <td className="py-3 px-4 code-meta text-ink">
                           {item.skIssued ? 'SK Sudah Diterbitkan' : 'Belum Diterbitkan'}
                         </td>
                         <td className="py-3 px-4 text-right">
@@ -319,7 +322,7 @@ export const LaporanKaprodiPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => issueSkForThesis(item.id)}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 label-md text-[#1E293B] hover:bg-[#F1F5F9] cursor-pointer"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 label-md text-ink hover:bg-surface-subtle cursor-pointer"
                             >
                               <FileCheck className="w-3.5 h-3.5 stroke-[1.5]" />
                               Terbitkan SK

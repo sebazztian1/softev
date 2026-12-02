@@ -56,8 +56,8 @@ export const PromotorS3Page: React.FC = () => {
   if (!activeStudent) {
     return (
       <div className="space-y-6">
-        <h1 className="headline-lg text-[#0B1C30]">Promotor &amp; Ko-Promotor (S3)</h1>
-        <div className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1">
+        <h1 className="headline-lg text-ink">Promotor &amp; Ko-Promotor (S3)</h1>
+        <div className="min-w-0 rounded-lg border border-border bg-surface">
           <EmptyState message="Belum ada kandidat mahasiswa doktoral (S3) yang dibimbing." />
         </div>
       </div>
@@ -128,8 +128,8 @@ export const PromotorS3Page: React.FC = () => {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="headline-lg text-[#0B1C30]">Promotor &amp; Ko-Promotor (S3)</h1>
-          <p className="body-base text-[#475569] mt-1">
+          <h1 className="headline-lg text-ink">Promotor &amp; Ko-Promotor (S3)</h1>
+          <p className="body-base text-ink-secondary mt-1">
             Administrasi riset program doktoral: sidang bertingkat, log book riset, penguji
             eksternal, dan pelacak publikasi Scopus/WoS
           </p>
@@ -148,11 +148,11 @@ export const PromotorS3Page: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Candidate Selector Sidebar (4 cols) */}
         <aside className="lg:col-span-4 space-y-6">
-          <section className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E2E8F0]">
-              <h2 className="headline-sm text-[#0B1C30]">Kandidat Doktor Bimbingan</h2>
+          <section className="min-w-0 rounded-lg border border-border bg-surface overflow-hidden">
+            <div className="px-[var(--panel-inset)] py-4 border-b border-border">
+              <h2 className="headline-sm text-ink">Kandidat Doktor Bimbingan</h2>
             </div>
-            <div className="divide-y divide-[#E2E8F0]">
+            <div className="divide-y divide-border">
               {doctoralStudents.map((student) => {
                 const isSelected = student.id === activeStudent.id;
                 return (
@@ -162,19 +162,19 @@ export const PromotorS3Page: React.FC = () => {
                     onClick={() => setSelectedId(student.id)}
                     className={`w-full text-left p-5 transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-[#EFF6FF] border-l-4 border-l-[#0F2A66]'
-                        : 'bg-white hover:bg-[#F8FAFC]'
+                        ? 'bg-info-soft border-l-4 border-l-navy'
+                        : 'bg-surface hover:bg-canvas'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="label-md text-[#0F2A66]">{student.lecturerRole}</span>
+                      <span className="label-md text-navy">{student.lecturerRole}</span>
                       <StatusBadge status={student.stageStatus} />
                     </div>
-                    <p className="body-semibold text-[#0B1C30] mt-1.5">{student.name}</p>
-                    <p className="code-meta text-[#475569]">
+                    <p className="body-semibold text-ink mt-1.5">{student.name}</p>
+                    <p className="code-meta text-ink-secondary">
                       NIM {student.nim} — {student.programStudi}
                     </p>
-                    <p className="code-meta text-[#0284C7] mt-1.5">
+                    <p className="code-meta text-navy mt-1.5">
                       Tahap: {student.currentStage}
                     </p>
                   </button>
@@ -184,33 +184,33 @@ export const PromotorS3Page: React.FC = () => {
           </section>
 
           {/* Pelacak Luaran Publikasi Ilmiah (Scopus/WoS) */}
-          <section className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+          <section className="min-w-0 rounded-lg border border-border bg-surface overflow-hidden">
+            <div className="px-[var(--panel-inset)] py-4 border-b border-border flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#0F2A66] stroke-[1.5]" />
-                <h2 className="headline-sm text-[#0B1C30]">Luaran Publikasi Scopus/WoS</h2>
+                <FileText className="w-4 h-4 text-navy stroke-[1.5]" />
+                <h2 className="headline-sm text-ink">Luaran Publikasi Scopus/WoS</h2>
               </div>
               <button
                 type="button"
                 onClick={() => setPubModalOpen(true)}
-                className="label-md text-[#0284C7] hover:underline cursor-pointer"
+                className="label-md text-navy hover:underline cursor-pointer"
               >
                 Tambah
               </button>
             </div>
-            <div className="divide-y divide-[#E2E8F0]">
+            <div className="divide-y divide-border">
               {activeStudent.publications.map((pub) => (
                 <div key={pub.id} className="p-4 space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="label-sm px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]">
+                    <span className="label-sm px-2 py-0.5 rounded-full bg-info-soft text-info border border-info-border">
                       {pub.indexType}
                     </span>
-                    <span className="code-meta text-[#475569]">
+                    <span className="code-meta text-ink-secondary">
                       {pub.status} ({pub.year})
                     </span>
                   </div>
-                  <p className="body-semibold text-[#0B1C30]">{pub.title}</p>
-                  <p className="code-meta text-[#475569]">{pub.journal}</p>
+                  <p className="body-semibold text-ink">{pub.title}</p>
+                  <p className="code-meta text-ink-secondary">{pub.journal}</p>
                 </div>
               ))}
             </div>
@@ -219,14 +219,14 @@ export const PromotorS3Page: React.FC = () => {
 
         {/* Doctoral Progress & Log Book (8 cols) */}
         <div className="lg:col-span-8 space-y-6">
-          <section className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 p-6 sm:p-8">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-[#E2E8F0]">
+          <section className="min-w-0 rounded-lg border border-border bg-surface p-[var(--panel-inset)]">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-border">
               <div className="space-y-1">
-                <span className="label-md uppercase text-[#475569]">
+                <span className="label-md text-ink-secondary">
                   {activeStudent.lecturerRole} — Mitra: {activeStudent.partnerName}
                 </span>
-                <h2 className="headline-sm text-[#0B1C30]">{activeStudent.dissertationTitle}</h2>
-                <p className="code-meta text-[#0284C7]">
+                <h2 className="headline-sm text-ink">{activeStudent.dissertationTitle}</h2>
+                <p className="code-meta text-navy">
                   {activeStudent.externalExaminer}
                 </p>
               </div>
@@ -243,7 +243,7 @@ export const PromotorS3Page: React.FC = () => {
             </div>
 
             <div className="pt-5">
-              <span className="label-md uppercase text-[#475569]">
+              <span className="label-md text-ink-secondary">
                 Tahapan Sidang Doktoral Bertingkat
               </span>
               <ol className="mt-4 grid grid-cols-1 sm:grid-cols-5 gap-3">
@@ -258,10 +258,10 @@ export const PromotorS3Page: React.FC = () => {
                       <div
                         className={`w-7 h-7 rounded-full flex items-center justify-center label-md border shrink-0 ${
                           isDone
-                            ? 'bg-[#DCFCE7] border-[#86EFAC] text-[#15803D]'
+                            ? 'bg-success-soft border-success-border text-success'
                             : isCurrent
-                              ? 'bg-[#0F2A66] border-[#0F2A66] text-white'
-                              : 'bg-[#F1F5F9] border-[#CBD5E1] text-[#64748B]'
+                              ? 'bg-navy border-navy text-on-accent'
+                              : 'bg-surface-subtle border-border-strong text-ink-muted'
                         }`}
                       >
                         {isDone ? <Check className="w-4 h-4 stroke-[2]" /> : index + 1}
@@ -269,10 +269,10 @@ export const PromotorS3Page: React.FC = () => {
                       <span
                         className={`code-meta ${
                           isCurrent
-                            ? 'font-semibold text-[#0F2A66]'
+                            ? 'font-semibold text-navy'
                             : isDone
-                              ? 'text-[#0B1C30]'
-                              : 'text-[#64748B]'
+                              ? 'text-ink'
+                              : 'text-ink-muted'
                         }`}
                       >
                         {stage}
@@ -285,13 +285,13 @@ export const PromotorS3Page: React.FC = () => {
           </section>
 
           {/* Research Log Book Table */}
-          <section className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 overflow-hidden">
-            <div className="px-6 py-5 border-b border-[#E2E8F0] flex items-center justify-between">
+          <section className="min-w-0 rounded-lg border border-border bg-surface overflow-hidden">
+            <div className="px-[var(--panel-inset)] py-5 border-b border-border flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <BookMarked className="w-5 h-5 text-[#0F2A66] stroke-[1.5]" />
-                <h2 className="headline-sm text-[#0B1C30]">Log Book Riset Doktoral</h2>
+                <BookMarked className="w-5 h-5 text-navy stroke-[1.5]" />
+                <h2 className="headline-sm text-ink">Log Book Riset Doktoral</h2>
               </div>
-              <span className="code-meta text-[#475569]">
+              <span className="code-meta text-ink-secondary">
                 {activeStudent.logBooks.length} catatan riset
               </span>
             </div>
@@ -299,29 +299,29 @@ export const PromotorS3Page: React.FC = () => {
             {activeStudent.logBooks.length === 0 ? (
               <EmptyState message="Belum ada entri log book riset untuk kandidat ini." />
             ) : (
-              <div className="divide-y divide-[#E2E8F0]">
+              <div className="divide-y divide-border">
                 {activeStudent.logBooks.map((log, idx) => (
                   <div
                     key={log.id}
-                    className={`p-6 space-y-2 ${idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}`}
+                    className={`p-6 space-y-2 ${idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'}`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="code-meta text-[#475569]">
+                        <span className="code-meta text-ink-secondary">
                           {formatDateId(log.date)}
                         </span>
-                        <h3 className="body-semibold text-[#0B1C30] mt-0.5">{log.topic}</h3>
+                        <h3 className="body-semibold text-ink mt-0.5">{log.topic}</h3>
                       </div>
                       <StatusBadge status={log.status} />
                     </div>
-                    <p className="body-base text-[#0B1C30]">{log.progressSummary}</p>
+                    <p className="body-base text-ink">{log.progressSummary}</p>
                     {log.publicationNote && (
-                      <p className="code-meta text-[#0284C7]">
+                      <p className="code-meta text-navy">
                         Target Publikasi: {log.publicationNote}
                       </p>
                     )}
                     {log.promoterNote && (
-                      <p className="code-meta text-[#475569] pt-1">
+                      <p className="code-meta text-ink-secondary pt-1">
                         Catatan Promotor: {log.promoterNote}
                       </p>
                     )}
@@ -356,7 +356,7 @@ export const PromotorS3Page: React.FC = () => {
       >
         <form onSubmit={handleAddLog} className="space-y-4">
           <div>
-            <label htmlFor="s3-log-topic" className="block label-md text-[#0B1C30] mb-1.5">
+            <label htmlFor="s3-log-topic" className="block label-md text-ink mb-1.5">
               Topik Eksperimen / Pertemuan Bimbingan
             </label>
             <input
@@ -370,7 +370,7 @@ export const PromotorS3Page: React.FC = () => {
             />
           </div>
           <div>
-            <label htmlFor="s3-log-sum" className="block label-md text-[#0B1C30] mb-1.5">
+            <label htmlFor="s3-log-sum" className="block label-md text-ink mb-1.5">
               Ringkasan Hasil &amp; Arahan Riset
             </label>
             <textarea
@@ -383,7 +383,7 @@ export const PromotorS3Page: React.FC = () => {
               required
             />
           </div>
-          <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+          <div className="flex justify-end gap-3 pt-4 border-t border-border">
             <button
               type="button"
               onClick={() => setLogModalOpen(false)}
@@ -406,7 +406,7 @@ export const PromotorS3Page: React.FC = () => {
       >
         <form onSubmit={handleAddPub} className="space-y-4">
           <div>
-            <label htmlFor="pub-title" className="block label-md text-[#0B1C30] mb-1.5">
+            <label htmlFor="pub-title" className="block label-md text-ink mb-1.5">
               Judul Artikel Ilmiah
             </label>
             <input
@@ -419,7 +419,7 @@ export const PromotorS3Page: React.FC = () => {
             />
           </div>
           <div>
-            <label htmlFor="pub-journal" className="block label-md text-[#0B1C30] mb-1.5">
+            <label htmlFor="pub-journal" className="block label-md text-ink mb-1.5">
               Nama Jurnal / Prosiding
             </label>
             <input
@@ -433,7 +433,7 @@ export const PromotorS3Page: React.FC = () => {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="pub-index" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="pub-index" className="block label-md text-ink mb-1.5">
                 Indeksasi
               </label>
               <select
@@ -450,7 +450,7 @@ export const PromotorS3Page: React.FC = () => {
               </select>
             </div>
             <div>
-              <label htmlFor="pub-status" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="pub-status" className="block label-md text-ink mb-1.5">
                 Status Publikasi
               </label>
               <select
@@ -467,7 +467,7 @@ export const PromotorS3Page: React.FC = () => {
               </select>
             </div>
           </div>
-          <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+          <div className="flex justify-end gap-3 pt-4 border-t border-border">
             <button
               type="button"
               onClick={() => setPubModalOpen(false)}
@@ -490,13 +490,13 @@ export const PromotorS3Page: React.FC = () => {
       >
         {reviewingLog && (
           <form onSubmit={handleSubmitReviewLog} className="space-y-4">
-            <div className="pb-3 border-b border-[#E2E8F0]">
-              <p className="code-meta text-[#475569]">{formatDateId(reviewingLog.date)}</p>
-              <h3 className="headline-sm text-[#0B1C30] mt-1">{reviewingLog.topic}</h3>
-              <p className="body-base text-[#475569] mt-1">{reviewingLog.progressSummary}</p>
+            <div className="pb-3 border-b border-border">
+              <p className="code-meta text-ink-secondary">{formatDateId(reviewingLog.date)}</p>
+              <h3 className="headline-sm text-ink mt-1">{reviewingLog.topic}</h3>
+              <p className="body-base text-ink-secondary mt-1">{reviewingLog.progressSummary}</p>
             </div>
             <div>
-              <label htmlFor="s3-rev-status" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="s3-rev-status" className="block label-md text-ink mb-1.5">
                 Status Verifikasi Log
               </label>
               <select
@@ -512,7 +512,7 @@ export const PromotorS3Page: React.FC = () => {
               </select>
             </div>
             <div>
-              <label htmlFor="s3-rev-note" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="s3-rev-note" className="block label-md text-ink mb-1.5">
                 Catatan Promotor / Ko-Promotor
               </label>
               <textarea
@@ -525,7 +525,7 @@ export const PromotorS3Page: React.FC = () => {
                 required
               />
             </div>
-            <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+            <div className="flex justify-end gap-3 pt-4 border-t border-border">
               <button
                 type="button"
                 onClick={() => setReviewingLog(null)}
@@ -548,13 +548,13 @@ export const PromotorS3Page: React.FC = () => {
         title={`Pengesahan Tahap Menuju ${nextStage ?? ''}`}
       >
         <form onSubmit={handleAdvanceStage} className="space-y-4">
-          <p className="body-base text-[#0B1C30]">
+          <p className="body-base text-ink">
             Sahkan penyelesaian tahap <strong>{activeStudent.currentStage}</strong> untuk{' '}
             <strong>{activeStudent.name}</strong> dan lanjutkan ke tahap{' '}
             <strong>{nextStage}</strong>.
           </p>
           <div>
-            <label htmlFor="s3-stage-note" className="block label-md text-[#0B1C30] mb-1.5">
+            <label htmlFor="s3-stage-note" className="block label-md text-ink mb-1.5">
               Berita Acara Kelayakan Tahap
             </label>
             <textarea
@@ -566,7 +566,7 @@ export const PromotorS3Page: React.FC = () => {
               className="textarea-field"
             />
           </div>
-          <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+          <div className="flex justify-end gap-3 pt-4 border-t border-border">
             <button
               type="button"
               onClick={() => setStageModalOpen(false)}

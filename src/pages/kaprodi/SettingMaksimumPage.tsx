@@ -24,8 +24,8 @@ export const SettingMaksimumPage: React.FC = () => {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="headline-lg text-[#0B1C30]">Setting Maksimum Proposal</h1>
-        <p className="body-base text-[#475569] mt-1">
+        <h1 className="headline-lg text-ink">Setting Maksimum Proposal</h1>
+        <p className="body-base text-ink-secondary mt-1">
           Pemerataan batas maksimum mahasiswa bimbingan per dosen dalam setiap periode dan
           semester
         </p>
@@ -34,14 +34,14 @@ export const SettingMaksimumPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-6 rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 p-6 sm:p-8 space-y-5"
+          className="lg:col-span-6 min-w-0 rounded-lg border border-border bg-surface p-[var(--panel-inset)] space-y-5"
         >
-          <h2 className="headline-md text-[#0F2A66] pb-4 border-b border-[#E2E8F0]">
+          <h2 className="headline-md text-navy pb-4 border-b border-border">
             Pengaturan Batas Bimbingan per Jurusan
           </h2>
 
           <div>
-            <label htmlFor="quota-dept" className="block label-md text-[#0B1C30] mb-1.5">
+            <label htmlFor="quota-dept" className="block label-md text-ink mb-1.5">
               Pilih Jurusan
             </label>
             <select
@@ -60,7 +60,7 @@ export const SettingMaksimumPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="quota-period" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="quota-period" className="block label-md text-ink mb-1.5">
                 Maksimum Bimbingan / Periode
               </label>
               <input
@@ -76,7 +76,7 @@ export const SettingMaksimumPage: React.FC = () => {
             </div>
 
             <div>
-              <label htmlFor="quota-sem" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="quota-sem" className="block label-md text-ink mb-1.5">
                 Maksimum Bimbingan / Semester
               </label>
               <input
@@ -92,46 +92,46 @@ export const SettingMaksimumPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex justify-end pt-4 border-t border-[#E2E8F0]">
+          <div className="flex justify-end pt-4 border-t border-border">
             <button type="submit" className="btn-primary">
               Simpan Batas Maksimum
             </button>
           </div>
         </form>
 
-        <section className="lg:col-span-6 rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 overflow-hidden">
-          <div className="px-6 py-5 border-b border-[#E2E8F0]">
-            <h2 className="headline-sm text-[#0B1C30]">Beban Bimbingan Dosen Saat Ini</h2>
+        <section className="lg:col-span-6 min-w-0 rounded-lg border border-border bg-surface overflow-hidden">
+          <div className="px-[var(--panel-inset)] py-5 border-b border-border">
+            <h2 className="headline-sm text-ink">Beban Bimbingan Dosen Saat Ini</h2>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="max-w-full overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F1F5F9] border-b border-[#E2E8F0]">
-                  <th className="py-3 px-6 label-md uppercase text-[#475569]">Dosen</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569] text-right">
+                <tr className="bg-surface-subtle border-b border-border">
+                  <th className="py-2.5 px-4 label-md text-ink-secondary">Dosen</th>
+                  <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
                     Aktif
                   </th>
-                  <th className="py-3 px-6 label-md uppercase text-[#475569] text-right">
+                  <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
                     Batas Maksimum
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-border">
                 {lecturers.map((lec, idx) => {
                   const count = theses.filter(
                     (t) => t.advisor1Id === lec.id || t.advisor2Id === lec.id,
                   ).length;
                   return (
-                    <tr key={lec.id} className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}>
+                    <tr key={lec.id} className={idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'}>
                       <td className="py-3.5 px-6">
-                        <p className="body-semibold text-[#0B1C30]">{lec.name}</p>
-                        <p className="code-meta text-[#475569]">{lec.expertise}</p>
+                        <p className="body-semibold text-ink">{lec.name}</p>
+                        <p className="code-meta text-ink-secondary">{lec.expertise}</p>
                       </td>
-                      <td className="py-3.5 px-4 body-semibold text-[#0F2A66] text-right">
+                      <td className="py-3.5 px-4 body-semibold text-navy text-right">
                         {count}
                       </td>
-                      <td className="py-3.5 px-6 body-base text-[#475569] text-right">
+                      <td className="py-3.5 px-6 body-base text-ink-secondary text-right">
                         {lec.maxQuota} mahasiswa
                       </td>
                     </tr>

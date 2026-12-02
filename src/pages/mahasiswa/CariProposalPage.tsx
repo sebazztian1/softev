@@ -102,22 +102,22 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
   });
 
   return (
-    <div className={isStudent ? 'space-y-6' : 'space-y-8'}>
-      <div>
-        <h1 className="headline-lg text-[#0B1C30]">{pageTitle}</h1>
-        {!isStudent && <p className="body-base text-[#475569] mt-1">
+    <div className="space-y-6">
+      <div className="border-b border-border pb-5">
+        <h1 className="headline-lg text-ink">{pageTitle}</h1>
+        {!isStudent && <p className="body-base text-ink-secondary mt-1">
           Pencarian repositori dokumen Proposal, Tugas Akhir, Tesis S2, dan Disertasi S3 ISTTS
         </p>}
       </div>
 
-      <section className={`rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 space-y-4 ${isStudent ? 'p-4 sm:p-5' : 'p-6'}`}>
+      <section className="student-panel space-y-4 p-[var(--panel-inset)]">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
           <div className="md:col-span-5">
-            <label htmlFor="archive-search" className="block label-md text-[#0B1C30] mb-1.5">
+            <label htmlFor="archive-search" className="block label-md text-ink mb-1.5">
               {isStudent ? 'Cari dalam arsip' : 'Kata Kunci Judul, NRP, atau Nama'}
             </label>
             <div className="relative">
-              <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 stroke-[1.5]" />
+              <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 stroke-[1.5]" />
               <input
                 id="archive-search"
                 type="text"
@@ -128,13 +128,12 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
                 }}
                 placeholder={isStudent ? 'Judul, NRP, nama, atau isi abstrak' : 'Kosongkan untuk menampilkan seluruh data...'}
                 className="input-field pl-9"
-                style={isStudent ? { paddingLeft: '2.25rem' } : undefined}
               />
             </div>
           </div>
 
           <div className="md:col-span-4">
-            <label htmlFor="archive-adv" className="block label-md text-[#0B1C30] mb-1.5">
+            <label htmlFor="archive-adv" className="block label-md text-ink mb-1.5">
               Dosen Pembimbing
             </label>
             <select
@@ -156,7 +155,7 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
           </div>
 
           <div className="md:col-span-3">
-            <label htmlFor="archive-type" className="block label-md text-[#0B1C30] mb-1.5">
+            <label htmlFor="archive-type" className="block label-md text-ink mb-1.5">
               Jenis Dokumen
             </label>
             <select
@@ -185,7 +184,7 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
               <ChevronDown aria-hidden="true" className={`size-4 ${showAdvanced ? 'rotate-180' : ''}`} />
             </button>
             {(query || advisorFilter || typeFilter || advancedCount > 0) && (
-              <button type="button" className="label-md text-[#0F2A66] underline cursor-pointer" onClick={() => {
+              <button type="button" className="label-md text-navy underline cursor-pointer" onClick={() => {
                 setQuery(''); setAdvisorFilter(''); setTypeFilter(''); setSemesterFilter('');
                 setProgramFilter(''); setExtensionFilter(''); setSelectedTags([]); setPageInput(1);
               }}>Hapus semua filter</button>
@@ -194,7 +193,7 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
         )}
         <div id="archive-advanced" hidden={isStudent && !showAdvanced}>
           {isStudent && (
-            <div className="mb-4 grid gap-3 border-t border-[#E2E8F0] pt-4 md:grid-cols-3">
+            <div className="mb-4 grid gap-3 border-t border-border pt-4 md:grid-cols-3">
               <div>
                 <label htmlFor="archive-semester" className="block label-md mb-1.5">Periode semester</label>
                 <select id="archive-semester" className="input-field" value={semesterFilter}
@@ -222,7 +221,7 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
               </div>
             </div>
           )}
-          <span className="block label-md text-[#0B1C30] mb-2">
+          <span className="block label-md text-ink mb-2">
             {isStudent ? 'Topik (semua pilihan harus cocok)' : 'Tag Topik (Menampilkan dokumen yang memuat seluruh tag terpilih)'}
           </span>
           <div className="flex flex-wrap gap-2">
@@ -236,8 +235,8 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
                   onClick={() => toggleTag(tag)}
                   className={`rounded-full px-3 py-1 label-md border transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#0F2A66] text-white border-[#0F2A66]'
-                      : 'bg-white text-[#475569] border-[#CBD5E1] hover:bg-[#F1F5F9]'
+                      ? 'bg-navy text-on-accent border-navy'
+                      : 'bg-surface text-ink-secondary border-border-strong hover:bg-surface-subtle'
                   }`}
                 >
                   {tag}
@@ -248,11 +247,11 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
         </div>
       </section>
 
-      <section className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <section className="student-panel overflow-hidden">
+        <div className="px-[var(--panel-inset)] py-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className={`flex items-center gap-3 ${isStudent ? 'flex-wrap' : ''}`}>
-            <label htmlFor="show-entries" className="body-medium text-[#475569]">
-              {isStudent ? 'Baris per halaman' : 'Show Entries'}
+            <label htmlFor="show-entries" className="body-medium text-ink-secondary">
+              Baris per halaman
             </label>
             <select
               id="show-entries"
@@ -262,17 +261,16 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
                 setPageInput(1);
               }}
               className="input-field w-24 h-9"
-              style={isStudent ? { width: '5rem' } : undefined}
             >
               <option value={5}>5</option>
               <option value={10}>10</option>
               <option value={25}>25</option>
             </select>
-            <span className="code-meta text-[#475569]">{filtered.length} dokumen ditemukan</span>
+            <span className="code-meta text-ink-secondary" aria-live="polite">{filtered.length} dokumen ditemukan</span>
           </div>
 
           <div className="flex items-center gap-2">
-            <label htmlFor="jump-page" className="body-medium text-[#475569]">
+            <label htmlFor="jump-page" className="body-medium text-ink-secondary">
               Halaman
             </label>
             <input
@@ -283,9 +281,8 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
               value={currentPage}
               onChange={(e) => setPageInput(Number(e.target.value) || 1)}
               className="input-field w-20 h-9 text-center"
-              style={isStudent ? { width: '4rem' } : undefined}
             />
-            <span className="code-meta text-[#475569]">dari {totalPages}</span>
+            <span className="code-meta text-ink-secondary">dari {totalPages}</span>
           </div>
         </div>
 
@@ -298,54 +295,54 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F1F5F9] border-b border-[#E2E8F0]">
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">NRP</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">Nama</th>
-                  <th className="py-3 px-3 label-md uppercase text-[#475569] text-right">IPK</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">Judul</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">Pembimbing</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">Co-Pembimbing</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">Periode</th>
-                  <th className="py-3 px-3 label-md uppercase text-[#475569]">Perpanjangan</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569] text-right">
+                <tr className="bg-surface-subtle border-b border-border">
+                  <th className="py-3 px-4 label-md uppercase text-ink-secondary">NRP</th>
+                  <th className="py-3 px-4 label-md uppercase text-ink-secondary">Nama</th>
+                  <th className="py-3 px-3 label-md uppercase text-ink-secondary text-right">IPK</th>
+                  <th className="py-3 px-4 label-md uppercase text-ink-secondary">Judul</th>
+                  <th className="py-3 px-4 label-md uppercase text-ink-secondary">Pembimbing</th>
+                  <th className="py-3 px-4 label-md uppercase text-ink-secondary">Co-Pembimbing</th>
+                  <th className="py-3 px-4 label-md uppercase text-ink-secondary">Periode</th>
+                  <th className="py-3 px-3 label-md uppercase text-ink-secondary">Perpanjangan</th>
+                  <th className="py-3 px-4 label-md uppercase text-ink-secondary text-right">
                     Download
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-border">
                 {pagedItems.map((item, idx) => (
-                  <tr key={item.id} className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}>
-                    <td className="py-3.5 px-4 code-meta text-[#0B1C30] whitespace-nowrap">
-                      {item.studentNim}
+                  <tr key={item.id} className={idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'}>
+                    <td className="py-3.5 px-4 code-meta text-ink whitespace-nowrap">
+                      <span className="font-mono">{item.studentNim}</span>
                     </td>
-                    <td className="py-3.5 px-4 body-semibold text-[#0B1C30] whitespace-nowrap">
+                    <td className="py-3.5 px-4 body-semibold text-ink whitespace-nowrap">
                       {item.studentName}
                     </td>
-                    <td className="py-3.5 px-3 body-semibold text-[#0F2A66] text-right whitespace-nowrap">
+                    <td className="py-3.5 px-3 body-semibold text-navy text-right whitespace-nowrap">
                       {item.ipk.toFixed(2)}
                     </td>
                     <td className="py-3.5 px-4 max-w-xs">
                       <button
                         type="button"
                         onClick={() => setSelectedEntry(item)}
-                        className="body-medium text-[#0B1C30] hover:text-[#0284C7] text-left cursor-pointer"
+                        className="body-medium text-ink hover:text-navy text-left cursor-pointer"
                       >
                         {item.title}
                       </button>
-                      <p className="code-meta text-[#475569] mt-0.5">
+                      <p className="code-meta text-ink-secondary mt-0.5">
                         {item.type} — {item.tags.join(', ')}
                       </p>
                     </td>
-                    <td className="py-3.5 px-4 code-meta text-[#0B1C30] max-w-[160px]">
+                    <td className="py-3.5 px-4 code-meta text-ink max-w-[160px]">
                       {item.advisor1Name}
                     </td>
-                    <td className="py-3.5 px-4 code-meta text-[#475569] max-w-[160px]">
+                    <td className="py-3.5 px-4 code-meta text-ink-secondary max-w-[160px]">
                       {item.advisor2Name}
                     </td>
-                    <td className="py-3.5 px-4 code-meta text-[#475569] whitespace-nowrap">
+                    <td className="py-3.5 px-4 code-meta text-ink-secondary whitespace-nowrap">
                       {item.semester}
                     </td>
-                    <td className="py-3.5 px-3 code-meta text-[#0B1C30] whitespace-nowrap">
+                    <td className="py-3.5 px-3 code-meta text-ink whitespace-nowrap">
                       {item.isExtension ? 'Ya' : 'Tidak'}
                     </td>
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">
@@ -353,7 +350,7 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
                         <button
                           type="button"
                           onClick={() => setSelectedEntry(item)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 label-md text-[#1E293B] hover:bg-[#F1F5F9] cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 label-md text-ink hover:bg-surface-subtle cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5 stroke-[1.5]" />
                           Detail
@@ -365,7 +362,7 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
                             void downloadPdfPayload(payload);
                             showToast(`Mengunduh ${payload.fileName}`);
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 label-md text-[#1E293B] hover:bg-[#F1F5F9] cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 label-md text-ink hover:bg-surface-subtle cursor-pointer"
                         >
                           <Download className="w-3.5 h-3.5 stroke-[1.5]" />
                           Unduh
@@ -388,46 +385,46 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
         {selectedEntry && (
           <div className="space-y-4">
             <div>
-              <span className="label-md uppercase text-[#475569]">{selectedEntry.type}</span>
-              <h3 className="headline-sm text-[#0B1C30] mt-1">{selectedEntry.title}</h3>
+              <span className="label-md uppercase text-ink-secondary">{selectedEntry.type}</span>
+              <h3 className="headline-sm text-ink mt-1">{selectedEntry.title}</h3>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-3 border-y border-[#E2E8F0]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-3 border-y border-border">
               <div>
-                <span className="label-md uppercase text-[#475569]">Penulis</span>
-                <p className="body-medium text-[#0B1C30] mt-0.5">
-                  {selectedEntry.studentName} ({selectedEntry.studentNim}) — IPK{' '}
+                <span className="label-md uppercase text-ink-secondary">Penulis</span>
+                <p className="body-medium text-ink mt-0.5">
+                  {selectedEntry.studentName} (<span className="font-mono">{selectedEntry.studentNim}</span>) — IPK{' '}
                   {selectedEntry.ipk.toFixed(2)}
                 </p>
               </div>
               <div>
-                <span className="label-md uppercase text-[#475569]">Periode &amp; Perpanjangan</span>
-                <p className="body-medium text-[#0B1C30] mt-0.5">
+                <span className="label-md uppercase text-ink-secondary">Periode &amp; Perpanjangan</span>
+                <p className="body-medium text-ink mt-0.5">
                   {selectedEntry.semester} — {selectedEntry.isExtension ? 'Perpanjangan' : 'Reguler'}
                 </p>
               </div>
               {isStudent && (
                 <div>
-                  <span className="label-md uppercase text-[#475569]">Program studi</span>
-                  <p className="body-medium text-[#0B1C30] mt-0.5">{programFor(selectedEntry)}</p>
+                  <span className="label-md uppercase text-ink-secondary">Program studi</span>
+                  <p className="body-medium text-ink mt-0.5">{programFor(selectedEntry)}</p>
                 </div>
               )}
               <div>
-                <span className="label-md uppercase text-[#475569]">Pembimbing</span>
-                <p className="body-base text-[#0B1C30] mt-0.5">{selectedEntry.advisor1Name}</p>
+                <span className="label-md uppercase text-ink-secondary">Pembimbing</span>
+                <p className="body-base text-ink mt-0.5">{selectedEntry.advisor1Name}</p>
               </div>
               <div>
-                <span className="label-md uppercase text-[#475569]">Co-Pembimbing</span>
-                <p className="body-base text-[#0B1C30] mt-0.5">{selectedEntry.advisor2Name}</p>
+                <span className="label-md uppercase text-ink-secondary">Co-Pembimbing</span>
+                <p className="body-base text-ink mt-0.5">{selectedEntry.advisor2Name}</p>
               </div>
             </div>
 
             <div>
-              <span className="label-md uppercase text-[#475569]">Abstrak</span>
-              <p className="body-base text-[#0B1C30] mt-1">{selectedEntry.abstract}</p>
+              <span className="label-md uppercase text-ink-secondary">Abstrak</span>
+              <p className="body-base text-ink mt-1">{selectedEntry.abstract}</p>
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+            <div className="flex justify-end gap-3 pt-4 border-t border-border">
               <button
                 type="button"
                 onClick={() => setSelectedEntry(null)}

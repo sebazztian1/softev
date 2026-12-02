@@ -15,12 +15,12 @@ import {
 } from './dekanData';
 
 const STATUS_TONES: Record<ProposalStatus, string> = {
-  Diajukan: 'bg-[#1D4ED8]',
-  'Dalam Review': 'bg-[#2563EB]',
-  Diterima: 'bg-[#15803D]',
-  Diperbaiki: 'bg-[#D97706]',
-  'Perbaikan Bersyarat': 'bg-[#F59E0B]',
-  Ditolak: 'bg-[#B91C1C]',
+  Diajukan: 'bg-info',
+  'Dalam Review': 'bg-info',
+  Diterima: 'bg-success',
+  Diperbaiki: 'bg-warning',
+  'Perbaikan Bersyarat': 'bg-warning',
+  Ditolak: 'bg-danger',
 };
 
 export const DekanDashboard: React.FC = () => {
@@ -60,10 +60,10 @@ export const DekanDashboard: React.FC = () => {
   return (
     <div className="space-y-8">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <h1 className="headline-lg text-[#0B1C30]">Ringkasan Fakultas</h1>
+        <h1 className="headline-lg text-ink">Ringkasan Fakultas</h1>
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <label htmlFor="dekan-dashboard-period" className="mb-1.5 block label-md text-[#0B1C30]">Periode</label>
+            <label htmlFor="dekan-dashboard-period" className="mb-1.5 block label-md text-ink">Periode</label>
             <select id="dekan-dashboard-period" className="input-field min-w-48" value={period} onChange={(event) => setPeriod(event.target.value)}>
               {PERIODS.map((item) => <option key={item.code} value={item.code}>{item.label}</option>)}
             </select>
@@ -72,14 +72,14 @@ export const DekanDashboard: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <dl aria-label="Jumlah proposal" className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border py-5 md:grid-cols-4">
         {cards.map(([label, count]) => (
-          <section key={label} className="rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-level-1">
-            <p className="label-md text-[#475569]">{label}</p>
-            <p className="mt-2 font-['Manrope'] text-3xl font-bold text-[#0F2A66]">{count}</p>
-          </section>
+          <div key={label} className="flex flex-col-reverse justify-end">
+            <dt className="label-md text-ink-secondary">{label}</dt>
+            <dd className="headline-lg tabular-nums">{count}</dd>
+          </div>
         ))}
-      </div>
+      </dl>
 
       <div className="grid gap-6 xl:grid-cols-12">
         <DekanPanel title="Progres per Jurusan" className="xl:col-span-8">
@@ -88,16 +88,16 @@ export const DekanDashboard: React.FC = () => {
           ) : displayedPeriod === '202702' ? (
             <DekanEmpty message="Tidak ada proposal pada periode FEBRUARI 2027." />
           ) : (
-            <div className="divide-y divide-[#E2E8F0]">
+            <div className="divide-y divide-border">
               {PROGRAMS.map((program) => {
                 const rows = visibleProposals.filter((proposal) => proposal.program === program.name);
                 return (
-                  <div key={program.code} className="px-5 py-4">
+                  <div key={program.code} className="px-[var(--panel-inset)] py-4">
                     <div className="mb-2 flex justify-between gap-3">
                       <span className="body-medium">{program.name}</span>
-                      <span className="code-meta text-[#475569]">{rows.length} / {rows.length}</span>
+                      <span className="text-sm tabular-nums text-ink-secondary">{rows.length} proposal</span>
                     </div>
-                    <div className="flex h-3 overflow-hidden rounded-full bg-[#F1F5F9]" aria-label={`Progres ${program.name}`}>
+                    <div className="flex h-2 overflow-hidden rounded-sm bg-surface-subtle" aria-label={`Progres ${program.name}`}>
                       {counts.map(([status]) => {
                         const programCount = rows.filter((proposal) =>
                           status === 'Diperbaiki'
@@ -114,7 +114,7 @@ export const DekanDashboard: React.FC = () => {
                         );
                       })}
                     </div>
-                    <p className="code-meta mt-2 text-[#475569]">
+                    <p className="code-meta mt-2 text-ink-secondary">
                       {counts.map(([status]) => `${status} ${rows.filter((proposal) =>
                         status === 'Diperbaiki'
                           ? proposal.status === 'Diperbaiki' || proposal.status === 'Perbaikan Bersyarat'
@@ -131,24 +131,24 @@ export const DekanDashboard: React.FC = () => {
         <DekanPanel
           title="Persetujuan Revisi Menunggu"
           className="xl:col-span-4"
-          action={<button type="button" className="body-semibold text-[#0284C7]" onClick={() => setActiveTab('approve')}>Buka antrean</button>}
+          action={<button type="button" className="body-semibold text-navy" onClick={() => setActiveTab('approve')}>Buka antrean</button>}
         >
           {loadError === 'persetujuan' ? (
             <DekanError message="E-NET-003 — Antrean persetujuan gagal dimuat. Coba muat ulang panel ini." onRetry={() => setLoadError('')} />
           ) : pendingRevisions.length === 0 ? (
             <DekanEmpty message="Tidak ada permintaan persetujuan revisi yang menunggu." />
           ) : (
-            <div className="divide-y divide-[#E2E8F0]">
+            <div className="divide-y divide-border">
               {pendingRevisions.slice(0, 5).map((revision) => {
                 const proposal = proposals.find((item) => item.id === revision.proposalId);
                 if (!proposal) return null;
                 return (
-                  <div key={revision.code} className="px-5 py-4">
+                  <div key={revision.code} className="px-[var(--panel-inset)] py-4">
                     <p className="body-semibold">{proposal.studentName} <span className="code-meta font-normal">({proposal.nrp})</span></p>
-                    <p className="code-meta mt-1 text-[#475569]">{proposal.program} · {proposal.title.slice(0, 56)}</p>
+                    <p className="mt-1 text-sm text-ink-secondary">{proposal.program} · {proposal.title}</p>
                     <div className="mt-2 flex items-center justify-between gap-2">
-                      <span className="code-meta text-[#475569]">Batas {formatDateId(revision.expiresAt)}</span>
-                      <button type="button" className="body-semibold text-[#0284C7]" onClick={() => openRevision(revision.code)}>Buka</button>
+                      <span className="code-meta text-ink-secondary">Batas {formatDateId(revision.expiresAt)}</span>
+                      <button type="button" className="body-semibold text-navy" onClick={() => openRevision(revision.code)}>Buka</button>
                     </div>
                   </div>
                 );

@@ -116,8 +116,8 @@ export const SinkronisasiJadwalPage: React.FC = () => {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="headline-lg text-[#0B1C30]">Kalender &amp; Ketersediaan Jadwal Dosen</h1>
-          <p className="body-base text-[#475569] mt-1">
+          <h1 className="headline-lg text-ink">Kalender &amp; Ketersediaan Jadwal Dosen</h1>
+          <p className="body-base text-ink-secondary mt-1">
             Pemindaian ketersediaan mengajar dan bimbingan terhadap alokasi ruang sidang BAA serta
             agenda sidang terkonfirmasi dari Kaprodi
           </p>
@@ -141,13 +141,13 @@ export const SinkronisasiJadwalPage: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left 6 Columns: Confirmed Calendar Agenda */}
-        <section className="lg:col-span-6 rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-            <h2 className="headline-sm text-[#0B1C30]">Agenda Kalender Dosen</h2>
+        <section className="lg:col-span-6 min-w-0 rounded-lg border border-border bg-surface overflow-hidden">
+          <div className="px-[var(--panel-inset)] py-4 border-b border-border flex items-center justify-between">
+            <h2 className="headline-sm text-ink">Agenda Kalender Dosen</h2>
             <button
               type="button"
               onClick={handleExportIcs}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 label-md text-[#1E293B] hover:bg-[#F1F5F9] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 label-md text-ink hover:bg-surface-subtle cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 stroke-[1.5]" />
               Ekspor .ICS
@@ -157,27 +157,27 @@ export const SinkronisasiJadwalPage: React.FC = () => {
           {sortedAgenda.length === 0 ? (
             <EmptyState message="Belum ada agenda pada kalender dosen." />
           ) : (
-            <div className="divide-y divide-[#E2E8F0]">
+            <div className="divide-y divide-border">
               {sortedAgenda.map((item) => (
-                <div key={item.id} className="px-6 py-4 space-y-1">
+                <div key={item.id} className="px-[var(--panel-inset)] py-4 space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className={`inline-flex items-center rounded-full border px-2.5 py-0.5 label-sm ${
                         item.category === 'Sidang Terkonfirmasi'
-                          ? 'bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]'
+                          ? 'bg-success-soft text-success border-success-border'
                           : item.category === 'Mengajar'
-                            ? 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]'
-                            : 'bg-[#FFEDD5] text-[#C2410C] border-[#FDBA74]'
+                            ? 'bg-info-soft text-info border-info-border'
+                            : 'bg-warning-soft text-warning border-warning-border'
                       }`}
                     >
                       {item.category}
                     </span>
-                    <span className="code-meta text-[#475569]">
+                    <span className="code-meta text-ink-secondary">
                       {item.dayOfWeek}, {formatDateId(item.date)}
                     </span>
                   </div>
-                  <p className="body-semibold text-[#0B1C30]">{item.title}</p>
-                  <p className="code-meta text-[#475569]">
+                  <p className="body-semibold text-ink">{item.title}</p>
+                  <p className="code-meta text-ink-secondary">
                     {item.startTime} - {item.endTime} WIB — {item.room}
                   </p>
                 </div>
@@ -187,30 +187,30 @@ export const SinkronisasiJadwalPage: React.FC = () => {
         </section>
 
         {/* Right 6 Columns: Read-Only Cross-Check Against BAA Rooms */}
-        <section className="lg:col-span-6 rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-            <h2 className="headline-sm text-[#0B1C30]">
+        <section className="lg:col-span-6 min-w-0 rounded-lg border border-border bg-surface overflow-hidden">
+          <div className="px-[var(--panel-inset)] py-4 border-b border-border flex items-center justify-between">
+            <h2 className="headline-sm text-ink">
               Status Cross-Check Slot Ruang Sidang BAA
             </h2>
-            <span className="code-meta text-[#475569]">{freeCount} bebas bentrok</span>
+            <span className="code-meta text-ink-secondary">{freeCount} bebas bentrok</span>
           </div>
 
-          <div className="divide-y divide-[#E2E8F0]">
+          <div className="divide-y divide-border">
             {scannedSlots.map(({ slot, conflict, isFree }, idx) => (
               <div
                 key={slot.id}
                 className={`p-5 flex items-start justify-between gap-4 ${
-                  idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'
+                  idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'
                 }`}
               >
                 <div className="space-y-1">
-                  <p className="body-semibold text-[#0B1C30]">
+                  <p className="body-semibold text-ink">
                     {slot.dayOfWeek}, {formatDateId(slot.date)} — {slot.startTime} - {slot.endTime}{' '}
                     WIB
                   </p>
-                  <p className="code-meta text-[#475569]">{slot.room}</p>
+                  <p className="code-meta text-ink-secondary">{slot.room}</p>
                   {conflict && (
-                    <p className="code-meta text-[#B91C1C]">
+                    <p className="code-meta text-danger">
                       Bentrok dengan [{conflict.category}] {conflict.title} ({conflict.startTime} -{' '}
                       {conflict.endTime})
                     </p>
@@ -231,7 +231,7 @@ export const SinkronisasiJadwalPage: React.FC = () => {
       >
         <form onSubmit={handleAddBusyBlock} className="space-y-4">
           <div>
-            <label htmlFor="blk-title" className="block label-md text-[#0B1C30] mb-1.5">
+            <label htmlFor="blk-title" className="block label-md text-ink mb-1.5">
               Nama Mata Kuliah / Kegiatan Bimbingan
             </label>
             <input
@@ -247,7 +247,7 @@ export const SinkronisasiJadwalPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="blk-cat" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="blk-cat" className="block label-md text-ink mb-1.5">
                 Kategori
               </label>
               <select
@@ -261,7 +261,7 @@ export const SinkronisasiJadwalPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label htmlFor="blk-room" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="blk-room" className="block label-md text-ink mb-1.5">
                 Ruangan
               </label>
               <input
@@ -277,7 +277,7 @@ export const SinkronisasiJadwalPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="blk-date" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="blk-date" className="block label-md text-ink mb-1.5">
                 Tanggal
               </label>
               <input
@@ -290,7 +290,7 @@ export const SinkronisasiJadwalPage: React.FC = () => {
               />
             </div>
             <div>
-              <label htmlFor="blk-day" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="blk-day" className="block label-md text-ink mb-1.5">
                 Hari
               </label>
               <select
@@ -310,7 +310,7 @@ export const SinkronisasiJadwalPage: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label htmlFor="blk-start" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="blk-start" className="block label-md text-ink mb-1.5">
                 Jam Mulai
               </label>
               <input
@@ -323,7 +323,7 @@ export const SinkronisasiJadwalPage: React.FC = () => {
               />
             </div>
             <div>
-              <label htmlFor="blk-end" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="blk-end" className="block label-md text-ink mb-1.5">
                 Jam Selesai
               </label>
               <input
@@ -337,7 +337,7 @@ export const SinkronisasiJadwalPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+          <div className="flex justify-end gap-3 pt-4 border-t border-border">
             <button
               type="button"
               onClick={() => setAddModalOpen(false)}

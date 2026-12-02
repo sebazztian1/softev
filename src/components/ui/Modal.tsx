@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -16,10 +16,40 @@ export const Modal: React.FC<ModalProps> = ({
   maxWidthClass = 'max-w-2xl',
   children,
 }) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const trigger = document.activeElement;
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.contains(trigger)) dialog.focus();
+    return () => {
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      const dialog = dialogRef.current;
+      const dialogs = document.querySelectorAll('[aria-modal="true"]');
+      if (!dialog || dialogs[dialogs.length - 1] !== dialog) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+      if (e.key !== 'Tab') return;
+      const controls = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), iframe, summary, [tabindex="0"]'
+      )).filter(el => el.getClientRects().length);
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+        e.preventDefault();
+        last?.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first?.focus();
+      }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
@@ -29,29 +59,30 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ backgroundColor: 'rgba(15, 42, 102, 0.5)' }}
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
+      className="dialog-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
       onClick={onClose}
     >
       <div
-        className={`w-full ${maxWidthClass} rounded-xl border border-[#E2E8F0] bg-white shadow-level-4 overflow-hidden flex flex-col max-h-[90vh]`}
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+        className={`flex w-full ${maxWidthClass} max-h-[90dvh] flex-col overflow-hidden rounded-lg border border-border bg-surface focus:outline-none`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E2E8F0]">
-          <h3 className="headline-sm text-[#0B1C30]">{title}</h3>
+        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-6">
+          <h3 className="headline-sm min-w-0 break-words">{title}</h3>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0B1C30] cursor-pointer"
+            className="shrink-0 cursor-pointer rounded-md p-2 text-ink-secondary hover:bg-surface-subtle hover:text-ink"
             aria-label="Tutup dialog"
           >
             <X className="w-5 h-5 stroke-[1.5]" />
           </button>
         </div>
-        <div className="p-6 overflow-y-auto">{children}</div>
+        <div className="overflow-y-auto p-4 sm:p-6">{children}</div>
       </div>
     </div>
   );

@@ -19,17 +19,17 @@ export const AlertBanner: React.FC<AlertBannerProps> = ({
 
   return (
     <div
-      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border px-4 py-3.5 ${
+      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border px-4 py-3 ${
         isWarning
-          ? 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]'
-          : 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1E40AF]'
+          ? 'border-warning-border bg-warning-soft text-warning'
+          : 'border-border bg-surface-subtle text-ink'
       }`}
     >
       <div className="flex items-start gap-3">
-        <Icon className="w-5 h-5 shrink-0 mt-0.5 stroke-[1.75]" />
+        <Icon aria-hidden="true" className="size-4 shrink-0 mt-0.5" />
         <div>
           <p className="body-semibold">{title}</p>
-          {description && <p className="body-base mt-0.5 opacity-90">{description}</p>}
+          {description && <p className="body-base mt-1 text-ink-secondary">{description}</p>}
         </div>
       </div>
       {action && <div className="shrink-0">{action}</div>}

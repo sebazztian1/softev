@@ -30,6 +30,20 @@ import { DekanProposalPage } from './pages/dekan/DekanProposalPage';
 const UploadProposalPage = React.lazy(() => import('./pages/mahasiswa/UploadProposalPage').then(module => ({ default: module.UploadProposalPage })));
 const UploadRevisiPage = React.lazy(() => import('./pages/mahasiswa/UploadRevisiPage').then(module => ({ default: module.UploadRevisiPage })));
 
+const LoadingForm = ({ label }: { label: string }) => (
+  <div role="status" className="max-w-4xl">
+    <span className="sr-only">{label}</span>
+    <div aria-hidden="true" className="space-y-6">
+      <div className="h-7 w-56 rounded bg-border" />
+      <div className="space-y-6 rounded-lg border border-border bg-surface p-6">
+        <div className="h-4 w-1/4 rounded bg-border" />
+        <div className="h-11 w-full rounded-md bg-surface-subtle" />
+        <div className="h-24 w-full rounded-md bg-surface-subtle" />
+      </div>
+    </div>
+  </div>
+);
+
 const PortalShell: React.FC = () => {
   const { currentUser, activeTab, focusedThesisId } = usePortal();
   const [profileOpen, setProfileOpen] = useState(false);
@@ -47,9 +61,9 @@ const PortalShell: React.FC = () => {
     if (currentUser.role === 'mahasiswa') {
       switch (activeTab) {
         case 'upload-proposal':
-          return <React.Suspense fallback={<p role="status">Memuat formulir proposal…</p>}><UploadProposalPage /></React.Suspense>;
+          return <React.Suspense fallback={<LoadingForm label="Memuat formulir proposal…" />}><UploadProposalPage /></React.Suspense>;
         case 'upload-revisi':
-          return <React.Suspense fallback={<p role="status">Memuat halaman revisi…</p>}><UploadRevisiPage /></React.Suspense>;
+          return <React.Suspense fallback={<LoadingForm label="Memuat halaman revisi…" />}><UploadRevisiPage /></React.Suspense>;
         case 'hasil-sidang':
           return <HasilSidangPage key={focusedThesisId} />;
         case 'download-proposal':
@@ -112,10 +126,11 @@ const PortalShell: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
+    <div className="flex min-h-screen flex-col bg-canvas">
+      <a href="#portal-main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:p-3">Langsung ke konten</a>
       <TopAppBar onOpenProfile={() => setProfileOpen(true)} />
-      <main className="flex-1 pt-[104px] pb-12 px-4 sm:px-6">
-        <div className="mx-auto max-w-[1320px]">{renderPage()}</div>
+      <main id="portal-main" tabIndex={-1} className="w-full min-w-0 flex-1 workspace-gutter pt-6 pb-10 sm:pt-8 sm:pb-12">
+        {renderPage()}
       </main>
       <Footer />
       <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />

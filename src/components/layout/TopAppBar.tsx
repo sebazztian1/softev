@@ -67,6 +67,8 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
 
   const notifRef = useRef<HTMLDivElement | null>(null);
   const profileRef = useRef<HTMLDivElement | null>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -75,6 +77,9 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
       }
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
         setProfileOpen(false);
+      }
+      if (!menuRef.current?.contains(e.target as Node) && !navRef.current?.contains(e.target as Node)) {
+        setMobileMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -105,66 +110,41 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
   }, [currentUser]);
 
   if (!currentUser) return null;
-  const studentNav = currentUser.role === 'mahasiswa';
 
   const handleSelectNav = (tabId: string) => {
     setActiveTab(tabId);
+    if (mobileMenuOpen) menuRef.current?.focus();
     setMobileMenuOpen(false);
   };
 
   return (
-    <header className="fixed top-0 inset-x-0 z-40 h-[72px] bg-white border-b border-[#E2E8F0]">
-      <div className={`mx-auto h-full px-4 sm:px-6 flex items-center justify-between ${studentNav ? 'max-w-[1440px] gap-2' : 'max-w-[1320px] gap-4'}`}>
+    <header className="sticky top-0 z-40 border-b border-border bg-surface" onKeyDown={event => {
+      if (event.key !== 'Escape') return;
+      if (notifOpen) notifRef.current?.querySelector('button')?.focus();
+      if (profileOpen) profileRef.current?.querySelector('button')?.focus();
+      if (mobileMenuOpen) menuRef.current?.focus();
+      setNotifOpen(false);
+      setProfileOpen(false);
+      setMobileMenuOpen(false);
+    }}>
+      <div className="flex h-16 items-center justify-between gap-2 workspace-gutter">
         {/* Left: ISTTS Crest + Portal Title */}
         <button
           type="button"
           onClick={() => handleSelectNav('dashboard')}
-          aria-label={studentNav ? 'Portal Upload Tugas Akhir ISTTS — Dashboard mahasiswa' : undefined}
+          aria-label={`Portal Upload Tugas Akhir ISTTS — Dashboard ${ROLE_LABEL[currentUser.role].toLowerCase()}`}
           className="flex items-center gap-3 shrink-0 text-left cursor-pointer"
         >
           <IsttsLogo className="w-9 h-9 shrink-0" />
           <div className="leading-tight">
-            <span className="block font-['Manrope'] text-[15px] font-bold text-[#0F2A66] tracking-[-0.01em] whitespace-nowrap">
-              {studentNav ? <><span className="sm:hidden">Portal TA ISTTS</span><span className="hidden sm:inline">Portal Upload Tugas Akhir</span></> : 'Portal Upload Tugas Akhir'}
+            <span className="block text-sm font-semibold text-ink sm:text-base">
+              <span className="sm:hidden">Portal TA ISTTS</span><span className="hidden sm:inline">Portal Tugas Akhir</span>
             </span>
-            <span className="hidden sm:block label-sm text-[#475569]">
-              ISTTS — {ROLE_LABEL[currentUser.role]}
+            <span className="block text-xs text-ink-secondary">
+              {ROLE_LABEL[currentUser.role]}
             </span>
           </div>
         </button>
-
-        {/* Center: Horizontal Navigation Links */}
-        <nav
-          aria-label="Navigasi utama"
-          className={studentNav
-            ? 'hidden xl:flex min-w-0 items-center gap-2 h-full overflow-x-auto'
-            : 'hidden lg:flex items-center justify-center gap-3 xl:gap-5 h-full overflow-x-auto'}
-        >
-          {navItems.map((item) => {
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-current={isActive ? 'page' : undefined}
-                onClick={() => handleSelectNav(item.id)}
-                className={`relative h-full inline-flex shrink-0 items-center px-1 text-[13px] ${studentNav ? '' : 'xl:text-[14px]'} whitespace-nowrap transition-colors cursor-pointer ${
-                  isActive
-                    ? 'font-semibold text-[#0F2A66]'
-                    : 'font-medium text-[#475569] hover:text-[#0F2A66]'
-                }`}
-              >
-                {item.label}
-                {isActive && (
-                  <span
-                    className="absolute bottom-0 inset-x-0 h-[3px] bg-[#0F2A66]"
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </nav>
 
         {/* Right: Notification Bell + User Profile Dropdown */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -175,35 +155,38 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
               onClick={() => {
                 setNotifOpen((prev) => !prev);
                 setProfileOpen(false);
+                setMobileMenuOpen(false);
               }}
-              className="relative p-2 rounded-lg text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F2A66] cursor-pointer"
+              className="relative p-2 rounded-lg text-ink-secondary hover:bg-surface-subtle hover:text-navy cursor-pointer"
               aria-label="Notifikasi"
+              aria-pressed={notifOpen}
+              aria-controls={notifOpen ? 'portal-notifications' : undefined}
             >
               <Bell className="w-5 h-5 stroke-[1.5]" />
               {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D97706] text-white text-[11px] font-semibold flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-navy text-on-accent text-[11px] font-semibold flex items-center justify-center">
                   {unreadCount}
                 </span>
               )}
             </button>
 
             {notifOpen && (
-              <div className={`${studentNav ? 'fixed top-[64px] inset-x-3 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0' : 'absolute right-0 w-80'} mt-2 sm:w-96 rounded-xl border border-[#E2E8F0] bg-white shadow-level-3 overflow-hidden z-50`}>
-                <div className="flex items-center justify-between px-4 py-3 border-b border-[#E2E8F0]">
-                  <span className="body-semibold text-[#0B1C30]">Notifikasi Interaktif</span>
+              <div id="portal-notifications" className="fixed inset-x-3 top-14 z-50 mt-2 overflow-hidden rounded-lg border border-border bg-surface sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:w-96">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+                  <span className="body-semibold text-ink">Notifikasi</span>
                   {unreadCount > 0 && (
                     <button
                       type="button"
                       onClick={markAllNotificationsRead}
-                      className="label-md text-[#0284C7] hover:underline cursor-pointer"
+                      className="label-md text-navy hover:underline cursor-pointer"
                     >
                       Tandai semua dibaca
                     </button>
                   )}
                 </div>
-                <div className="max-h-80 overflow-y-auto divide-y divide-[#E2E8F0]">
+                <div className="max-h-80 overflow-y-auto divide-y divide-border">
                   {notifications.length === 0 ? (
-                    <p className="body-base text-[#475569] px-4 py-6 text-center">
+                    <p className="body-base text-ink-secondary px-4 py-6 text-center">
                       Belum ada notifikasi terbaru.
                     </p>
                   ) : (
@@ -218,23 +201,23 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
                           }
                           setNotifOpen(false);
                         }}
-                        className={`w-full text-left px-4 py-3 hover:bg-[#F8FAFC] transition-colors cursor-pointer ${
-                          n.read ? 'bg-white' : 'bg-[#EFF6FF]/60'
+                        className={`w-full text-left px-4 py-3 hover:bg-canvas transition-colors cursor-pointer ${
+                          n.read ? 'bg-surface' : 'bg-surface-sky'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <p className="body-semibold text-[#0B1C30]">{n.title}</p>
+                          <p className="body-semibold text-ink">{n.title}</p>
                           {!n.read && (
-                            <span className="w-2 h-2 rounded-full bg-[#D97706] shrink-0 mt-1.5" />
+                            <span className="w-2 h-2 rounded-full bg-navy shrink-0 mt-1.5" />
                           )}
                         </div>
-                        <p className="body-base text-[#475569] mt-0.5">{n.message}</p>
+                        <p className="body-base text-ink-secondary mt-0.5">{n.message}</p>
                         <div className="flex items-center justify-between mt-1">
-                          <p className="code-meta text-[#64748B]">
+                          <p className="code-meta text-ink-muted">
                             {formatDateTimeId(n.createdAt)}
                           </p>
                           {n.targetTab && (
-                            <span className="label-sm text-[#0284C7]">Buka halaman terkait</span>
+                            <span className="label-sm text-navy">Buka halaman terkait</span>
                           )}
                         </div>
                       </button>
@@ -249,49 +232,51 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
           <div className="relative" ref={profileRef}>
             <button
               type="button"
-              aria-label={studentNav ? `Menu profil ${currentUser.name} (@${currentUser.username})` : undefined}
+              aria-label={`Menu profil ${currentUser.name} (@${currentUser.username})`}
               aria-expanded={profileOpen}
+              aria-controls={profileOpen ? 'portal-profile' : undefined}
               onClick={() => {
                 setProfileOpen((prev) => !prev);
                 setNotifOpen(false);
+                setMobileMenuOpen(false);
               }}
-              className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-[#F1F5F9] cursor-pointer"
+              className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-surface-subtle cursor-pointer"
             >
-              <div className="w-8 h-8 rounded-full bg-[#0F2A66] text-white flex items-center justify-center label-md shrink-0">
+              <div className="w-8 h-8 rounded-full bg-navy text-on-accent flex items-center justify-center label-md shrink-0">
                 {currentUser.initials}
               </div>
-              <div className={`hidden sm:block ${studentNav ? 'xl:max-[1380px]:hidden' : ''} text-left max-w-[150px]`}>
-                <p className="body-semibold text-[#0B1C30] truncate">{currentUser.name}</p>
-                <p className="code-meta text-[#475569] truncate">@{currentUser.username}</p>
+              <div className="hidden max-w-64 text-left sm:block">
+                <p className="body-semibold text-ink truncate">{currentUser.name}</p>
+                <p className="code-meta text-ink-secondary truncate">@{currentUser.username}</p>
               </div>
-              <ChevronDown className="w-4 h-4 text-[#475569] stroke-[1.5]" />
+              <ChevronDown className="w-4 h-4 text-ink-secondary stroke-[1.5]" />
             </button>
 
             {profileOpen && (
-              <div className="absolute right-0 mt-2 w-64 rounded-xl border border-[#E2E8F0] bg-white shadow-level-3 overflow-hidden z-50">
-                <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#F8FAFC]">
-                  <p className="body-semibold text-[#0B1C30] truncate">{currentUser.name}</p>
-                  <p className="code-meta text-[#475569] truncate">
+              <div id="portal-profile" className="absolute right-0 z-50 mt-2 max-h-[75dvh] w-64 overflow-auto rounded-lg border border-border bg-surface">
+                <div className="px-4 py-3 border-b border-border bg-canvas">
+                  <p className="body-semibold text-ink truncate">{currentUser.name}</p>
+                  <p className="code-meta text-ink-secondary truncate">
                     @{currentUser.username} — {currentUser.identifier}
                   </p>
                 </div>
 
-                <div className="py-1.5 border-b border-[#E2E8F0]">
+                <div className="py-1.5 border-b border-border">
                   <button
                     type="button"
                     onClick={() => {
                       setProfileOpen(false);
                       onOpenProfile();
                     }}
-                    className="w-full flex items-center gap-2.5 px-4 py-2 body-medium text-[#0B1C30] hover:bg-[#F1F5F9] cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-4 py-2 body-medium text-ink hover:bg-surface-subtle cursor-pointer"
                   >
-                    <User className="w-4 h-4 text-[#475569] stroke-[1.5]" />
+                    <User className="w-4 h-4 text-ink-secondary stroke-[1.5]" />
                     Ubah Profil
                   </button>
                 </div>
 
-                <div className="py-1.5 border-b border-[#E2E8F0]">
-                  <p className="px-4 py-1 label-sm uppercase text-[#64748B]">
+                <div className="py-1.5 border-b border-border">
+                  <p className="px-4 py-1 label-sm uppercase text-ink-muted">
                     Simulasi Ganti Peran
                   </p>
                   {(['mahasiswa', 'dosen', 'kaprodi', 'dekan'] as UserRole[]).map((role) => (
@@ -302,16 +287,16 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
                         switchRole(role);
                         setProfileOpen(false);
                       }}
-                      className={`w-full flex items-center justify-between px-4 py-2 body-medium hover:bg-[#F1F5F9] cursor-pointer ${
-                        currentUser.role === role ? 'text-[#0F2A66] font-semibold' : 'text-[#0B1C30]'
+                      className={`w-full flex items-center justify-between px-4 py-2 body-medium hover:bg-surface-subtle cursor-pointer ${
+                        currentUser.role === role ? 'text-navy font-semibold' : 'text-ink'
                       }`}
                     >
                       <span className="flex items-center gap-2.5">
-                        <Users className="w-4 h-4 text-[#475569] stroke-[1.5]" />
+                        <Users className="w-4 h-4 text-ink-secondary stroke-[1.5]" />
                         {ROLE_LABEL[role]}
                       </span>
                       {currentUser.role === role && (
-                        <span className="label-sm text-[#0284C7]">Aktif</span>
+                        <span className="label-sm text-navy">Aktif</span>
                       )}
                     </button>
                   ))}
@@ -324,7 +309,7 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
                       setProfileOpen(false);
                       logout();
                     }}
-                    className="w-full flex items-center gap-2.5 px-4 py-2 body-medium text-[#B91C1C] hover:bg-[#FEE2E2]/50 cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-4 py-2 body-medium text-danger hover:bg-danger-soft cursor-pointer"
                   >
                     <LogOut className="w-4 h-4 stroke-[1.5]" />
                     Keluar
@@ -337,8 +322,12 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
           {/* Mobile Menu Trigger */}
           <button
             type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className={`${studentNav ? 'xl:hidden' : 'lg:hidden'} p-2 rounded-lg text-[#475569] hover:bg-[#F1F5F9] cursor-pointer`}
+            onClick={() => {
+              setMobileMenuOpen((prev) => !prev);
+              setProfileOpen(false);
+              setNotifOpen(false);
+            }}
+            ref={menuRef} aria-controls="portal-navigation" className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md text-ink-secondary hover:bg-surface-subtle lg:hidden"
             aria-label="Menu navigasi"
             aria-expanded={mobileMenuOpen}
           >
@@ -351,31 +340,31 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
         </div>
       </div>
 
-      {/* Mobile Navigation Drawer */}
-      {mobileMenuOpen && (
-        <div className={`${studentNav ? 'xl:hidden' : 'lg:hidden'} border-b border-[#E2E8F0] bg-white shadow-level-2 px-4 py-3`}>
-          <div className="flex flex-col gap-1">
-            {navItems.map((item) => {
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => handleSelectNav(item.id)}
-                  className={`w-full text-left px-3 py-2.5 rounded-lg body-medium cursor-pointer ${
-                    isActive
-                      ? 'bg-[#EFF6FF] text-[#0F2A66] font-semibold'
-                      : 'text-[#475569] hover:bg-[#F1F5F9]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
+      <nav
+        ref={navRef}
+        id="portal-navigation"
+        aria-label="Navigasi utama"
+        className={`border-t border-border bg-surface ${mobileMenuOpen ? 'absolute inset-x-0 max-h-[70dvh] overflow-auto border-b lg:static lg:border-b-0' : 'hidden lg:block'}`}
+      >
+        <div className="flex flex-col gap-1 workspace-gutter py-2 lg:flex-row lg:gap-4 lg:py-0">
+          {navItems.map(item => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => handleSelectNav(item.id)}
+                className={`relative cursor-pointer rounded-md px-3 py-2.5 text-left text-sm transition-colors lg:rounded-none lg:px-1 lg:py-3 ${isActive
+                  ? 'bg-surface-sky font-semibold text-navy lg:bg-transparent lg:after:absolute lg:after:inset-x-0 lg:after:bottom-0 lg:after:h-0.5 lg:after:bg-navy'
+                  : 'text-ink-secondary hover:bg-surface-subtle hover:text-ink'}`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
-      )}
+      </nav>
     </header>
   );
 };

@@ -182,10 +182,10 @@ export const PlottingReviewerPage: React.FC = () => {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="headline-lg text-[#0B1C30]">
+          <h1 className="headline-lg text-ink">
             Plotting Reviewer Proposal &amp; Penguji TA
           </h1>
-          <p className="body-base text-[#475569] mt-1">
+          <p className="body-base text-ink-secondary mt-1">
             Rekomendasi otomatis berbasis tag topik proposal, plotting penguji (maksimal 4 dosen),
             serta verifikasi revisi QR
           </p>
@@ -208,85 +208,88 @@ export const PlottingReviewerPage: React.FC = () => {
       </div>
 
       {/* Tabs Container */}
-      <section className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 overflow-hidden">
-        <div className="flex flex-wrap items-center border-b border-[#E2E8F0] px-6 gap-6">
+      <section className="min-w-0 rounded-lg border border-border bg-surface overflow-hidden">
+        <div className="flex items-stretch gap-5 overflow-x-auto border-b border-border px-[var(--panel-inset)]">
           <button
             type="button"
             onClick={() => setTab('proposal')}
-            className={`relative py-4 body-semibold cursor-pointer ${
-              tab === 'proposal' ? 'text-[#0F2A66]' : 'text-[#475569] hover:text-[#0F2A66]'
+            aria-pressed={tab === 'proposal'}
+            className={`relative shrink-0 py-3.5 body-semibold cursor-pointer ${
+              tab === 'proposal' ? 'text-navy' : 'text-ink-secondary hover:text-navy'
             }`}
           >
             Plotting Reviewer Proposal
             {tab === 'proposal' && (
-              <span className="absolute bottom-0 inset-x-0 h-[3px] bg-[#0F2A66]" />
+              <span className="absolute bottom-0 inset-x-0 h-0.5 bg-navy" />
             )}
           </button>
 
           <button
             type="button"
             onClick={() => setTab('penguji-ta')}
-            className={`relative py-4 body-semibold cursor-pointer ${
-              tab === 'penguji-ta' ? 'text-[#0F2A66]' : 'text-[#475569] hover:text-[#0F2A66]'
+            aria-pressed={tab === 'penguji-ta'}
+            className={`relative shrink-0 py-3.5 body-semibold cursor-pointer ${
+              tab === 'penguji-ta' ? 'text-navy' : 'text-ink-secondary hover:text-navy'
             }`}
           >
             Plotting Penguji TA
             {tab === 'penguji-ta' && (
-              <span className="absolute bottom-0 inset-x-0 h-[3px] bg-[#0F2A66]" />
+              <span className="absolute bottom-0 inset-x-0 h-0.5 bg-navy" />
             )}
           </button>
 
           <button
             type="button"
             onClick={() => setTab('qr-approval')}
-            className={`relative py-4 body-semibold cursor-pointer ${
-              tab === 'qr-approval' ? 'text-[#0F2A66]' : 'text-[#475569] hover:text-[#0F2A66]'
+            aria-pressed={tab === 'qr-approval'}
+            className={`relative shrink-0 py-3.5 body-semibold cursor-pointer ${
+              tab === 'qr-approval' ? 'text-navy' : 'text-ink-secondary hover:text-navy'
             }`}
           >
             Approve Revisi by QR
             {tab === 'qr-approval' && (
-              <span className="absolute bottom-0 inset-x-0 h-[3px] bg-[#0F2A66]" />
+              <span className="absolute bottom-0 inset-x-0 h-0.5 bg-navy" />
             )}
           </button>
         </div>
 
         {tab === 'proposal' && (
-          <div className="overflow-x-auto">
+          <div className="max-w-full overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F1F5F9] border-b border-[#E2E8F0]">
-                  <th className="py-3 px-6 label-md uppercase text-[#475569]">Mahasiswa</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">
+                <tr className="bg-surface-subtle border-b border-border">
+                  <th className="py-2.5 px-4 label-md text-ink-secondary">Mahasiswa</th>
+                  <th className="py-2.5 px-4 label-md text-ink-secondary">
                     Judul &amp; Tag Proposal
                   </th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">Bobot SKS</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">
+                  <th className="py-2.5 px-4 label-md text-ink-secondary">Bobot SKS</th>
+                  <th className="py-2.5 px-4 label-md text-ink-secondary">
                     Reviewer Terplot
                   </th>
-                  <th className="py-3 px-6 label-md uppercase text-[#475569] text-right">Aksi</th>
+                  <th className="py-2.5 px-4 label-md text-ink-secondary text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-border">
                 {filteredTheses.map((item, idx) => (
-                  <tr key={item.id} className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}>
-                    <td className="py-4 px-6 whitespace-nowrap">
-                      <p className="body-semibold text-[#0B1C30]">{item.studentName}</p>
-                      <p className="code-meta text-[#475569]">{item.studentNim}</p>
+                  <tr key={item.id} className={idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'}>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <p className="body-semibold text-ink">{item.studentName}</p>
+                      <p className="font-mono code-meta text-ink-secondary">{item.studentNim}</p>
                     </td>
-                    <td className="py-4 px-4 max-w-md">
-                      <p className="body-medium text-[#0B1C30]">{item.title}</p>
-                      <p className="code-meta text-[#0284C7] mt-0.5">
+                    <td className="py-3 px-4 max-w-md">
+                      <p className="body-medium text-ink">{item.title}</p>
+                      <p className="code-meta text-navy mt-0.5">
                         Tag: {item.tags.join(', ')}
                       </p>
                     </td>
-                    <td className="py-4 px-4 body-medium text-[#0B1C30] whitespace-nowrap">
+                    <td className="py-4 px-4 body-medium text-ink whitespace-nowrap">
                       {item.sksWeight} SKS
                     </td>
                     <td className="py-4 px-4">
                       {item.proposalReviewers.length === 0 ? (
                         <StatusBadge status="Menunggu Verifikasi" />
                       ) : (
-                        <p className="code-meta text-[#0B1C30]">
+                        <p className="code-meta text-ink">
                           {item.proposalReviewers.length} dosen (
                           {item.proposalReviewers
                             .map((id) => getLecturerName(lecturers, id).split(',')[0])
@@ -299,9 +302,9 @@ export const PlottingReviewerPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openProposalPlotModal(item)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 label-md text-[#1E293B] hover:bg-[#F1F5F9] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 label-md text-ink hover:bg-surface-subtle cursor-pointer"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-[#0284C7] stroke-[1.5]" />
+                        <Sparkles className="w-3.5 h-3.5 text-navy stroke-[1.5]" />
                         Plot Reviewer
                       </button>
                     </td>
@@ -313,30 +316,30 @@ export const PlottingReviewerPage: React.FC = () => {
         )}
 
         {tab === 'penguji-ta' && (
-          <div className="overflow-x-auto">
+          <div className="max-w-full overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F1F5F9] border-b border-[#E2E8F0]">
-                  <th className="py-3 px-6 label-md uppercase text-[#475569]">Mahasiswa</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">Judul Tugas Akhir</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">
+                <tr className="bg-surface-subtle border-b border-border">
+                  <th className="py-2.5 px-4 label-md text-ink-secondary">Mahasiswa</th>
+                  <th className="py-2.5 px-4 label-md text-ink-secondary">Judul Tugas Akhir</th>
+                  <th className="py-2.5 px-4 label-md text-ink-secondary">
                     Reviewer Proposal Sebelumnya
                   </th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">Penguji TA</th>
-                  <th className="py-3 px-6 label-md uppercase text-[#475569] text-right">Aksi</th>
+                  <th className="py-2.5 px-4 label-md text-ink-secondary">Penguji TA</th>
+                  <th className="py-2.5 px-4 label-md text-ink-secondary text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-border">
                 {filteredTheses.map((item, idx) => (
-                  <tr key={item.id} className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}>
-                    <td className="py-4 px-6 whitespace-nowrap">
-                      <p className="body-semibold text-[#0B1C30]">{item.studentName}</p>
-                      <p className="code-meta text-[#475569]">{item.studentNim}</p>
+                  <tr key={item.id} className={idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'}>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <p className="body-semibold text-ink">{item.studentName}</p>
+                      <p className="font-mono code-meta text-ink-secondary">{item.studentNim}</p>
                     </td>
-                    <td className="py-4 px-4 max-w-sm body-medium text-[#0B1C30]">
+                    <td className="py-3 px-4 max-w-sm body-medium text-ink">
                       {item.title}
                     </td>
-                    <td className="py-4 px-4 code-meta text-[#475569] max-w-xs">
+                    <td className="py-4 px-4 code-meta text-ink-secondary max-w-xs">
                       {item.proposalReviewers.length > 0
                         ? item.proposalReviewers
                             .map((id) => getLecturerName(lecturers, id).split(',')[0])
@@ -347,7 +350,7 @@ export const PlottingReviewerPage: React.FC = () => {
                       {item.taExaminers.length === 0 ? (
                         <StatusBadge status="Menunggu Verifikasi" />
                       ) : (
-                        <p className="code-meta text-[#0F2A66] font-semibold">
+                        <p className="code-meta text-navy font-semibold">
                           {item.taExaminers.length} penguji (
                           {item.taExaminers
                             .map((id) => getLecturerName(lecturers, id).split(',')[0])
@@ -360,7 +363,7 @@ export const PlottingReviewerPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openTaPlotModal(item)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 label-md text-[#1E293B] hover:bg-[#F1F5F9] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 label-md text-ink hover:bg-surface-subtle cursor-pointer"
                       >
                         <UserCheck className="w-3.5 h-3.5 stroke-[1.5]" />
                         Plot Penguji TA
@@ -401,22 +404,22 @@ export const PlottingReviewerPage: React.FC = () => {
                 </div>
 
                 {qrTarget ? (
-                  <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-4">
-                    <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#E2E8F0]">
+                  <div className="rounded-lg border border-border bg-surface p-6 space-y-4">
+                    <div className="flex items-start justify-between gap-3 pb-3 border-b border-border">
                       <div>
-                        <p className="code-meta text-[#0284C7] font-semibold">
+                        <p className="code-meta text-navy font-semibold">
                           Token: {qrTarget.revisionQrToken}
                         </p>
-                        <h3 className="headline-sm text-[#0B1C30] mt-1">
+                        <h3 className="headline-sm text-ink mt-1">
                           {qrTarget.studentName} ({qrTarget.studentNim})
                         </h3>
-                        <p className="body-base text-[#475569]">{qrTarget.title}</p>
+                        <p className="body-base text-ink-secondary">{qrTarget.title}</p>
                       </div>
                       <StatusBadge status={qrTarget.status} />
                     </div>
 
                     <div>
-                      <label htmlFor="kap-qr-note" className="block label-md text-[#0B1C30] mb-1.5">
+                      <label htmlFor="kap-qr-note" className="block label-md text-ink mb-1.5">
                         Catatan Pengesahan QR
                       </label>
                       <textarea
@@ -432,7 +435,7 @@ export const PlottingReviewerPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleQrDecision('Ditolak')}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#FCA5A5] bg-white px-4 h-[42px] body-semibold text-[#B91C1C] hover:bg-[#FEE2E2] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-danger-border bg-surface px-4 h-[42px] body-semibold text-danger hover:bg-danger-soft cursor-pointer"
                       >
                         <XCircle className="w-4 h-4 stroke-[1.5]" />
                         Tolak Revisi
@@ -440,7 +443,7 @@ export const PlottingReviewerPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleQrDecision('Diterima')}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#86EFAC] bg-[#DCFCE7] px-4 h-[42px] body-semibold text-[#15803D] hover:bg-[#BBF7D0] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-success-border bg-success-soft px-4 h-[42px] body-semibold text-success hover:bg-success-border cursor-pointer"
                       >
                         <CheckCircle2 className="w-4 h-4 stroke-[1.5]" />
                         Setujui Revisi
@@ -455,19 +458,19 @@ export const PlottingReviewerPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="lg:col-span-5 rounded-xl border border-[#E2E8F0] divide-y divide-[#E2E8F0]">
+              <div className="lg:col-span-5 rounded-lg border border-border divide-y divide-border">
                 {qrCandidates.map((cand) => (
                   <div key={cand.id} className="p-4 flex items-center gap-4">
                     <QrCodeSvg value={cand.revisionQrToken ?? cand.id} size={72} />
                     <div className="min-w-0 flex-1">
-                      <p className="body-semibold text-[#0B1C30] truncate">{cand.studentName}</p>
-                      <p className="code-meta text-[#0F2A66] font-semibold truncate">
+                      <p className="body-semibold text-ink truncate">{cand.studentName}</p>
+                      <p className="code-meta text-navy font-semibold truncate">
                         {cand.revisionQrToken}
                       </p>
                       <button
                         type="button"
                         onClick={() => handleLookupQr(cand.revisionQrToken ?? cand.id)}
-                        className="label-md text-[#0284C7] hover:underline mt-1 cursor-pointer"
+                        className="label-md text-navy hover:underline mt-1 cursor-pointer"
                       >
                         Pindai QR ini
                       </button>
@@ -488,20 +491,20 @@ export const PlottingReviewerPage: React.FC = () => {
       >
         {plottingThesis && (
           <form onSubmit={handleSaveProposalPlot} className="space-y-5">
-            <div className="pb-3 border-b border-[#E2E8F0]">
-              <p className="code-meta text-[#475569]">
+            <div className="pb-3 border-b border-border">
+              <p className="code-meta text-ink-secondary">
                 {plottingThesis.studentName} ({plottingThesis.studentNim}) — Bobot{' '}
                 {plottingThesis.sksWeight} SKS
               </p>
-              <h3 className="headline-sm text-[#0B1C30] mt-1">{plottingThesis.title}</h3>
-              <p className="code-meta text-[#0284C7] mt-1">
+              <h3 className="headline-sm text-ink mt-1">{plottingThesis.title}</h3>
+              <p className="code-meta text-navy mt-1">
                 Tag Proposal: {plottingThesis.tags.join(', ')}
               </p>
             </div>
 
             {plottingThesis.submissions[0] && (
-              <div className="flex items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-                <span className="code-meta text-[#0B1C30] truncate">
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-canvas p-3">
+                <span className="code-meta text-ink truncate">
                   {plottingThesis.submissions[0].fileName}
                 </span>
                 <button
@@ -527,7 +530,7 @@ export const PlottingReviewerPage: React.FC = () => {
 
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="label-md text-[#0B1C30]">
+                <span className="label-md text-ink">
                   Rekomendasi Sistem Berbasis Tag (Maksimal 4 Reviewer)
                 </span>
                 <button
@@ -540,20 +543,20 @@ export const PlottingReviewerPage: React.FC = () => {
                       ),
                     )
                   }
-                  className="label-md text-[#0284C7] hover:underline cursor-pointer"
+                  className="label-md text-navy hover:underline cursor-pointer"
                 >
                   Terapkan Rekomendasi Otomatis
                 </button>
               </div>
 
-              <div className="rounded-xl border border-[#E2E8F0] divide-y divide-[#E2E8F0]">
+              <div className="rounded-lg border border-border divide-y divide-border">
                 {lecturers.map((lec) => {
                   const checked = selectedReviewers.includes(lec.id);
                   const matchedTags = computeTagMatches(plottingThesis, lec.tags);
                   return (
                     <label
                       key={lec.id}
-                      className="p-3.5 flex items-start justify-between gap-3 cursor-pointer hover:bg-[#F8FAFC]"
+                      className="p-3.5 flex items-start justify-between gap-3 cursor-pointer hover:bg-canvas"
                     >
                       <div className="flex items-start gap-3">
                         <input
@@ -562,18 +565,18 @@ export const PlottingReviewerPage: React.FC = () => {
                           onChange={() =>
                             toggleSelection(lec.id, selectedReviewers, setSelectedReviewers)
                           }
-                          className="mt-1 h-4 w-4 accent-[#0F2A66]"
+                          className="mt-1 h-4 w-4 accent-navy"
                         />
                         <div>
-                          <p className="body-semibold text-[#0B1C30]">{lec.name}</p>
-                          <p className="code-meta text-[#475569]">{lec.expertise}</p>
+                          <p className="body-semibold text-ink">{lec.name}</p>
+                          <p className="code-meta text-ink-secondary">{lec.expertise}</p>
                         </div>
                       </div>
                       <span
                         className={`label-sm px-2.5 py-1 rounded-full border whitespace-nowrap ${
                           matchedTags.length > 0
-                            ? 'bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]'
-                            : 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1]'
+                            ? 'bg-success-soft text-success border-success-border'
+                            : 'bg-surface-subtle text-ink-secondary border-border-strong'
                         }`}
                       >
                         {matchedTags.length > 0
@@ -586,7 +589,7 @@ export const PlottingReviewerPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 pt-3 border-t border-[#E2E8F0]">
+            <div className="flex justify-end gap-3 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={() => setPlottingThesis(null)}
@@ -610,11 +613,11 @@ export const PlottingReviewerPage: React.FC = () => {
       >
         {taThesis && (
           <form onSubmit={handleSaveTaPlot} className="space-y-5">
-            <div className="pb-3 border-b border-[#E2E8F0]">
-              <p className="code-meta text-[#475569]">
+            <div className="pb-3 border-b border-border">
+              <p className="code-meta text-ink-secondary">
                 {taThesis.studentName} ({taThesis.studentNim})
               </p>
-              <h3 className="headline-sm text-[#0B1C30] mt-1">{taThesis.title}</h3>
+              <h3 className="headline-sm text-ink mt-1">{taThesis.title}</h3>
             </div>
 
             <AlertBanner
@@ -623,14 +626,14 @@ export const PlottingReviewerPage: React.FC = () => {
               description="Minimal 2 dosen penguji TA wajib berasal dari tim reviewer proposal mahasiswa yang bersangkutan (maksimal 4 penguji)."
             />
 
-            <div className="rounded-xl border border-[#E2E8F0] divide-y divide-[#E2E8F0]">
+            <div className="rounded-lg border border-border divide-y divide-border">
               {lecturers.map((lec) => {
                 const checked = selectedExaminers.includes(lec.id);
                 const wasProposalReviewer = taThesis.proposalReviewers.includes(lec.id);
                 return (
                   <label
                     key={lec.id}
-                    className="p-3.5 flex items-start justify-between gap-3 cursor-pointer hover:bg-[#F8FAFC]"
+                    className="p-3.5 flex items-start justify-between gap-3 cursor-pointer hover:bg-canvas"
                   >
                     <div className="flex items-start gap-3">
                       <input
@@ -639,15 +642,15 @@ export const PlottingReviewerPage: React.FC = () => {
                         onChange={() =>
                           toggleSelection(lec.id, selectedExaminers, setSelectedExaminers)
                         }
-                        className="mt-1 h-4 w-4 accent-[#0F2A66]"
+                        className="mt-1 h-4 w-4 accent-navy"
                       />
                       <div>
-                        <p className="body-semibold text-[#0B1C30]">{lec.name}</p>
-                        <p className="code-meta text-[#475569]">{lec.expertise}</p>
+                        <p className="body-semibold text-ink">{lec.name}</p>
+                        <p className="code-meta text-ink-secondary">{lec.expertise}</p>
                       </div>
                     </div>
                     {wasProposalReviewer && (
-                      <span className="label-sm px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] whitespace-nowrap">
+                      <span className="label-sm px-2.5 py-1 rounded-full bg-info-soft text-info border border-info-border whitespace-nowrap">
                         Reviewer Proposal
                       </span>
                     )}
@@ -656,7 +659,7 @@ export const PlottingReviewerPage: React.FC = () => {
               })}
             </div>
 
-            <div className="flex justify-end gap-3 pt-3 border-t border-[#E2E8F0]">
+            <div className="flex justify-end gap-3 pt-3 border-t border-border">
               <button
                 type="button"
                 onClick={() => setTaThesis(null)}

@@ -216,43 +216,41 @@ export const TulisReviewPage: React.FC = () => {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="headline-lg text-[#0B1C30]">Tulis Review &amp; Verifikasi Revisi</h1>
-          <p className="body-base text-[#475569] mt-1">
-            Pemilihan periode pengajuan, penulisan catatan review, serta persetujuan revisi (TTD
-            dosen atau QR Code opsional)
-          </p>
+          <h1 className="headline-lg text-ink">Tulis Review &amp; Verifikasi Revisi</h1>
         </div>
       </div>
 
       {/* Main Level 1 Tab Container */}
-      <section className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 overflow-hidden">
-        <div className="flex items-center border-b border-[#E2E8F0] px-6 gap-6">
+      <section className="min-w-0 rounded-lg border border-border bg-surface overflow-hidden">
+        <div className="flex items-stretch gap-5 overflow-x-auto border-b border-border px-[var(--panel-inset)]">
           <button
             type="button"
             onClick={() => {
               setTab('review-list');
               handleStopCamera();
             }}
-            className={`relative py-4 body-semibold cursor-pointer ${
-              tab === 'review-list' ? 'text-[#0F2A66]' : 'text-[#475569] hover:text-[#0F2A66]'
+            aria-pressed={tab === 'review-list'}
+            className={`relative shrink-0 py-3.5 body-semibold cursor-pointer ${
+              tab === 'review-list' ? 'text-navy' : 'text-ink-secondary hover:text-navy'
             }`}
           >
-            Tulis Review Proposal
+            Review proposal
             {tab === 'review-list' && (
-              <span className="absolute bottom-0 inset-x-0 h-[3px] bg-[#0F2A66]" />
+              <span className="absolute bottom-0 inset-x-0 h-0.5 bg-navy" />
             )}
           </button>
 
           <button
             type="button"
             onClick={() => setTab('qr-approval')}
-            className={`relative py-4 body-semibold cursor-pointer ${
-              tab === 'qr-approval' ? 'text-[#0F2A66]' : 'text-[#475569] hover:text-[#0F2A66]'
+            aria-pressed={tab === 'qr-approval'}
+            className={`relative shrink-0 py-3.5 body-semibold cursor-pointer ${
+              tab === 'qr-approval' ? 'text-navy' : 'text-ink-secondary hover:text-navy'
             }`}
           >
-            Approve Revisi (QR Opsional)
+            Pengesahan revisi
             {tab === 'qr-approval' && (
-              <span className="absolute bottom-0 inset-x-0 h-[3px] bg-[#0F2A66]" />
+              <span className="absolute bottom-0 inset-x-0 h-0.5 bg-navy" />
             )}
           </button>
         </div>
@@ -260,10 +258,10 @@ export const TulisReviewPage: React.FC = () => {
         {tab === 'review-list' ? (
           <div>
             {/* Filters inside card header */}
-            <div className="p-6 border-b border-[#E2E8F0] bg-[#F8FAFC] grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid gap-4 border-b border-border px-[var(--panel-inset)] py-4 sm:grid-cols-[repeat(2,minmax(0,16rem))]">
               <div>
-                <label htmlFor="rev-period" className="block label-md text-[#0B1C30] mb-1.5">
-                  Pilih Periode / Tahun Akademik
+                <label htmlFor="rev-period" className="block label-md text-ink mb-1.5">
+                  Periode akademik
                 </label>
                 <select
                   id="rev-period"
@@ -279,8 +277,8 @@ export const TulisReviewPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label htmlFor="rev-status" className="block label-md text-[#0B1C30] mb-1.5">
-                  Filter Status Evaluasi
+                <label htmlFor="rev-status" className="block label-md text-ink mb-1.5">
+                  Status evaluasi
                 </label>
                 <select
                   id="rev-status"
@@ -302,51 +300,47 @@ export const TulisReviewPage: React.FC = () => {
             {supervised.length === 0 ? (
               <EmptyState message="Tidak ada proposal mahasiswa pada periode dan status yang dipilih." />
             ) : (
-              <div className="overflow-x-auto">
+              <div className="max-w-full overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#F1F5F9] border-b border-[#E2E8F0]">
-                      <th className="py-3 px-6 label-md uppercase text-[#475569]">Mahasiswa</th>
-                      <th className="py-3 px-4 label-md uppercase text-[#475569]">
-                        Judul Proposal &amp; Periode
+                    <tr className="bg-surface-subtle border-b border-border">
+                      <th className="py-2.5 px-4 label-md text-ink-secondary">Mahasiswa</th>
+                      <th className="py-2.5 px-4 label-md text-ink-secondary">
+                        Proposal
                       </th>
-                      <th className="py-3 px-4 label-md uppercase text-[#475569]">Tahap</th>
-                      <th className="py-3 px-4 label-md uppercase text-[#475569]">Status</th>
-                      <th className="py-3 px-4 label-md uppercase text-[#475569] text-right">
+                      <th className="py-2.5 px-4 label-md text-ink-secondary">Status</th>
+                      <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
                         Pembaruan
                       </th>
-                      <th className="py-3 px-6 label-md uppercase text-[#475569] text-right">
+                      <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
                         Aksi
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
-                    {supervised.map((item, idx) => (
-                      <tr key={item.id} className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}>
-                        <td className="py-4 px-6 whitespace-nowrap">
-                          <p className="body-semibold text-[#0B1C30]">{item.studentName}</p>
-                          <p className="code-meta text-[#475569]">{item.studentNim}</p>
+                  <tbody className="divide-y divide-border">
+                    {supervised.map((item) => (
+                      <tr key={item.id} className="align-top hover:bg-surface-subtle">
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <p className="body-semibold text-ink">{item.studentName}</p>
+                          <p className="font-mono code-meta text-ink-secondary">{item.studentNim}</p>
                         </td>
-                        <td className="py-4 px-4 max-w-md">
-                          <p className="body-medium text-[#0B1C30]">{item.title}</p>
-                          <p className="code-meta text-[#475569] mt-0.5">
-                            {item.semester} — {item.programStudi}
+                        <td className="py-3 px-4 max-w-md">
+                          <p className="body-medium text-ink">{item.title}</p>
+                          <p className="code-meta text-ink-secondary mt-0.5">
+                            {item.semester} · {item.programStudi} · {item.stage}
                           </p>
-                        </td>
-                        <td className="py-4 px-4 body-base text-[#0B1C30] whitespace-nowrap">
-                          {item.stage}
                         </td>
                         <td className="py-4 px-4">
                           <StatusBadge status={item.status} />
                         </td>
-                        <td className="py-4 px-4 code-meta text-[#475569] text-right whitespace-nowrap">
+                        <td className="py-4 px-4 code-meta text-ink-secondary text-right whitespace-nowrap">
                           {formatDateId(item.updatedAt)}
                         </td>
                         <td className="py-4 px-6 text-right whitespace-nowrap">
                           <button
                             type="button"
                             onClick={() => openEvaluationModal(item)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 label-md text-[#1E293B] hover:bg-[#F1F5F9] cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 label-md text-ink hover:bg-surface-subtle cursor-pointer"
                           >
                             <FileCheck2 className="w-3.5 h-3.5 stroke-[1.5]" />
                             Tulis Review
@@ -381,19 +375,19 @@ export const TulisReviewPage: React.FC = () => {
                     role="radio"
                     aria-checked={approvalMethod === 'ttd-dosen'}
                     onClick={() => handleSelectMethod('ttd-dosen')}
-                    className={`rounded-xl border p-4 text-left transition-colors cursor-pointer ${
+                    className={`rounded-lg border p-4 text-left transition-colors cursor-pointer ${
                       approvalMethod === 'ttd-dosen'
-                        ? 'border-[#0F2A66] bg-[#EFF6FF]/60'
-                        : 'border-[#E2E8F0] bg-white hover:bg-[#F8FAFC]'
+                        ? 'border-navy bg-info-soft/60'
+                        : 'border-border bg-surface hover:bg-canvas'
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <PenLine className="w-4 h-4 text-[#0F2A66] stroke-[1.5]" />
-                      <span className="body-semibold text-[#0B1C30]">
+                      <PenLine className="w-4 h-4 text-navy stroke-[1.5]" />
+                      <span className="body-semibold text-ink">
                         Persetujuan Langsung (TTD Dosen)
                       </span>
                     </div>
-                    <p className="code-meta text-[#475569] mt-1">
+                    <p className="code-meta text-ink-secondary mt-1">
                       Sahkan revisi langsung dari daftar mahasiswa tanpa memindai QR (untuk
                       lembar revisi dengan TTD dosen).
                     </p>
@@ -404,22 +398,22 @@ export const TulisReviewPage: React.FC = () => {
                     role="radio"
                     aria-checked={approvalMethod === 'qr-opsional'}
                     onClick={() => handleSelectMethod('qr-opsional')}
-                    className={`rounded-xl border p-4 text-left transition-colors cursor-pointer ${
+                    className={`rounded-lg border p-4 text-left transition-colors cursor-pointer ${
                       approvalMethod === 'qr-opsional'
-                        ? 'border-[#0F2A66] bg-[#EFF6FF]/60'
-                        : 'border-[#E2E8F0] bg-white hover:bg-[#F8FAFC]'
+                        ? 'border-navy bg-info-soft/60'
+                        : 'border-border bg-surface hover:bg-canvas'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-2">
-                        <QrCode className="w-4 h-4 text-[#0F2A66] stroke-[1.5]" />
-                        <span className="body-semibold text-[#0B1C30]">Approve by QR Code</span>
+                        <QrCode className="w-4 h-4 text-navy stroke-[1.5]" />
+                        <span className="body-semibold text-ink">Approve by QR Code</span>
                       </span>
-                      <span className="label-sm rounded-full border border-[#CBD5E1] bg-white px-2 py-0.5 text-[#475569]">
+                      <span className="label-sm rounded-full border border-border-strong bg-surface px-2 py-0.5 text-ink-secondary">
                         Opsional
                       </span>
                     </div>
-                    <p className="code-meta text-[#475569] mt-1">
+                    <p className="code-meta text-ink-secondary mt-1">
                       Opsional sebagai pengganti TTD dosen melalui pemindaian kamera atau input
                       token QR.
                     </p>
@@ -427,15 +421,15 @@ export const TulisReviewPage: React.FC = () => {
                 </div>
 
                 {approvalMethod === 'ttd-dosen' ? (
-                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 space-y-3">
+                  <div className="rounded-lg border border-border bg-canvas p-5 space-y-3">
                     <div className="flex items-center gap-2">
-                      <PenLine className="w-5 h-5 text-[#0F2A66] stroke-[1.5]" />
-                      <h2 className="headline-sm text-[#0B1C30]">
+                      <PenLine className="w-5 h-5 text-navy stroke-[1.5]" />
+                      <h2 className="headline-sm text-ink">
                         Persetujuan Langsung Tanpa QR (TTD Dosen)
                       </h2>
                     </div>
                     <div>
-                      <label htmlFor="select-rev-student" className="block label-md text-[#0B1C30] mb-1.5">
+                      <label htmlFor="select-rev-student" className="block label-md text-ink mb-1.5">
                         Pilih Mahasiswa Revisi
                       </label>
                       <select
@@ -461,12 +455,12 @@ export const TulisReviewPage: React.FC = () => {
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 space-y-4">
+                  <div className="rounded-lg border border-border bg-canvas p-5 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <QrCode className="w-5 h-5 text-[#0F2A66] stroke-[1.5]" />
-                        <h2 className="headline-sm text-[#0B1C30]">Pemindai &amp; Input Token QR</h2>
-                        <span className="label-sm rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 text-[#1D4ED8]">
+                        <QrCode className="w-5 h-5 text-navy stroke-[1.5]" />
+                        <h2 className="headline-sm text-ink">Pemindai &amp; Input Token QR</h2>
+                        <span className="label-sm rounded-full border border-info-border bg-info-soft px-2.5 py-0.5 text-info">
                           Opsional · Pengganti TTD Dosen
                         </span>
                       </div>
@@ -491,7 +485,7 @@ export const TulisReviewPage: React.FC = () => {
                     </div>
 
                     {cameraActive && (
-                      <div className="rounded-lg border border-[#CBD5E1] bg-black overflow-hidden">
+                      <div className="rounded-lg border border-border-strong bg-black overflow-hidden">
                         <video
                           ref={videoRef}
                           autoPlay
@@ -503,7 +497,7 @@ export const TulisReviewPage: React.FC = () => {
                     )}
 
                     {cameraMessage && (
-                      <p className="body-base text-[#C2410C]">{cameraMessage}</p>
+                      <p className="body-base text-warning">{cameraMessage}</p>
                     )}
 
                     <div className="flex flex-col sm:flex-row gap-3">
@@ -527,23 +521,23 @@ export const TulisReviewPage: React.FC = () => {
 
                 {/* Selected Revision Detail Panel */}
                 {revisionTarget ? (
-                  <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-4">
-                    <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
+                  <div className="rounded-lg border border-border bg-surface p-6 space-y-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-border">
                       <div>
-                        <span className="code-meta text-[#0284C7] font-semibold">
+                        <span className="code-meta text-navy font-semibold">
                           {approvalMethod === 'qr-opsional'
                             ? `Metode: QR Code Opsional (Pengganti TTD Dosen) — Token ${
                                 revisionTarget.revisionQrToken ?? revisionTarget.id
                               }`
                             : 'Metode: Persetujuan Langsung / TTD Dosen (Tanpa QR)'}
                         </span>
-                        <h3 className="headline-sm text-[#0B1C30] mt-1">
+                        <h3 className="headline-sm text-ink mt-1">
                           {revisionTarget.studentName} ({revisionTarget.studentNim})
                         </h3>
-                        <p className="body-base text-[#475569] mt-0.5">{revisionTarget.title}</p>
+                        <p className="body-base text-ink-secondary mt-0.5">{revisionTarget.title}</p>
                         {revisionTarget.status === 'Diterima' &&
                           revisionTarget.revisionApprovalMethod && (
-                            <p className="code-meta text-[#15803D] font-semibold mt-1">
+                            <p className="code-meta text-success font-semibold mt-1">
                               {revisionTarget.revisionApprovalMethod === 'qr-opsional'
                                 ? 'Disahkan melalui QR Code (Pengganti TTD Dosen)'
                                 : 'Disahkan melalui TTD Dosen (Tanpa QR)'}
@@ -554,12 +548,12 @@ export const TulisReviewPage: React.FC = () => {
                     </div>
 
                     {revisionTarget.submissions[0] && (
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-border bg-canvas p-4">
                         <div className="min-w-0">
-                          <p className="body-semibold text-[#0B1C30] truncate">
+                          <p className="body-semibold text-ink truncate">
                             {revisionTarget.submissions[0].fileName}
                           </p>
-                          <p className="code-meta text-[#475569] mt-0.5">
+                          <p className="code-meta text-ink-secondary mt-0.5">
                             {revisionTarget.submissions[0].summary}
                           </p>
                         </div>
@@ -585,7 +579,7 @@ export const TulisReviewPage: React.FC = () => {
                     )}
 
                     <div>
-                      <label htmlFor="qr-notes" className="block label-md text-[#0B1C30] mb-1.5">
+                      <label htmlFor="qr-notes" className="block label-md text-ink mb-1.5">
                         Catatan Persetujuan / Penolakan Revisi
                       </label>
                       <textarea
@@ -597,11 +591,11 @@ export const TulisReviewPage: React.FC = () => {
                       />
                     </div>
 
-                    <div className="flex flex-wrap justify-end gap-3 pt-3 border-t border-[#E2E8F0]">
+                    <div className="flex flex-wrap justify-end gap-3 pt-3 border-t border-border">
                       <button
                         type="button"
                         onClick={() => handleRevisionDecision('Ditolak')}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#FCA5A5] bg-white px-4 h-[42px] body-semibold text-[#B91C1C] hover:bg-[#FEE2E2] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-danger-border bg-surface px-4 h-[42px] body-semibold text-danger hover:bg-danger-soft cursor-pointer"
                       >
                         <XCircle className="w-4 h-4 stroke-[1.5]" />
                         Tolak Revisi
@@ -609,7 +603,7 @@ export const TulisReviewPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleRevisionDecision('Diterima')}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#86EFAC] bg-[#DCFCE7] px-4 h-[42px] body-semibold text-[#15803D] hover:bg-[#BBF7D0] cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-success-border bg-success-soft px-4 h-[42px] body-semibold text-success hover:bg-success-border cursor-pointer"
                       >
                         <CheckCircle2 className="w-4 h-4 stroke-[1.5]" />
                         {approvalMethod === 'qr-opsional'
@@ -632,38 +626,38 @@ export const TulisReviewPage: React.FC = () => {
 
               {/* Revision Candidate List (5 cols) */}
               <div className="lg:col-span-5">
-                <div className="rounded-xl border border-[#E2E8F0] bg-white overflow-hidden">
-                  <div className="px-5 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC]">
-                    <h3 className="headline-sm text-[#0B1C30]">Daftar Revisi Mahasiswa</h3>
+                <div className="rounded-lg border border-border bg-surface overflow-hidden">
+                  <div className="px-[var(--panel-inset)] py-4 border-b border-border bg-canvas">
+                    <h3 className="headline-sm text-ink">Daftar Revisi Mahasiswa</h3>
                   </div>
                   {revisionCandidates.length === 0 ? (
                     <EmptyState message="Belum ada pengajuan revisi mahasiswa." />
                   ) : (
-                    <div className="divide-y divide-[#E2E8F0]">
+                    <div className="divide-y divide-border">
                       {revisionCandidates.map((cand) => (
                         <div key={cand.id} className="p-4 flex items-start gap-4">
                           {cand.revisionQrToken ? (
                             <QrCodeSvg value={cand.revisionQrToken} size={68} />
                           ) : (
-                            <div className="w-[68px] h-[68px] shrink-0 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-center">
-                              <PenLine className="w-5 h-5 text-[#94A3B8] stroke-[1.5]" />
+                            <div className="w-[68px] h-[68px] shrink-0 rounded-lg border border-border bg-canvas flex items-center justify-center">
+                              <PenLine className="w-5 h-5 text-ink-muted stroke-[1.5]" />
                             </div>
                           )}
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <p className="body-semibold text-[#0B1C30] truncate">
+                              <p className="body-semibold text-ink truncate">
                                 {cand.studentName}
                               </p>
                               <StatusBadge status={cand.status} />
                             </div>
-                            <p className="code-meta text-[#475569]">{cand.studentNim}</p>
+                            <p className="font-mono code-meta text-ink-secondary">{cand.studentNim}</p>
                             {cand.revisionQrToken && (
-                              <p className="code-meta text-[#0F2A66] font-semibold mt-0.5 truncate">
+                              <p className="code-meta text-navy font-semibold mt-0.5 truncate">
                                 {cand.revisionQrToken}
                               </p>
                             )}
                             {cand.status === 'Diterima' && cand.revisionApprovalMethod && (
-                              <p className="code-meta text-[#15803D] mt-0.5">
+                              <p className="code-meta text-success mt-0.5">
                                 Disahkan:{' '}
                                 {cand.revisionApprovalMethod === 'qr-opsional'
                                   ? 'QR Code (Pengganti TTD)'
@@ -678,7 +672,7 @@ export const TulisReviewPage: React.FC = () => {
                                   setSelectedRevisionId(cand.id);
                                   setQrInput(cand.revisionQrToken ?? '');
                                 }}
-                                className="label-md text-[#0F2A66] hover:underline cursor-pointer"
+                                className="label-md text-navy hover:underline cursor-pointer"
                               >
                                 Pilih (TTD Dosen)
                               </button>
@@ -686,7 +680,7 @@ export const TulisReviewPage: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleLookupQr(cand.revisionQrToken!)}
-                                  className="label-md text-[#0284C7] hover:underline cursor-pointer"
+                                  className="label-md text-navy hover:underline cursor-pointer"
                                 >
                                   Pindai QR (Opsional)
                                 </button>
@@ -712,13 +706,13 @@ export const TulisReviewPage: React.FC = () => {
       >
         {selected && (
           <form onSubmit={handleSaveEvaluation} className="space-y-5">
-            <div className="pb-4 border-b border-[#E2E8F0]">
-              <p className="code-meta text-[#475569]">
+            <div className="pb-4 border-b border-border">
+              <p className="code-meta text-ink-secondary">
                 {selected.studentName} ({selected.studentNim}) — {selected.semester} —{' '}
                 {selected.stage}
               </p>
-              <h3 className="headline-sm text-[#0B1C30] mt-1">{selected.title}</h3>
-              <p className="code-meta text-[#475569] mt-1">
+              <h3 className="headline-sm text-ink mt-1">{selected.title}</h3>
+              <p className="code-meta text-ink-secondary mt-1">
                 Pembimbing 1: {getLecturerName(lecturers, selected.advisor1Id)} | Pembimbing 2:{' '}
                 {getLecturerName(lecturers, selected.advisor2Id)}
               </p>
@@ -733,12 +727,12 @@ export const TulisReviewPage: React.FC = () => {
             )}
 
             {selected.submissions[0] && (
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-border bg-canvas p-4">
                 <div className="min-w-0">
-                  <p className="body-semibold text-[#0B1C30] truncate">
+                  <p className="body-semibold text-ink truncate">
                     {selected.submissions[0].fileName}
                   </p>
-                  <p className="code-meta text-[#475569] mt-0.5">
+                  <p className="code-meta text-ink-secondary mt-0.5">
                     {selected.submissions[0].versionLabel} — {selected.submissions[0].summary}
                   </p>
                 </div>
@@ -790,7 +784,7 @@ export const TulisReviewPage: React.FC = () => {
             )}
 
             <div>
-              <label htmlFor="eval-decision" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="eval-decision" className="block label-md text-ink mb-1.5">
                 Keputusan Evaluasi
               </label>
               <select
@@ -806,7 +800,7 @@ export const TulisReviewPage: React.FC = () => {
             </div>
 
             <div>
-              <label htmlFor="eval-notes" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="eval-notes" className="block label-md text-ink mb-1.5">
                 Catatan Evaluasi Proposal
               </label>
               <textarea
@@ -821,7 +815,7 @@ export const TulisReviewPage: React.FC = () => {
             </div>
 
             <div>
-              <span className="block label-md text-[#0B1C30] mb-1.5">
+              <span className="block label-md text-ink mb-1.5">
                 Lampiran Berkas Koreksi Opsional (.PDF)
               </span>
               <FileDropzone
@@ -832,7 +826,7 @@ export const TulisReviewPage: React.FC = () => {
               />
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+            <div className="flex justify-end gap-3 pt-4 border-t border-border">
               <button
                 type="button"
                 onClick={() => setSelected(null)}

@@ -16,29 +16,35 @@ function RevisionForm({ thesis, student }: { thesis: ThesisRecord; student: User
   const [summary, setSummary] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
   const locked = thesis.submissionType === 'Perpanjangan';
   const quota = maxQuotas.find((setting) => setting.department === student.department)?.maxPerPeriod
     ?? period.maxAdvisorQuota;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    setError('');
     if (!file) {
-      showToast('Pilih berkas revisi dalam format PDF terlebih dahulu.', 'error');
+      const message = 'Pilih berkas revisi dalam format PDF terlebih dahulu.';
+      setError(message);
+      showToast(message, 'error');
       return;
     }
     setSaving(true);
     try {
       await uploadRevision(thesis.id, summary, file, details);
     } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Berkas revisi gagal disimpan.', 'error');
+      const message = error instanceof Error ? error.message : 'Berkas revisi gagal disimpan.';
+      setError(message);
+      showToast(message, 'error');
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="student-panel space-y-4 p-5 sm:p-6">
-      <h2 className="headline-md text-navy">Berkas perbaikan</h2>
+    <form onSubmit={handleSubmit} onChange={() => setError('')} aria-busy={saving} className="student-panel space-y-5 p-[var(--panel-inset)]">
+      <h2 className="headline-md text-ink">Berkas perbaikan</h2>
       <details className="student-disclosure">
         <summary>Jenis pengerjaan dan pembimbing · {details.submissionType}</summary>
         {locked ? (
@@ -80,7 +86,7 @@ function RevisionForm({ thesis, student }: { thesis: ThesisRecord; student: User
         )}
       </details>
       {details.submissionType === 'Perpanjangan' && (
-        <p className="rounded-lg border border-[#FCA5A5] bg-[#FEE2E2] px-3 py-2 body-base text-[#991B1B]">
+        <p className="rounded-lg border border-danger-border bg-danger-soft px-3 py-2 body-base text-danger">
           {locked ? 'Judul dan pembimbing terkunci untuk perpanjangan ini.'
             : 'Setelah perpanjangan dikirim, judul dan pembimbing akan terkunci.'}
         </p>
@@ -89,9 +95,10 @@ function RevisionForm({ thesis, student }: { thesis: ThesisRecord; student: User
         <textarea id="rev-summary" required rows={3} className="textarea-field mt-1" value={summary}
           onChange={(event) => setSummary(event.target.value)} />
       </label>
-      <FileDropzone file={file} onFileSelect={setFile} headline="Tarik & lepaskan file revisi di sini, atau klik untuk memilih file"
+      <FileDropzone file={file} onFileSelect={chosen => { setFile(chosen); setError(''); }} headline="Tarik & lepaskan file revisi di sini, atau klik untuk memilih file"
         helperText="PDF · Maksimal 20 MB" />
-      <div className="flex justify-end">
+      {error && <p className="text-sm text-danger" role="alert">{error}</p>}
+      <div className="flex justify-end border-t border-border pt-4">
         <button type="submit" disabled={saving} className="btn-primary">{saving ? 'Mengunggah…' : 'Unggah revisi'}</button>
       </div>
     </form>
@@ -128,8 +135,8 @@ export function UploadRevisiPage() {
   const note = thesis.evaluations.find((evaluation) => needsRevision(evaluation.status));
   const waiting = thesis.stage === 'Revisi Proposal' && thesis.status === 'Menunggu Verifikasi';
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
         <div><h1 className="headline-lg">Upload Revisi</h1>
           <p className="body-base text-ink-secondary mt-1">{currentUser.name} · {thesis.semester}</p>
         </div>
@@ -139,28 +146,28 @@ export function UploadRevisiPage() {
         title={countdown.isExpired ? 'Batas waktu telah berakhir' : `Batas akhir revisi · ${countdown.label}`}
         description={formatDateTimeId(deadline)} />}
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="min-w-0 space-y-4 lg:col-span-2">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        <div className={`min-w-0 space-y-4 lg:col-span-2 ${requested && countdown.isExpired && !revision ? 'hidden' : ''}`}>
           {requested && !countdown.isExpired && <RevisionForm key={thesis.id} thesis={thesis} student={currentUser} />}
           {revision && (
-            <section className="student-panel p-5 sm:p-6">
+            <section className="student-panel p-[var(--panel-inset)]">
               <h2 className="headline-sm text-navy">{waiting ? 'Revisi menunggu verifikasi' : 'Revisi terakhir'}</h2>
               <div className="mt-3 flex flex-wrap items-center gap-4">
                 {qrToken && <QrCodeSvg value={qrToken} size={132} />}
                 <div className="min-w-0 flex-1 basis-44 space-y-1">
                   <p className="body-semibold break-all">{revision.fileName}</p>
                   <p className="code-meta text-ink-secondary">{revision.versionLabel} · {formatDateTimeId(revision.uploadedAt)}</p>
-                  {qrToken && <p className="body-medium break-all text-navy">{qrToken}</p>}
+                  {qrToken && <p className="font-mono text-sm break-all text-ink">{qrToken}</p>}
                   {waiting && qrToken && <p className="body-base text-ink-secondary">Tunjukkan kode QR ini kepada pembimbing atau Kaprodi.</p>}
                   <button className="student-link" onClick={() => setActiveTab('download-proposal')}>Lihat berkas</button>
                 </div>
               </div>
             </section>
           )}
-          {!requested && !revision && <section className="student-panel p-5 body-base">Belum ada permintaan revisi untuk proposal ini.</section>}
+          {!requested && !revision && <section className="student-panel p-[var(--panel-inset)] body-base">Belum ada permintaan revisi untuk proposal ini.</section>}
         </div>
-        <aside className="min-w-0 space-y-4">
-          <section className="student-panel p-5">
+        <aside className={`min-w-0 space-y-4 lg:sticky lg:top-36 ${requested && countdown.isExpired && !revision ? 'lg:col-span-3' : ''}`}>
+          <section className="student-panel p-[var(--panel-inset)]">
             <h2 className="headline-sm text-navy">Catatan perbaikan</h2>
             {note ? <div className="mt-3 space-y-2">
               <p className="body-base">{note.notes}</p>
@@ -168,14 +175,14 @@ export function UploadRevisiPage() {
             </div> : <p className="mt-2 body-base text-ink-secondary">Belum ada catatan perbaikan.</p>}
             <button className="student-link mt-3" onClick={() => setActiveTab('hasil-sidang')}>Lihat hasil sidang</button>
           </section>
-          <details className="student-panel p-4">
+          <details className="border-t border-border pt-4">
             <summary className="body-semibold cursor-pointer text-navy">Profil mahasiswa</summary>
             <dl className="mt-3 space-y-2 body-base">
               {[
                 ['NRP / Username', `${currentUser.identifier} (@${currentUser.username})`],
                 ['Email', currentUser.email], ['Jurusan', currentUser.department],
                 ['IPK', (currentUser.ipk ?? thesis.ipk).toFixed(2)],
-              ].map(([label, value]) => <div key={label}><dt className="code-meta text-ink-secondary">{label}</dt><dd className="break-words">{value}</dd></div>)}
+              ].map(([label, value]) => <div key={label}><dt className="code-meta text-ink-secondary">{label}</dt><dd className={label === 'NRP / Username' ? 'font-mono break-words' : 'break-words'}>{value}</dd></div>)}
             </dl>
           </details>
         </aside>

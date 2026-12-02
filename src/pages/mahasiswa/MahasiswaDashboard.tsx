@@ -1,5 +1,5 @@
 ﻿import React, { useState } from 'react';
-import { BookOpen, CalendarDays, Check, Clock, Eye, FileText } from 'lucide-react';
+import { ArrowRight, BookOpen, CalendarDays, Check, Clock, Eye, FileText } from 'lucide-react';
 import { usePortal } from '../../context/PortalContext';
 import { Modal } from '../../components/ui/Modal';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -36,27 +36,27 @@ export const MahasiswaDashboard: React.FC = () => {
   agenda.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
 
   return (
-    <div className="space-y-5">
-      <header>
+    <div className="space-y-6">
+      <header className="border-b border-border pb-5">
         <h1 className="headline-lg text-ink">Dashboard Tugas Akhir</h1>
-        <p className="body-base text-ink-secondary mt-1">{currentUser.name} · NRP {currentUser.identifier} · {currentUser.department}</p>
+        <p className="body-base text-ink-secondary mt-1">{currentUser.name} · <span className="font-mono">NRP {currentUser.identifier}</span> · {currentUser.department}</p>
       </header>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <section className="student-panel p-5 sm:p-6 lg:col-span-2">
+      <div className="student-panel grid overflow-hidden md:grid-cols-[minmax(0,1fr)_minmax(14rem,28%)]">
+        <section className="min-w-0 p-[var(--panel-inset)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="label-md text-ink-secondary">Tugas akhir · {thesis?.semester ?? period.semesterLabel}</h2>
             {thesis && <StatusBadge status={thesis.status} />}
           </div>
-          <p className="headline-md mt-3 text-navy">{thesis?.newTitle || thesis?.title || 'Belum ada berkas proposal yang diunggah.'}</p>
+          <p className="headline-md mt-3 max-w-3xl text-ink [overflow-wrap:anywhere]">{thesis?.newTitle || thesis?.title || 'Belum ada berkas proposal yang diunggah.'}</p>
           {thesis && (
             <p className="body-base text-ink-secondary mt-2">
               Pembimbing · {[thesis.advisor1Id, thesis.advisor2Id].filter(Boolean).map(id => getLecturerName(lecturers, id)).join(' / ')}
             </p>
           )}
           <div className="mt-4 flex flex-wrap items-center gap-4">
-            <button className="btn-primary" disabled={nextAction.closed} onClick={() => setActiveTab(nextAction.tab)}>{nextAction.label}</button>
-            {revisionRequired && <span className="inline-flex items-center gap-2 body-medium text-[#92400E]"><Clock size={16} />{revision.isExpired ? revision.label : 'Sisa waktu revisi · ' + revision.label}</span>}
+            <button className="btn-primary" disabled={nextAction.closed} onClick={() => setActiveTab(nextAction.tab)}>{nextAction.label}<ArrowRight size={16} aria-hidden="true" /></button>
+            {revisionRequired && <span className="inline-flex items-center gap-2 body-medium text-warning"><Clock size={16} />{revision.isExpired ? revision.label : 'Sisa waktu revisi · ' + revision.label}</span>}
           </div>
           {thesis && (
             <details className="student-disclosure mt-4">
@@ -73,8 +73,8 @@ export const MahasiswaDashboard: React.FC = () => {
           )}
         </section>
 
-        <section className="student-panel p-5 sm:p-6">
-          <h2 className="flex items-center gap-2 headline-sm text-navy"><CalendarDays size={19} />Jadwal sidang</h2>
+        <section className="min-w-0 border-t border-border bg-surface-subtle p-[var(--panel-inset)] md:border-t-0 md:border-l">
+          <h2 className="flex items-center gap-2 label-md text-ink-secondary"><CalendarDays aria-hidden="true" size={16} />Jadwal sidang</h2>
           {schedule ? (
             <div className="my-4">
               <p className="headline-md text-ink">{formatDateId(schedule.date)}</p>
@@ -82,12 +82,12 @@ export const MahasiswaDashboard: React.FC = () => {
               <p className="body-base text-ink-secondary">{schedule.room}</p>
             </div>
           ) : <p className="my-4 body-base text-ink-secondary">Jadwal sidang belum ditetapkan.</p>}
-          <button type="button" className="btn-secondary" onClick={() => setCalendarOpen(true)}>Buka kalender</button>
+          <button type="button" className="student-link" onClick={() => setCalendarOpen(true)}>Buka kalender</button>
         </section>
       </div>
 
       <section className="student-panel overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-[var(--panel-inset)] py-4">
           <h2 className="headline-sm">Periode tugas akhir</h2><span className="code-meta text-ink-secondary">{period.managedBy} · {period.semesterLabel}</span>
         </div>
         <div className="overflow-x-auto">
@@ -104,8 +104,8 @@ export const MahasiswaDashboard: React.FC = () => {
         </div>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="student-panel p-5">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="min-w-0 border-t border-border pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="headline-sm">Riwayat Unggahan Berkas</h2>
             <button className="student-link" onClick={() => setActiveTab('download-proposal')}>Lihat Semua Berkas</button>
@@ -116,7 +116,7 @@ export const MahasiswaDashboard: React.FC = () => {
             <button aria-label="Pratinjau" title="Pratinjau" className="btn-secondary shrink-0" onClick={() => openFilePreview(submissionPdf(thesis, latestFile))}><Eye size={16} /></button>
           </div> : <p className="body-base text-ink-secondary mt-2">Belum ada berkas yang diunggah.</p>}
         </section>
-        <section className="student-panel p-5">
+        <section className="min-w-0 border-t border-border pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="headline-sm">Catatan penilai terbaru</h2>
             {latestReview && <button className="student-link" onClick={() => setActiveTab('hasil-sidang')}>Lihat hasil sidang</button>}
           </div>
@@ -124,7 +124,7 @@ export const MahasiswaDashboard: React.FC = () => {
           {latestReview && <p className="code-meta text-ink-secondary mt-1">{latestReview.evaluatorName}</p>}
         </section>
       </div>
-      <details className="student-panel p-4 body-base">
+      <details className="border-t border-border py-4 body-base">
         <summary className="cursor-pointer font-semibold text-navy"><BookOpen size={16} className="inline mr-2" />Pedoman Pengajuan Proposal</summary>
         <ol className="mt-3 list-decimal pl-6 space-y-1 text-ink-secondary">
           <li>Konsultasikan topik dan ketersediaan pembimbing.</li><li>Lengkapi formulir proposal serta Bab 1–3 dalam satu PDF.</li>

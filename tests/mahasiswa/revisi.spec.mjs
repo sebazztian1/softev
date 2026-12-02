@@ -165,6 +165,7 @@ test('47. Area seret-lepas menandai drag, menerima PDF tepat 20 MiB dan dapat di
   await file(page, 'ukuran-batas.pdf', exactPdf);
   await expect(page.getByText(/Siap diunggah/)).toBeVisible();
   await page.getByRole('button', { name: 'Hapus File' }).click();
-  await expect(area).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Hapus berkas' }).click();
+  await expect(area).toBeFocused();
   await expect(page.getByText('ukuran-batas.pdf')).toHaveCount(0);
 });

@@ -26,7 +26,7 @@ Akun Raka tersedia melalui akses cepat **Mahasiswa — Kuota Pembimbing Penuh**.
 
 Akun Budi ditambahkan sesuai permintaan untuk mencoba pengajuan perdana. Nama dan NRP akun baru dipilih untuk kebutuhan simulasi. Akun ini juga tersedia pada tombol akses cepat **Mahasiswa — Belum Upload Proposal**. Penyimpanan lama otomatis memperoleh akun tambahan saat aplikasi dimuat. Pengajuan, email profil, dan notifikasi terkait proposal mengikuti mahasiswa yang sedang masuk.
 
-Setelah Budi mengirim proposal, akun tersebut menyimpan pengajuannya saat halaman dimuat ulang atau pengguna masuk kembali. Tombol **Reset Data** pada halaman login mengembalikan seluruh simulasi ke kondisi awal, termasuk pengajuan akun lain.
+Setelah Budi mengirim proposal, akun tersebut menyimpan pengajuannya saat halaman dimuat ulang atau pengguna masuk kembali. Konfirmasi **Reset Data** pada halaman login mengembalikan seluruh simulasi ke kondisi awal, termasuk pengajuan akun lain.
 
 ## Login, profil, dan navigasi
 
@@ -54,7 +54,7 @@ Setelah Budi mengirim proposal, akun tersebut menyimpan pengajuannya saat halama
 1. Unduh formulir pengajuan langsung dari halaman.
 2. Isi jenis pengajuan **Judul Baru** atau **Perpanjangan**, judul, bidang minat, abstrak, tag, pembimbing utama, dan co-pembimbing opsional.
 3. Lanjut ke tahap unggah. Data tetap tersedia ketika kembali ke langkah sebelumnya selama formulir masih terbuka.
-4. Pilih PDF melalui pemilih berkas atau seret-lepas. Berkas dapat dihapus dan dipilih ulang.
+4. Pilih PDF melalui pemilih berkas atau seret-lepas. Tombol **Hapus File** meminta konfirmasi. Pilih **Batal** untuk mempertahankan PDF, atau **Hapus berkas** untuk memilih ulang.
 5. Centang konfirmasi kebenaran berkas dan persetujuan pembimbing.
 6. Kirim pengajuan dan lihat bukti berisi identitas, judul, pembimbing, periode, waktu, nama berkas, dan ukurannya.
 

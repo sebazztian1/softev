@@ -1,6 +1,5 @@
 import React from 'react';
-import { Calendar, ClipboardCheck, QrCode, Shield } from 'lucide-react';
-import { AlertBanner } from '../../components/ui/AlertBanner';
+import { Calendar, QrCode } from 'lucide-react';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
@@ -76,9 +75,9 @@ export const DosenDashboard: React.FC = () => {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="headline-lg text-[#0B1C30]">Dashboard Dosen</h1>
-          <p className="body-base text-[#475569] mt-1">
-            {currentUser.name} — NIDN {currentUser.identifier} — {period.semesterLabel}
+          <h1 className="headline-lg text-ink">Dashboard Dosen</h1>
+          <p className="body-base text-ink-secondary mt-1">
+            {currentUser.name} · <span className="font-mono">NIDN {currentUser.identifier}</span> · {period.semesterLabel}
           </p>
         </div>
         <button
@@ -91,83 +90,75 @@ export const DosenDashboard: React.FC = () => {
       </div>
 
       {(pendingReview.length > 0 || ungradedDefenses.length > 0 || pendingRevisions.length > 0) && (
-        <AlertBanner
-          variant="info"
-          title={`Terdapat ${pendingReview.length} proposal menunggu review, ${pendingRevisions.length} revisi siap disahkan, dan ${ungradedDefenses.length} sidang menunggu hasil.`}
-          description={`Periode sidang proposal berlangsung pada ${period.defenseWindow}. Pengesahan revisi dapat dilakukan langsung (TTD dosen) atau melalui QR Code opsional sebagai pengganti TTD.`}
-          action={
-            pendingRevisions.length > 0 ? (
-              <button
-                type="button"
-                onClick={() =>
-                  navigateWithContext('tulis-review', 'qr-approval', pendingRevisions[0].id)
-                }
-                className="btn-secondary"
-              >
-                <QrCode className="w-4 h-4 stroke-[1.5]" />
-                Approve Revisi (QR Opsional)
-              </button>
-            ) : undefined
-          }
-        />
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-y border-border py-4">
+          <dl aria-label="Tugas dosen" className="flex flex-wrap gap-x-8 gap-y-3">
+            {[
+              ['Proposal perlu review', pendingReview.length],
+              ['Revisi siap disahkan', pendingRevisions.length],
+              ['Sidang perlu nilai', ungradedDefenses.length],
+            ].map(([label, value]) => (
+              <div key={label} className="flex flex-col-reverse">
+                <dt className="label-md text-ink-secondary">{label}</dt>
+                <dd className="headline-lg tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {pendingRevisions.length > 0 && (
+            <button type="button" className="btn-secondary" onClick={() => navigateWithContext('tulis-review', 'qr-approval', pendingRevisions[0].id)}>
+              <QrCode size={16} aria-hidden="true" /> Sahkan revisi
+            </button>
+          )}
+        </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left 8 Columns */}
-        <div className="lg:col-span-8 space-y-6">
-          {/* Antrean Review & Revisi */}
-          <section className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-5 border-b border-[#E2E8F0]">
-              <h2 className="headline-md text-[#0F2A66]">Antrean Review &amp; Bimbingan</h2>
-              <button
-                type="button"
-                onClick={() => navigateWithContext('tulis-review', 'review-list')}
-                className="body-semibold text-[#0284C7] hover:underline cursor-pointer"
-              >
-                Buka Tulis Review
-              </button>
+      <div className="grid min-w-0 items-stretch gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <div className="contents">
+          <section className="min-w-0 overflow-hidden rounded-lg border border-border bg-surface lg:col-span-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-[var(--panel-inset)] py-4">
+              <h2 className="headline-md">Antrean review dan bimbingan</h2>
+              <span className="label-md text-ink-secondary">{supervised.length} mahasiswa</span>
             </div>
 
             {supervised.length === 0 ? (
               <EmptyState message="Belum ada mahasiswa bimbingan yang ditetapkan pada periode ini." />
             ) : (
-              <div className="overflow-x-auto">
+              <div className="max-w-full overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#F1F5F9] border-b border-[#E2E8F0]">
-                      <th className="py-3 px-6 label-md uppercase text-[#475569]">Mahasiswa</th>
-                      <th className="py-3 px-4 label-md uppercase text-[#475569]">Judul &amp; Periode</th>
-                      <th className="py-3 px-4 label-md uppercase text-[#475569]">Status</th>
-                      <th className="py-3 px-6 label-md uppercase text-[#475569] text-right">
+                    <tr className="bg-surface-subtle border-b border-border">
+                      <th className="py-2.5 px-4 label-md text-ink-secondary">Mahasiswa</th>
+                      <th className="py-2.5 px-4 label-md text-ink-secondary">Judul &amp; Periode</th>
+                      <th className="py-2.5 px-4 label-md text-ink-secondary">Status</th>
+                      <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
                         Pembaruan
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
-                    {supervised.slice(0, 5).map((item, idx) => (
-                      <tr key={item.id} className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}>
-                        <td className="py-4 px-6 whitespace-nowrap">
-                          <p className="body-semibold text-[#0B1C30]">{item.studentName}</p>
-                          <p className="code-meta text-[#475569]">{item.studentNim}</p>
+                  <tbody className="divide-y divide-border">
+                    {supervised.slice(0, 5).map((item) => (
+                      <tr key={item.id} className="align-top hover:bg-surface-subtle">
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <p className="body-semibold text-ink">{item.studentName}</p>
+                          <p className="font-mono code-meta text-ink-secondary">{item.studentNim}</p>
                         </td>
-                        <td className="py-4 px-4 max-w-sm">
+                        <td className="py-3 px-4 max-w-sm">
                           <button
                             type="button"
                             onClick={() =>
                               navigateWithContext('tulis-review', 'review-list', item.id)
                             }
-                            className="body-medium text-[#0B1C30] hover:text-[#0284C7] text-left cursor-pointer"
+                            className="body-medium text-ink hover:text-navy text-left cursor-pointer"
                           >
                             {item.title}
                           </button>
-                          <p className="code-meta text-[#475569] mt-0.5">
+                          <p className="code-meta text-ink-secondary mt-0.5">
                             {item.semester} — {item.stage}
                           </p>
                         </td>
                         <td className="py-4 px-4">
                           <StatusBadge status={item.status} />
                         </td>
-                        <td className="py-4 px-6 code-meta text-[#475569] text-right whitespace-nowrap">
+                        <td className="py-3 px-4 code-meta text-ink-secondary text-right whitespace-nowrap">
                           {formatDateId(item.updatedAt)}
                         </td>
                       </tr>
@@ -179,21 +170,23 @@ export const DosenDashboard: React.FC = () => {
           </section>
 
           {/* Jadwal Sidang Terkait */}
-          <section className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-5 border-b border-[#E2E8F0]">
-              <h2 className="headline-sm text-[#0B1C30]">Jadwal Sidang Proposal Terkait</h2>
+          <section className="min-w-0 rounded-lg border border-border bg-surface overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-[var(--panel-inset)] py-4">
+              <div><h2 className="headline-sm text-ink">Jadwal sidang proposal</h2>
+                <p className="mt-1 text-sm text-ink-secondary">{period.defenseWindow}</p>
+              </div>
               <div className="flex items-center gap-4">
                 <button
                   type="button"
                   onClick={() => navigateWithContext('sidang-proposal', 'rekap-hasil')}
-                  className="body-semibold text-[#0284C7] hover:underline cursor-pointer"
+                  className="body-semibold text-navy hover:underline cursor-pointer"
                 >
                   Rekap Hasil
                 </button>
                 <button
                   type="button"
                   onClick={() => navigateWithContext('sidang-proposal', 'input-hasil')}
-                  className="body-semibold text-[#0284C7] hover:underline cursor-pointer"
+                  className="body-semibold text-navy hover:underline cursor-pointer"
                 >
                   Tulis Hasil Sidang
                 </button>
@@ -206,35 +199,35 @@ export const DosenDashboard: React.FC = () => {
                 message="Belum ada jadwal sidang proposal yang ditugaskan kepada Anda."
               />
             ) : (
-              <div className="overflow-x-auto">
+              <div className="max-w-full overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#F1F5F9] border-b border-[#E2E8F0]">
-                      <th className="py-3 px-6 label-md uppercase text-[#475569]">Mahasiswa</th>
-                      <th className="py-3 px-4 label-md uppercase text-[#475569]">Jadwal &amp; Ruang</th>
-                      <th className="py-3 px-4 label-md uppercase text-[#475569]">Status</th>
-                      <th className="py-3 px-6 label-md uppercase text-[#475569] text-right">
+                    <tr className="bg-surface-subtle border-b border-border">
+                      <th className="py-2.5 px-4 label-md text-ink-secondary">Mahasiswa</th>
+                      <th className="py-2.5 px-4 label-md text-ink-secondary">Jadwal &amp; Ruang</th>
+                      <th className="py-2.5 px-4 label-md text-ink-secondary">Status</th>
+                      <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
                         Nilai
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
-                    {assignedDefenses.slice(0, 5).map((item, idx) => (
-                      <tr key={item.id} className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}>
-                        <td className="py-4 px-6 whitespace-nowrap">
-                          <p className="body-semibold text-[#0B1C30]">{item.studentName}</p>
-                          <p className="code-meta text-[#475569]">{item.studentNim}</p>
+                  <tbody className="divide-y divide-border">
+                    {assignedDefenses.slice(0, 5).map((item) => (
+                      <tr key={item.id} className="align-top hover:bg-surface-subtle">
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <p className="body-semibold text-ink">{item.studentName}</p>
+                          <p className="font-mono code-meta text-ink-secondary">{item.studentNim}</p>
                         </td>
                         <td className="py-4 px-4">
-                          <p className="body-medium text-[#0B1C30]">
+                          <p className="body-medium text-ink">
                             {formatDateId(item.defenseSchedule!.date)}, {item.defenseSchedule!.time}
                           </p>
-                          <p className="code-meta text-[#475569]">{item.defenseSchedule!.room}</p>
+                          <p className="code-meta text-ink-secondary">{item.defenseSchedule!.room}</p>
                         </td>
                         <td className="py-4 px-4">
                           <StatusBadge status={item.status} />
                         </td>
-                        <td className="py-4 px-6 body-semibold text-[#0F2A66] text-right whitespace-nowrap">
+                        <td className="py-4 px-6 body-semibold text-navy text-right whitespace-nowrap">
                           {item.defenseScore
                             ? `${item.defenseScore.totalScore.toFixed(1)} (${item.defenseScore.grade})`
                             : 'Menunggu nilai'}
@@ -249,15 +242,14 @@ export const DosenDashboard: React.FC = () => {
         </div>
 
         {/* Right 4 Columns */}
-        <aside className="lg:col-span-4 space-y-6">
+        <aside className="contents">
           {/* Dynamic Structural Roles Panel */}
-          <section className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 p-6">
-            <div className="flex items-center gap-2 pb-4 border-b border-[#E2E8F0]">
-              <Shield className="w-5 h-5 text-[#0F2A66] stroke-[1.5]" />
-              <h2 className="headline-sm text-[#0B1C30]">Peran Struktural Tambahan</h2>
+          <section className="min-w-0 rounded-lg border border-border bg-surface px-[var(--panel-inset)] py-4">
+            <div className="flex items-center gap-2 pb-4 border-b border-border">
+              <h2 className="headline-sm text-ink">Peran dosen</h2>
             </div>
 
-            <div className="divide-y divide-[#E2E8F0] mt-2">
+            <div className="divide-y divide-border mt-2">
               {STRUCTURAL_ROLE_OPTIONS.map((roleOpt) => {
                 const enabled = activeStructuralRoles.includes(roleOpt.key);
                 const isMandatory = roleOpt.key === 'reviewer-proposal';
@@ -269,15 +261,15 @@ export const DosenDashboard: React.FC = () => {
                     }`}
                   >
                     <div>
-                      <p className="body-semibold text-[#0B1C30]">{roleOpt.label}</p>
-                      <p className="code-meta text-[#475569] mt-0.5">{roleOpt.description}</p>
+                      <p className="body-semibold text-ink">{roleOpt.label}</p>
+                      <p className="code-meta text-ink-secondary mt-0.5">{roleOpt.description}</p>
                     </div>
                     <input
                       type="checkbox"
                       checked={enabled}
                       disabled={isMandatory}
                       onChange={() => toggleDosenStructuralRole(roleOpt.key)}
-                      className="mt-1 h-4 w-4 rounded border-[#CBD5E1] accent-[#0F2A66]"
+                      className="mt-1 h-4 w-4 rounded border-border-strong accent-navy"
                     />
                   </label>
                 );
@@ -285,36 +277,35 @@ export const DosenDashboard: React.FC = () => {
             </div>
           </section>
 
-          <section className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 p-6">
-            <div className="flex items-center gap-2 pb-4 border-b border-[#E2E8F0]">
-              <ClipboardCheck className="w-5 h-5 text-[#0F2A66] stroke-[1.5]" />
-              <h2 className="headline-sm text-[#0B1C30]">Ringkasan Aktivitas Akademik</h2>
+          <section className="min-w-0 rounded-lg border border-border bg-surface px-[var(--panel-inset)] py-4 lg:col-span-2">
+            <div className="flex items-center gap-2 pb-4 border-b border-border">
+              <h2 className="headline-sm text-ink">Aktivitas akademik</h2>
             </div>
 
-            <dl className="divide-y divide-[#E2E8F0] mt-2">
+            <dl className="divide-y divide-border mt-2">
               <div className="py-3 flex items-center justify-between">
-                <dt className="body-base text-[#475569]">Mahasiswa Bimbingan S1/S2</dt>
-                <dd className="body-semibold text-[#0B1C30]">{supervised.length} mahasiswa</dd>
+                <dt className="body-base text-ink-secondary">Mahasiswa Bimbingan S1/S2</dt>
+                <dd className="body-semibold text-ink">{supervised.length} mahasiswa</dd>
               </div>
               {activeStructuralRoles.includes('promotor-s3') && (
                 <div className="py-3 flex items-center justify-between">
-                  <dt className="body-base text-[#475569]">Kandidat Doktor (S3)</dt>
-                  <dd className="body-semibold text-[#0B1C30]">
+                  <dt className="body-base text-ink-secondary">Kandidat Doktor (S3)</dt>
+                  <dd className="body-semibold text-ink">
                     {doctoralStudents.length} kandidat
                   </dd>
                 </div>
               )}
               {activeStructuralRoles.includes('koordinator-jadwal') && (
                 <div className="py-3 flex items-center justify-between">
-                  <dt className="body-base text-[#475569]">Agenda Kalender Terjadwal</dt>
-                  <dd className="body-semibold text-[#0B1C30]">
+                  <dt className="body-base text-ink-secondary">Agenda Kalender Terjadwal</dt>
+                  <dd className="body-semibold text-ink">
                     {lecturerSchedules.length} agenda
                   </dd>
                 </div>
               )}
               <div className="py-3 flex items-center justify-between">
-                <dt className="body-base text-[#475569]">Batas Revisi Periode</dt>
-                <dd className="code-meta text-[#0B1C30]">
+                <dt className="body-base text-ink-secondary">Batas Revisi Periode</dt>
+                <dd className="code-meta text-ink">
                   {formatDateTimeId(period.revisionDeadline)}
                 </dd>
               </div>

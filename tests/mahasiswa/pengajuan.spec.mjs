@@ -106,6 +106,13 @@ test('17. Format PDF, batas tepat 20 MiB, penghapusan dan deteksi isi palsu', as
   await file(page, 'batas.pdf', Buffer.concat([pdf, Buffer.alloc(limit - pdf.length)]));
   await expect(page.getByText(/20\.00 MB/)).toBeVisible();
   await tombol(page, 'Hapus File').click();
+  const confirm = page.getByRole('dialog', { name: 'Hapus berkas pilihan?' });
+  await expect(confirm.getByRole('button', { name: 'Batal' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(confirm).toBeHidden();
+  await expect(page.getByText('batas.pdf', { exact: true })).toBeVisible();
+  await tombol(page, 'Hapus File').click();
+  await confirm.getByRole('button', { name: 'Hapus berkas' }).click();
   await expect(page.locator('input[type=file]')).toHaveCount(1);
   const original = await state(page);
   await file(page, 'samaran.pdf', Buffer.from('Ini bukan PDF.'));

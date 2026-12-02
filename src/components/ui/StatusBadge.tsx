@@ -21,55 +21,55 @@ const STYLE_MAP: Record<
   { container: string; icon: React.ComponentType<{ className?: string }> }
 > = {
   Diterima: {
-    container: 'bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]',
+    container: 'bg-success-soft text-success border-success-border',
     icon: CheckCircle2,
   },
   Disetujui: {
-    container: 'bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]',
+    container: 'bg-success-soft text-success border-success-border',
     icon: CheckCircle2,
   },
   Tersedia: {
-    container: 'bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]',
+    container: 'bg-success-soft text-success border-success-border',
     icon: CheckCircle2,
   },
   'Bebas Bentrok': {
-    container: 'bg-[#DCFCE7] text-[#15803D] border-[#86EFAC]',
+    container: 'bg-success-soft text-success border-success-border',
     icon: CheckCircle2,
   },
   'Perlu Revisi': {
-    container: 'bg-[#FFEDD5] text-[#C2410C] border-[#FDBA74]',
+    container: 'bg-warning-soft text-warning border-warning-border',
     icon: AlertTriangle,
   },
   Diperbaiki: {
-    container: 'bg-[#FFEDD5] text-[#C2410C] border-[#FDBA74]',
+    container: 'bg-warning-soft text-warning border-warning-border',
     icon: AlertTriangle,
   },
   'Perbaikan Bersyarat': {
-    container: 'bg-[#FFEDD5] text-[#C2410C] border-[#FDBA74]',
+    container: 'bg-warning-soft text-warning border-warning-border',
     icon: AlertTriangle,
   },
   Reserved: {
-    container: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]',
+    container: 'bg-info-soft text-info border-info-border',
     icon: BookmarkCheck,
   },
   Ditolak: {
-    container: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FCA5A5]',
+    container: 'bg-danger-soft text-danger border-danger-border',
     icon: XCircle,
   },
   Penuh: {
-    container: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FCA5A5]',
+    container: 'bg-danger-soft text-danger border-danger-border',
     icon: XCircle,
   },
   Bentrok: {
-    container: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FCA5A5]',
+    container: 'bg-danger-soft text-danger border-danger-border',
     icon: XCircle,
   },
   'Menunggu Verifikasi': {
-    container: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]',
+    container: 'bg-info-soft text-info border-info-border',
     icon: Clock,
   },
   Terjadwal: {
-    container: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]',
+    container: 'bg-info-soft text-info border-info-border',
     icon: Clock,
   },
 };
@@ -79,9 +79,9 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status }) => {
   const Icon = config.icon;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 label-md whitespace-nowrap ${config.container}`}
+      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 label-md whitespace-nowrap ${config.container}`}
     >
-      <Icon className="w-3.5 h-3.5 stroke-[1.75]" />
+      <Icon aria-hidden="true" className="size-3.5 shrink-0" />
       {status}
     </span>
   );

@@ -12,9 +12,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   message,
   action,
 }) => (
-  <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
-    <Icon className="w-7 h-7 text-[#94A3B8] stroke-[1.5]" />
-    <p className="body-base text-[#475569] mt-3 max-w-md">{message}</p>
-    {action && <div className="mt-4">{action}</div>}
+  <div className="flex flex-col items-start gap-3 px-4 py-6 sm:px-6">
+    <div className="flex items-start gap-3">
+      <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ink-muted" />
+      <p className="body-base max-w-prose text-ink-secondary">{message}</p>
+    </div>
+    {action && <div className="ps-7">{action}</div>}
   </div>
 );

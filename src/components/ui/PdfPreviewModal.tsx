@@ -57,10 +57,10 @@ export const PdfPreviewModal: React.FC = () => {
     >
       {previewFile && (
         <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E2E8F0]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border">
             <div>
-              <p className="body-semibold text-[#0B1C30]">{previewFile.title}</p>
-              <p className="code-meta text-[#475569]">{previewFile.subtitle}</p>
+              <p className="body-semibold text-ink">{previewFile.title}</p>
+              <p className="code-meta text-ink-secondary">{previewFile.subtitle}</p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <button
@@ -75,9 +75,16 @@ export const PdfPreviewModal: React.FC = () => {
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] overflow-hidden h-[min(58vh,520px)]">
+          <div className="h-[min(58vh,520px)] overflow-hidden rounded-lg border border-border bg-canvas">
             {!objectUrl ? (
-              <div className="flex items-center justify-center h-full body-base text-[#475569] p-4" role="status">
+              <div className={`flex h-full flex-col items-center justify-center gap-4 p-4 body-base ${result?.error ? 'text-danger' : 'text-ink-secondary'}`} role="status" aria-live="polite">
+                {!result?.error && (
+                  <div aria-hidden="true" className="w-36 space-y-2 rounded-md border border-border bg-surface p-4">
+                    <div className="h-2 w-2/3 rounded bg-surface-subtle" />
+                    <div className="h-2 rounded bg-surface-subtle" />
+                    <div className="h-2 w-4/5 rounded bg-surface-subtle" />
+                  </div>
+                )}
                 {result?.error ?? 'Memuat dokumen PDF…'}
               </div>
             ) : (

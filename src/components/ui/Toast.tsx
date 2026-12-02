@@ -8,10 +8,10 @@ export const Toast: React.FC = () => {
 
   const styles =
     toast.type === 'error'
-      ? 'border-[#FCA5A5] bg-[#FEE2E2] text-[#B91C1C]'
+      ? 'border-danger-border bg-danger-soft text-danger'
       : toast.type === 'info'
-        ? 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]'
-        : 'border-[#86EFAC] bg-[#DCFCE7] text-[#15803D]';
+        ? 'border-info-border bg-info-soft text-info'
+        : 'border-success-border bg-success-soft text-success';
 
   const Icon =
     toast.type === 'error'
@@ -21,17 +21,18 @@ export const Toast: React.FC = () => {
         : CheckCircle2;
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 max-w-sm">
+    <div className="fixed inset-x-4 bottom-4 z-50 ms-auto w-fit max-w-[calc(100%-2rem)] sm:max-w-sm">
       <div
-        className={`flex items-center gap-3 rounded-xl border px-4 py-3 shadow-level-3 ${styles}`}
+        className={`flex items-center gap-3 rounded-lg border px-4 py-2 ${styles}`}
         role="status"
+        aria-atomic="true"
       >
         <Icon className="w-4 h-4 shrink-0 stroke-[1.75]" />
         <p className="body-medium flex-1">{toast.message}</p>
         <button
           type="button"
           onClick={dismissToast}
-          className="p-1 rounded hover:bg-black/5 cursor-pointer"
+          className="p-2 rounded-md hover:bg-surface cursor-pointer"
           aria-label="Tutup pemberitahuan"
         >
           <X className="w-4 h-4 stroke-[1.5]" />

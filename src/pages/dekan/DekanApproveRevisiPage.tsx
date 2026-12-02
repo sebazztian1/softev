@@ -159,17 +159,17 @@ export const DekanApproveRevisiPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <h1 className="headline-lg text-[#0B1C30]">Approve Revisi (QR)</h1>
+      <h1 className="headline-lg text-ink">Approve Revisi (QR)</h1>
       <DekanPanel title="Periksa Kode Revisi">
-        <form className="flex flex-col gap-3 p-5 sm:flex-row sm:items-end" onSubmit={(event) => { event.preventDefault(); checkCode(code); }}>
+        <form className="flex flex-col gap-3 py-5 px-[var(--panel-inset)] sm:flex-row sm:items-end" onSubmit={(event) => { event.preventDefault(); checkCode(code); }}>
           <div className="flex-1">
             <label htmlFor="dekan-revision-code" className="mb-1.5 block label-md">Kode Revisi</label>
             <input id="dekan-revision-code" className="input-field" placeholder="Masukkan kode revisi" value={code} onChange={(event) => setCode(event.target.value)} />
           </div>
           <button type="submit" className="btn-primary">Periksa Kode</button>
         </form>
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-5">
-          <p className="body-base text-[#475569]">Pindai kode QR atau masukkan kode secara manual.</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-[var(--panel-inset)] pb-5">
+          <p className="body-base text-ink-secondary">Pindai kode QR atau masukkan kode secara manual.</p>
           <button
             type="button"
             className="btn-secondary"
@@ -194,37 +194,37 @@ export const DekanApproveRevisiPage: React.FC = () => {
           onRetry={error.startsWith('E-NET-002') ? retryDecision : error.startsWith('E-SRV-001') ? saveDecision : undefined}
         />
       )}
-      {saveMessage && <div role="status" className="rounded-lg border border-[#86EFAC] bg-[#DCFCE7] px-4 py-3 text-[#15803D]">{saveMessage}</div>}
+      {saveMessage && <div role="status" className="rounded-lg border border-success-border bg-success-soft px-4 py-3 text-success">{saveMessage}</div>}
 
       {revision && proposal && (
         <DekanPanel title="Detail Persetujuan Revisi">
-          <dl className="grid gap-4 p-5 sm:grid-cols-2">
-            <div><dt className="label-md text-[#475569]">Mahasiswa</dt><dd className="body-medium">{proposal.studentName} · {proposal.nrp}</dd></div>
-            <div><dt className="label-md text-[#475569]">Jurusan</dt><dd className="body-medium">{proposal.program}</dd></div>
-            <div className="sm:col-span-2"><dt className="label-md text-[#475569]">Judul</dt><dd className="body-medium">{proposal.title}</dd></div>
-            <div><dt className="label-md text-[#475569]">Versi dokumen</dt><dd className="body-medium">v{revision.version}</dd></div>
-            <div><dt className="label-md text-[#475569]">Status revisi</dt><dd className="mt-1"><DekanPill>{revision.status}</DekanPill></dd></div>
-            <div><dt className="label-md text-[#475569]">Kode dan kedaluwarsa</dt><dd className="body-medium">{revision.code} · {formatDateId(revision.expiresAt)}</dd></div>
-            <div><dt className="label-md text-[#475569]">Berkas</dt><dd><button type="button" className="body-semibold text-[#0284C7]" onClick={() => downloadRevision(proposal.nrp, revision.version)}>Unduh Dokumen</button></dd></div>
+          <dl className="grid gap-4 py-5 px-[var(--panel-inset)] sm:grid-cols-2">
+            <div><dt className="label-md text-ink-secondary">Mahasiswa</dt><dd className="body-medium">{proposal.studentName} · {proposal.nrp}</dd></div>
+            <div><dt className="label-md text-ink-secondary">Jurusan</dt><dd className="body-medium">{proposal.program}</dd></div>
+            <div className="sm:col-span-2"><dt className="label-md text-ink-secondary">Judul</dt><dd className="body-medium">{proposal.title}</dd></div>
+            <div><dt className="label-md text-ink-secondary">Versi dokumen</dt><dd className="body-medium">v{revision.version}</dd></div>
+            <div><dt className="label-md text-ink-secondary">Status revisi</dt><dd className="mt-1"><DekanPill>{revision.status}</DekanPill></dd></div>
+            <div><dt className="label-md text-ink-secondary">Kode dan kedaluwarsa</dt><dd className="body-medium">{revision.code} · {formatDateId(revision.expiresAt)}</dd></div>
+            <div><dt className="label-md text-ink-secondary">Berkas</dt><dd><button type="button" className="body-semibold text-navy" onClick={() => downloadRevision(proposal.nrp, revision.version)}>Unduh Dokumen</button></dd></div>
           </dl>
-          <div className="border-t border-[#E2E8F0] px-5 py-4">
+          <div className="border-t border-border px-[var(--panel-inset)] py-4">
             <h2 className="headline-sm">Rantai Persetujuan</h2>
             <ol className="mt-4 grid gap-3 md:grid-cols-3">
               {revision.approvals.map((approval) => (
-                <li key={approval.role} className="border-l-2 border-[#E2E8F0] pl-3">
-                  <p className="label-md text-[#475569]">{approval.role === 'PEMBIMBING' ? 'Pembimbing' : approval.role === 'KAPRODI' ? 'Kaprodi' : 'Dekan'}</p>
+                <li key={approval.role} className="border-l-2 border-border pl-3">
+                  <p className="label-md text-ink-secondary">{approval.role === 'PEMBIMBING' ? 'Pembimbing' : approval.role === 'KAPRODI' ? 'Kaprodi' : 'Dekan'}</p>
                   <div className="mt-1"><DekanPill>{approval.status === 'Menunggu' ? 'Menunggu Persetujuan' : approval.status}</DekanPill></div>
-                  {approval.by && <p className="code-meta mt-1 text-[#475569]">{approval.by} · {formatDateId(approval.at ?? NOW)}</p>}
+                  {approval.by && <p className="code-meta mt-1 text-ink-secondary">{approval.by} · {formatDateId(approval.at ?? NOW)}</p>}
                 </li>
               ))}
             </ol>
           </div>
           {canDecide && (
-            <div className="border-t border-[#E2E8F0] px-5 py-4">
+            <div className="border-t border-border px-[var(--panel-inset)] py-4">
               <label htmlFor="dekan-revision-note" className="mb-1.5 block label-md">Catatan</label>
               <textarea id="dekan-revision-note" className="textarea-field" rows={3} maxLength={500} placeholder="Catatan wajib untuk penolakan, opsional untuk persetujuan." value={note} onChange={(event) => setNote(event.target.value)} />
               <div className="mt-4 flex flex-wrap justify-end gap-3">
-                <button type="button" className="btn-secondary text-[#B91C1C]" onClick={() => { setDecision('Ditolak'); setConfirmationOpen(true); }}>Tolak Revisi</button>
+                <button type="button" className="btn-secondary text-danger" onClick={() => { setDecision('Ditolak'); setConfirmationOpen(true); }}>Tolak Revisi</button>
                 <button type="button" className="btn-primary" onClick={() => { setDecision('Disetujui'); setConfirmationOpen(true); }}>Setujui Revisi</button>
               </div>
             </div>
@@ -236,16 +236,16 @@ export const DekanApproveRevisiPage: React.FC = () => {
         {pending.length === 0 ? (
           <DekanEmpty message="Tidak ada permintaan persetujuan revisi yang menunggu." />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="max-w-full overflow-x-auto">
             <table className="w-full text-left">
-              <thead><tr className="bg-[#F1F5F9]">{['Mahasiswa', 'Jurusan', 'Judul', 'Versi', 'Batas Kedaluwarsa', 'Aksi'].map((heading) => <th key={heading} className="px-5 py-3 label-md uppercase text-[#475569]">{heading}</th>)}</tr></thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <thead><tr className="bg-surface-subtle">{['Mahasiswa', 'Jurusan', 'Judul', 'Versi', 'Batas Kedaluwarsa', 'Aksi'].map((heading) => <th key={heading} scope="col" className="px-5 py-3 label-md text-ink-secondary last:text-right">{heading}</th>)}</tr></thead>
+              <tbody className="divide-y divide-border">
                 {pending.map((item) => {
                   const pendingProposal = proposals.find((candidate) => candidate.id === item.proposalId);
                   if (!pendingProposal) return null;
                   return (
                     <tr key={item.code}>
-                      <td className="px-5 py-4 body-medium">{pendingProposal.studentName}<div className="code-meta text-[#475569]">{pendingProposal.nrp}</div></td>
+                      <td className="px-5 py-4 body-medium">{pendingProposal.studentName}<div className="code-meta text-ink-secondary">{pendingProposal.nrp}</div></td>
                       <td className="px-5 py-4 body-base">{pendingProposal.program}</td>
                       <td className="min-w-64 px-5 py-4 body-base">{pendingProposal.title}</td>
                       <td className="px-5 py-4 body-base">v{item.version}</td>
@@ -262,10 +262,10 @@ export const DekanApproveRevisiPage: React.FC = () => {
 
       {confirmationOpen && revision && proposal && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[rgba(15,42,102,0.5)] p-4" role="dialog" aria-modal="true" aria-labelledby="dekan-confirm-title">
-          <div className="w-full max-w-lg rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-level-4">
+          <div className="w-full max-w-lg rounded-lg border border-border bg-surface p-6">
             <h2 id="dekan-confirm-title" className="headline-sm">Konfirmasi Keputusan Revisi</h2>
             <p className="mt-3 body-base">Simpan keputusan {decision.toLowerCase()} untuk {proposal.studentName}, versi {revision.version}?</p>
-            {error.startsWith('E-VAL-003') && <p role="alert" className="mt-3 body-base text-[#B91C1C]">{error}</p>}
+            {error.startsWith('E-VAL-003') && <p role="alert" className="mt-3 body-base text-danger">{error}</p>}
             <div className="mt-5 flex justify-end gap-3">
               <button type="button" className="btn-secondary" onClick={() => setConfirmationOpen(false)}>Batal</button>
               <button type="button" className="btn-primary" onClick={saveDecision}>Ya, Simpan Keputusan</button>

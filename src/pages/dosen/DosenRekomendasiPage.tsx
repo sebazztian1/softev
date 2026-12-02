@@ -50,8 +50,8 @@ export const DosenRekomendasiPage: React.FC = () => {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="headline-lg text-[#0B1C30]">Rekomendasi Judul Proposal</h1>
-          <p className="body-base text-[#475569] mt-1">
+          <h1 className="headline-lg text-ink">Rekomendasi Judul Proposal</h1>
+          <p className="body-base text-ink-secondary mt-1">
             Tambahkan ide topik penelitian baru dan pantau status Reserved saat diambil mahasiswa
           </p>
         </div>
@@ -61,35 +61,35 @@ export const DosenRekomendasiPage: React.FC = () => {
         </button>
       </div>
 
-      <section className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-          <h2 className="headline-sm text-[#0B1C30]">Daftar Topik yang Anda Tawarkan</h2>
-          <span className="code-meta text-[#475569]">{myTopics.length} topik</span>
+      <section className="min-w-0 rounded-lg border border-border bg-surface overflow-hidden">
+        <div className="px-[var(--panel-inset)] py-4 border-b border-border flex items-center justify-between">
+          <h2 className="headline-sm text-ink">Daftar Topik yang Anda Tawarkan</h2>
+          <span className="code-meta text-ink-secondary">{myTopics.length} topik</span>
         </div>
 
         {myTopics.length === 0 ? (
           <EmptyState message="Anda belum menambahkan penawaran topik Tugas Akhir pada periode ini." />
         ) : (
-          <div className="divide-y divide-[#E2E8F0]">
+          <div className="divide-y divide-border">
             {myTopics.map((topic, idx) => (
               <div
                 key={topic.id}
                 className={`p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${
-                  idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'
+                  idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'
                 }`}
               >
                 <div className="space-y-1.5 max-w-3xl">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <StatusBadge status={topic.status} />
-                    <span className="code-meta text-[#475569]">{topic.field}</span>
-                    <span className="code-meta text-[#475569]">
+                    <span className="code-meta text-ink-secondary">{topic.field}</span>
+                    <span className="code-meta text-ink-secondary">
                       Kuota: {topic.takenCount}/{topic.quota} mahasiswa
                     </span>
                   </div>
-                  <h3 className="headline-sm text-[#0B1C30]">{topic.title}</h3>
-                  <p className="body-base text-[#475569]">{topic.description}</p>
+                  <h3 className="headline-sm text-ink">{topic.title}</h3>
+                  <p className="body-base text-ink-secondary">{topic.description}</p>
                   {topic.status === 'Reserved' && topic.reservedByName && (
-                    <p className="code-meta text-[#1D4ED8] font-semibold">
+                    <p className="code-meta text-info font-semibold">
                       Diambil oleh: {topic.reservedByName}
                       {topic.reservedByNim ? ` (${topic.reservedByNim})` : ''}
                     </p>
@@ -115,7 +115,7 @@ export const DosenRekomendasiPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => deleteTopicRecommendation(topic.id)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#FCA5A5] bg-white px-3 h-[42px] label-md text-[#B91C1C] hover:bg-[#FEE2E2] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-danger-border bg-surface px-3 h-[42px] label-md text-danger hover:bg-danger-soft cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4 stroke-[1.5]" />
                     Hapus
@@ -130,7 +130,7 @@ export const DosenRekomendasiPage: React.FC = () => {
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Tambah Rekomendasi Topik">
         <form onSubmit={handleCreate} className="space-y-4">
           <div>
-            <label htmlFor="topic-title" className="block label-md text-[#0B1C30] mb-1.5">
+            <label htmlFor="topic-title" className="block label-md text-ink mb-1.5">
               Judul Topik Tugas Akhir
             </label>
             <input
@@ -146,7 +146,7 @@ export const DosenRekomendasiPage: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="topic-field" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="topic-field" className="block label-md text-ink mb-1.5">
                 Bidang Minat
               </label>
               <select
@@ -165,7 +165,7 @@ export const DosenRekomendasiPage: React.FC = () => {
               </select>
             </div>
             <div>
-              <label htmlFor="topic-quota" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="topic-quota" className="block label-md text-ink mb-1.5">
                 Kuota Mahasiswa
               </label>
               <input
@@ -182,7 +182,7 @@ export const DosenRekomendasiPage: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="topic-desc" className="block label-md text-[#0B1C30] mb-1.5">
+            <label htmlFor="topic-desc" className="block label-md text-ink mb-1.5">
               Deskripsi Topik
             </label>
             <textarea
@@ -197,7 +197,7 @@ export const DosenRekomendasiPage: React.FC = () => {
           </div>
 
           <div>
-            <label htmlFor="topic-pre" className="block label-md text-[#0B1C30] mb-1.5">
+            <label htmlFor="topic-pre" className="block label-md text-ink mb-1.5">
               Prasyarat Teknis Mahasiswa
             </label>
             <input
@@ -210,7 +210,7 @@ export const DosenRekomendasiPage: React.FC = () => {
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+          <div className="flex justify-end gap-3 pt-4 border-t border-border">
             <button
               type="button"
               onClick={() => setModalOpen(false)}

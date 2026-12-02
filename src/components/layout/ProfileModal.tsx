@@ -35,52 +35,56 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block label-md text-[#0B1C30] mb-1.5">Username</label>
+            <label htmlFor="profile-username" className="mb-2 block body-medium">Username</label>
             <input
+              id="profile-username"
               type="text"
               value={currentUser.username}
               disabled
-              className="input-field bg-[#F1F5F9] text-[#475569]"
+              className="input-field font-mono"
             />
           </div>
           <div>
-            <label className="block label-md text-[#0B1C30] mb-1.5">
+            <label htmlFor="profile-identifier" className="mb-2 block body-medium">
               {isMahasiswa ? 'NRP / NIM' : 'NIDN'}
             </label>
             <input
+              id="profile-identifier"
               type="text"
               value={currentUser.identifier}
               disabled
-              className="input-field bg-[#F1F5F9] text-[#475569]"
+              className="input-field font-mono"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block label-md text-[#0B1C30] mb-1.5">Jurusan / Program Studi</label>
+            <label htmlFor="profile-department" className="mb-2 block body-medium">Jurusan / Program Studi</label>
             <input
+              id="profile-department"
               type="text"
               value={currentUser.department}
               disabled
-              className="input-field bg-[#F1F5F9] text-[#475569]"
+              className="input-field"
             />
           </div>
           {isMahasiswa && (
             <div>
-              <label className="block label-md text-[#0B1C30] mb-1.5">IPK</label>
+              <label htmlFor="profile-gpa" className="mb-2 block body-medium">IPK</label>
               <input
+                id="profile-gpa"
                 type="text"
                 value={currentUser.ipk?.toFixed(2) ?? '-'}
                 disabled
-                className="input-field bg-[#F1F5F9] text-[#475569]"
+                className="input-field font-mono"
               />
             </div>
           )}
         </div>
 
         <div>
-          <label htmlFor="profile-name" className="block label-md text-[#0B1C30] mb-1.5">
+          <label htmlFor="profile-name" className="mb-2 block body-medium">
             Nama Lengkap
           </label>
           <input
@@ -90,17 +94,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
             onChange={(e) => setName(e.target.value)}
             disabled={isMahasiswa}
             required
-            className={`input-field ${isMahasiswa ? 'bg-[#F1F5F9] text-[#475569]' : ''}`}
+            className="input-field"
           />
           {isMahasiswa && (
-            <p className="code-meta text-[#64748B] mt-1">
+            <p className="mt-2 text-xs text-ink-secondary">
               Data username, nama, jurusan, dan IPK dikelola otomatis oleh sistem akademik.
             </p>
           )}
         </div>
 
         <div>
-          <label htmlFor="profile-email" className="block label-md text-[#0B1C30] mb-1.5">
+          <label htmlFor="profile-email" className="mb-2 block body-medium">
             Alamat Email
           </label>
           <input
@@ -113,7 +117,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
           />
         </div>
 
-        <div className="flex justify-end gap-3 pt-3 border-t border-[#E2E8F0]">
+        <div className="flex justify-end gap-3 border-t border-border pt-4">
           <button type="button" onClick={onClose} className="btn-secondary">
             Batal
           </button>

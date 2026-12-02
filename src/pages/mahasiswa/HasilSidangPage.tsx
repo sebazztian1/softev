@@ -15,8 +15,8 @@ export const HasilSidangPage: React.FC = () => {
   if (!studentThesis) {
     return (
       <div className="space-y-6">
-        <h1 className="headline-lg text-[#0B1C30]">Hasil Sidang Proposal</h1>
-        <div className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1">
+        <h1 className="headline-lg text-ink">Hasil Sidang Proposal</h1>
+        <div className="rounded-lg border border-border bg-surface">
           <EmptyState
             message="Belum ada data sidang proposal karena berkas proposal belum diajukan."
             action={
@@ -44,11 +44,11 @@ export const HasilSidangPage: React.FC = () => {
   const score = studentThesis.defenseScore;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-5">
         <div>
           <h1 className="headline-lg">Hasil Sidang Proposal</h1>
-          <p className="body-base mt-1 text-ink-secondary">{studentThesis.studentName} · NRP {studentThesis.studentNim} · {studentThesis.semester}</p>
+          <p className="body-base mt-1 text-ink-secondary">{studentThesis.studentName} · <span className="font-mono">NRP {studentThesis.studentNim}</span> · {studentThesis.semester}</p>
         </div>
         {records.length > 1 && <label className="body-medium max-w-full">Riwayat pengajuan
           <select className="input-field mt-1 max-w-96" id="hasil-pengajuan" value={studentThesis.id} onChange={e => setSelectedId(e.target.value)}>
@@ -56,12 +56,10 @@ export const HasilSidangPage: React.FC = () => {
           </select>
         </label>}
       </div>
-      <section className="student-panel p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <section className="student-panel grid md:grid-cols-[minmax(0,1fr)_12rem]">
+        <div className="min-w-0 p-[var(--panel-inset)]">
           <StatusBadge status={studentThesis.status} />
-          <span className="body-medium text-ink-secondary">Nilai sidang · <strong className="text-navy">{score ? score.totalScore.toFixed(1) + ' (' + score.grade + ')' : 'Belum dinilai'}</strong></span>
-        </div>
-        <h2 className="headline-md text-navy mt-3">{studentThesis.newTitle || studentThesis.title}</h2>
+        <h2 className="headline-md text-ink mt-3 [overflow-wrap:anywhere]">{studentThesis.newTitle || studentThesis.title}</h2>
         {studentThesis.newTitle && <details className="mt-2 text-sm text-ink-secondary"><summary className="cursor-pointer">Judul sebelum penyesuaian</summary><p className="mt-1">{studentThesis.title}</p></details>}
         <p className="body-base mt-3">Pembimbing · {[studentThesis.advisor1Id, studentThesis.advisor2Id].filter(Boolean).map(id => getLecturerName(lecturers, id)).join(' / ')}</p>
         {schedule && <p className="body-base text-ink-secondary mt-1">{formatDateId(schedule.date)} · {schedule.time} · {schedule.room}</p>}
@@ -74,52 +72,46 @@ export const HasilSidangPage: React.FC = () => {
           : navigateWithContext('download-proposal', undefined, studentThesis.id)}>
           {canRevise ? 'Unggah Revisi Sidang' : 'Unduh Berkas Proposal'}
         </button>
+        </div>
+        <div className="flex items-baseline justify-between gap-2 border-t border-border p-[var(--panel-inset)] md:flex-col md:items-start md:justify-start md:border-t-0 md:border-l">
+          <span className="label-md text-ink-secondary">Nilai sidang</span>
+          <strong className="headline-md tabular-nums text-ink">{score ? score.totalScore.toFixed(1) + ' (' + score.grade + ')' : 'Belum dinilai'}</strong>
+        </div>
       </section>
 
       {/* Evaluation Detail Table (Max 4 Penguji, No Penguji ke-5, No Revisi Kaprodi) */}
-      <section className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 overflow-hidden">
-        <div className="px-6 py-5 border-b border-[#E2E8F0] flex items-center justify-between">
-          <h2 className="headline-sm text-[#0B1C30]">
+      <section className="student-panel overflow-hidden">
+        <div className="px-[var(--panel-inset)] py-4 border-b border-border flex items-center justify-between">
+          <h2 className="headline-sm text-ink">
             Catatan penguji
           </h2>
-          <span className="code-meta text-[#475569]">{reviewerEvaluations.length} penguji</span>
+          <span className="code-meta text-ink-secondary">{reviewerEvaluations.length} penguji</span>
         </div>
 
         {reviewerEvaluations.length === 0 ? (
           <EmptyState message="Belum ada rincian penilaian sidang yang diterbitkan." />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-[#F1F5F9] border-b border-[#E2E8F0]">
-                  <th className="py-3 px-6 label-md uppercase text-[#475569]">Penguji</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">Status</th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569]">
-                    Catatan &amp; Saran Perbaikan
-                  </th>
-                  <th className="py-3 px-4 label-md uppercase text-[#475569] text-right">Tanggal</th>
-                  <th className="py-3 px-6 label-md uppercase text-[#475569] text-right">
-                    Berkas Koreksi
-                  </th>
+            <table className="block w-full text-left sm:table">
+              <thead className="sr-only sm:not-sr-only sm:table-header-group">
+                <tr className="bg-surface-subtle text-ink-secondary">
+                  <th scope="col" className="py-2 px-6 label-md">Penguji</th>
+                  <th scope="col" className="py-2 px-4 label-md">Catatan &amp; Saran Perbaikan</th>
+                  <th scope="col" className="py-2 px-6 label-md text-right">Berkas koreksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
-                {reviewerEvaluations.map((ev, idx) => (
-                  <tr key={ev.id} className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}>
-                    <td className="py-4 px-6 align-top">
-                      <p className="body-semibold text-[#0B1C30]">{ev.evaluatorName}</p>
-                      <p className="code-meta text-[#475569]">{ev.evaluatorRole}</p>
+              <tbody className="block divide-y divide-border sm:table-row-group">
+                {reviewerEvaluations.map((ev) => (
+                  <tr key={ev.id} className="block space-y-2 p-4 sm:table-row sm:space-y-0">
+                    <td className="block align-top sm:table-cell sm:px-6 sm:py-4 sm:w-1/4">
+                      <p className="body-semibold text-ink">{ev.evaluatorName}</p>
+                      <p className="code-meta text-ink-secondary">{ev.evaluatorRole}</p>
+                      <p className="mt-2"><StatusBadge status={ev.status} /></p>
                     </td>
-                    <td className="py-4 px-4 align-top">
-                      <StatusBadge status={ev.status} />
+                    <td className="block align-top sm:table-cell sm:px-4 sm:py-4">
+                      <p className="body-base text-ink [overflow-wrap:anywhere]">{ev.notes}</p>
+                      <time dateTime={ev.evaluatedAt} className="mt-1 block text-xs text-ink-secondary">{formatDateTimeId(ev.evaluatedAt)}</time>
                     </td>
-                    <td className="py-4 px-4 align-top body-base text-[#0B1C30] max-w-md">
-                      {ev.notes}
-                    </td>
-                    <td className="py-4 px-4 align-top code-meta text-[#475569] text-right whitespace-nowrap">
-                      {formatDateTimeId(ev.evaluatedAt)}
-                    </td>
-                    <td className="py-4 px-6 align-top text-right whitespace-nowrap">
+                    <td className="block align-top sm:table-cell sm:py-4 sm:px-6 sm:text-right sm:whitespace-nowrap">
                       {ev.correctionFile ? (
                         <button
                           type="button"
@@ -137,20 +129,19 @@ export const HasilSidangPage: React.FC = () => {
                               hasRealBlob: ev.correctionFile!.hasRealBlob,
                             })
                           }
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 label-md text-[#1E293B] hover:bg-[#F1F5F9] cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 label-md text-ink hover:bg-surface-subtle cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5 stroke-[1.5]" />
                           Lihat Koreksi
                         </button>
                       ) : (
-                        <span className="code-meta text-[#64748B]">Tidak ada lampiran</span>
+                        <span className="code-meta text-ink-muted">Tidak ada lampiran</span>
                       )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
         )}
       </section>
     </div>

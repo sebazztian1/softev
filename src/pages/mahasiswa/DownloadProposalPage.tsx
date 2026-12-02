@@ -38,22 +38,22 @@ function DocumentTable({ documents }: { documents: DocumentRow[] }) {
 
   return (
     <table className="block w-full text-left sm:table">
-      <thead className="sr-only bg-[#F1F5F9] sm:not-sr-only sm:table-header-group">
-        <tr className="label-md text-[#475569]">
+      <thead className="sr-only bg-surface-subtle sm:not-sr-only sm:table-header-group">
+        <tr className="label-md text-ink-secondary">
           <th scope="col" className="px-5 py-2.5">Berkas</th>
           <th scope="col" className="px-4 py-2.5 text-right">Ukuran</th>
           <th scope="col" className="px-5 py-2.5 text-right">Aksi</th>
         </tr>
       </thead>
-      <tbody className="block divide-y divide-[#E2E8F0] sm:table-row-group">
+      <tbody className="block divide-y divide-border sm:table-row-group">
         {documents.map(({ payload, title, detail, description, size }) => (
           <tr key={payload.id} className="block p-4 sm:table-row">
             <td className="block sm:table-cell sm:px-5 sm:py-3.5">
-              <p className="body-semibold text-[#0B1C30] [overflow-wrap:anywhere]">{title}</p>
-              <p className="code-meta mt-1 text-[#475569]">{detail}</p>
-              {description && <p className="body-base mt-1 text-[#475569]">{description}</p>}
+              <p className="body-semibold text-ink [overflow-wrap:anywhere]">{title}</p>
+              <p className="code-meta mt-1 text-ink-secondary">{detail}</p>
+              {description && <p className="body-base mt-1 text-ink-secondary">{description}</p>}
             </td>
-            <td className="block mt-1 code-meta text-[#475569] sm:table-cell sm:px-4 sm:text-right whitespace-nowrap"
+            <td className="block mt-1 text-xs font-mono text-ink-secondary sm:table-cell sm:px-4 sm:text-right whitespace-nowrap"
               title={`${size.toLocaleString('id-ID')} byte`}>
               {formatFileSize(size)}
             </td>
@@ -90,13 +90,13 @@ export const DownloadProposalPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <h1 className="headline-lg text-[#0B1C30]">Download Proposal</h1>
-      <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-level-1">
-        <div className="border-b border-[#E2E8F0] px-5 py-4">
-          <h2 className="headline-md text-[#0F2A66]">Berkas Tugas Akhir Anda</h2>
+      <h1 className="headline-lg text-ink border-b border-border pb-5">Download Proposal</h1>
+      <section className="student-panel overflow-hidden">
+        <div className="border-b border-border px-[var(--panel-inset)] py-4">
+          <h2 className="headline-md text-ink">Berkas Tugas Akhir Anda</h2>
           {ownTheses.length > 1 && (
             <div className="mt-3">
-              <label htmlFor="download-thesis" className="block label-md mb-1 text-[#475569]">Riwayat pengajuan</label>
+              <label htmlFor="download-thesis" className="block label-md mb-1 text-ink-secondary">Riwayat pengajuan</label>
               <select id="download-thesis" className="input-field max-w-full" value={selected?.id ?? ''}
                 onChange={(event) => setSelectedId(event.target.value)}>
                 {ownTheses.map((item) => (
@@ -113,9 +113,9 @@ export const DownloadProposalPage: React.FC = () => {
           />
         )}
       </section>
-      <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-level-1">
-        <div className="border-b border-[#E2E8F0] px-5 py-4">
-          <h2 className="headline-md text-[#0F2A66]">Formulir dan pedoman</h2>
+      <section className="student-panel overflow-hidden">
+        <div className="border-b border-border px-[var(--panel-inset)] py-4">
+          <h2 className="headline-sm text-ink">Formulir dan pedoman</h2>
         </div>
         <DocumentTable documents={documents} />
       </section>

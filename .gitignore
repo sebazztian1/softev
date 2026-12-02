@@ -2,4 +2,6 @@ node_modules
 dist
 .vite
 *.local
-docs
+docs/*
+!docs/perbandingan-form-proposal.png
+!docs/hasil-sidang-seluler-gelap.png

@@ -177,8 +177,8 @@ export const SidangPenilaianPage: React.FC = () => {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="headline-lg text-[#0B1C30]">Sidang Proposal &amp; Rekapitulasi</h1>
-          <p className="body-base text-[#475569] mt-1">
+          <h1 className="headline-lg text-ink">Sidang Proposal &amp; Rekapitulasi</h1>
+          <p className="body-base text-ink-secondary mt-1">
             Penulisan hasil sidang proposal serta rekap status kelulusan per periode dan jurusan
           </p>
         </div>
@@ -199,31 +199,33 @@ export const SidangPenilaianPage: React.FC = () => {
       </div>
 
       {/* Main Card with Tabs */}
-      <section className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1 overflow-hidden">
-        <div className="flex items-center border-b border-[#E2E8F0] px-6 gap-6">
+      <section className="min-w-0 rounded-lg border border-border bg-surface overflow-hidden">
+        <div className="flex items-stretch gap-5 overflow-x-auto border-b border-border px-[var(--panel-inset)]">
           <button
             type="button"
             onClick={() => setTab('input-hasil')}
-            className={`relative py-4 body-semibold cursor-pointer ${
-              tab === 'input-hasil' ? 'text-[#0F2A66]' : 'text-[#475569] hover:text-[#0F2A66]'
+            aria-pressed={tab === 'input-hasil'}
+            className={`relative shrink-0 py-3.5 body-semibold cursor-pointer ${
+              tab === 'input-hasil' ? 'text-navy' : 'text-ink-secondary hover:text-navy'
             }`}
           >
             Tulis Hasil Sidang ({assignedDefenses.length})
             {tab === 'input-hasil' && (
-              <span className="absolute bottom-0 inset-x-0 h-[3px] bg-[#0F2A66]" />
+              <span className="absolute bottom-0 inset-x-0 h-0.5 bg-navy" />
             )}
           </button>
 
           <button
             type="button"
             onClick={() => setTab('rekap-hasil')}
-            className={`relative py-4 body-semibold cursor-pointer ${
-              tab === 'rekap-hasil' ? 'text-[#0F2A66]' : 'text-[#475569] hover:text-[#0F2A66]'
+            aria-pressed={tab === 'rekap-hasil'}
+            className={`relative shrink-0 py-3.5 body-semibold cursor-pointer ${
+              tab === 'rekap-hasil' ? 'text-navy' : 'text-ink-secondary hover:text-navy'
             }`}
           >
             Rekap Hasil Sidang Proposal
             {tab === 'rekap-hasil' && (
-              <span className="absolute bottom-0 inset-x-0 h-[3px] bg-[#0F2A66]" />
+              <span className="absolute bottom-0 inset-x-0 h-0.5 bg-navy" />
             )}
           </button>
         </div>
@@ -232,45 +234,45 @@ export const SidangPenilaianPage: React.FC = () => {
           assignedDefenses.length === 0 ? (
             <EmptyState message="Belum ada jadwal Sidang Proposal yang ditugaskan." />
           ) : (
-            <div className="overflow-x-auto">
+            <div className="max-w-full overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#F1F5F9] border-b border-[#E2E8F0]">
-                    <th className="py-3 px-6 label-md uppercase text-[#475569]">Mahasiswa</th>
-                    <th className="py-3 px-4 label-md uppercase text-[#475569]">Judul Proposal</th>
-                    <th className="py-3 px-4 label-md uppercase text-[#475569]">Waktu &amp; Ruang</th>
-                    <th className="py-3 px-4 label-md uppercase text-[#475569]">Status</th>
-                    <th className="py-3 px-4 label-md uppercase text-[#475569] text-right">
+                  <tr className="bg-surface-subtle border-b border-border">
+                    <th className="py-2.5 px-4 label-md text-ink-secondary">Mahasiswa</th>
+                    <th className="py-2.5 px-4 label-md text-ink-secondary">Judul Proposal</th>
+                    <th className="py-2.5 px-4 label-md text-ink-secondary">Waktu &amp; Ruang</th>
+                    <th className="py-2.5 px-4 label-md text-ink-secondary">Status</th>
+                    <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
                       Nilai
                     </th>
-                    <th className="py-3 px-6 label-md uppercase text-[#475569] text-right">Aksi</th>
+                    <th className="py-2.5 px-4 label-md text-ink-secondary text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-border">
                   {assignedDefenses.map((item, idx) => (
-                    <tr key={item.id} className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}>
-                      <td className="py-4 px-6 whitespace-nowrap">
-                        <p className="body-semibold text-[#0B1C30]">{item.studentName}</p>
-                        <p className="code-meta text-[#475569]">{item.studentNim}</p>
+                    <tr key={item.id} className={idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'}>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <p className="body-semibold text-ink">{item.studentName}</p>
+                        <p className="font-mono code-meta text-ink-secondary">{item.studentNim}</p>
                       </td>
-                      <td className="py-4 px-4 max-w-sm">
-                        <p className="body-medium text-[#0B1C30]">{item.title}</p>
-                        <p className="code-meta text-[#475569] mt-0.5">
+                      <td className="py-3 px-4 max-w-sm">
+                        <p className="body-medium text-ink">{item.title}</p>
+                        <p className="code-meta text-ink-secondary mt-0.5">
                           {item.evaluations.length} catatan penilai tercatat
                         </p>
                       </td>
                       <td className="py-4 px-4 whitespace-nowrap">
-                        <p className="body-base text-[#0B1C30]">
+                        <p className="body-base text-ink">
                           {formatDateId(item.defenseSchedule!.date)}
                         </p>
-                        <p className="code-meta text-[#475569]">
+                        <p className="code-meta text-ink-secondary">
                           {item.defenseSchedule!.time} — {item.defenseSchedule!.room}
                         </p>
                       </td>
                       <td className="py-4 px-4">
                         <StatusBadge status={item.status} />
                       </td>
-                      <td className="py-4 px-4 body-semibold text-[#0F2A66] text-right whitespace-nowrap">
+                      <td className="py-4 px-4 body-semibold text-navy text-right whitespace-nowrap">
                         {item.defenseScore
                           ? `${item.defenseScore.totalScore.toFixed(1)} (${item.defenseScore.grade})`
                           : '-'}
@@ -280,7 +282,7 @@ export const SidangPenilaianPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleDownloadProposal(item)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 label-md text-[#1E293B] hover:bg-[#F1F5F9] cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 label-md text-ink hover:bg-surface-subtle cursor-pointer"
                           >
                             <Download className="w-3.5 h-3.5 stroke-[1.5]" />
                             Unduh Proposal
@@ -288,7 +290,7 @@ export const SidangPenilaianPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openModal(item)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 label-md text-[#1E293B] hover:bg-[#F1F5F9] cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 label-md text-ink hover:bg-surface-subtle cursor-pointer"
                           >
                             <ClipboardEdit className="w-3.5 h-3.5 stroke-[1.5]" />
                             Tulis Hasil
@@ -304,9 +306,9 @@ export const SidangPenilaianPage: React.FC = () => {
         ) : (
           /* Recap Tab */
           <div>
-            <div className="p-6 border-b border-[#E2E8F0] bg-[#F8FAFC] grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid gap-4 border-b border-border px-[var(--panel-inset)] py-4 sm:grid-cols-[repeat(2,minmax(0,16rem))]">
               <div>
-                <label htmlFor="recap-period" className="block label-md text-[#0B1C30] mb-1.5">
+                <label htmlFor="recap-period" className="block label-md text-ink mb-1.5">
                   Periode Akademik
                 </label>
                 <select
@@ -323,7 +325,7 @@ export const SidangPenilaianPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label htmlFor="recap-major" className="block label-md text-[#0B1C30] mb-1.5">
+                <label htmlFor="recap-major" className="block label-md text-ink mb-1.5">
                   Jurusan / Program Studi
                 </label>
                 <select
@@ -342,52 +344,52 @@ export const SidangPenilaianPage: React.FC = () => {
             </div>
 
             {/* Structured Summary Matrix */}
-            <div className="p-6 border-b border-[#E2E8F0]">
-              <h2 className="headline-sm text-[#0B1C30] mb-4">
+            <div className="p-6 border-b border-border">
+              <h2 className="headline-sm text-ink mb-4">
                 Matriks Rekapitulasi Status per Jurusan
               </h2>
               {recapMatrixByMajor.length === 0 ? (
-                <p className="body-base text-[#475569]">Tidak ada data pada filter ini.</p>
+                <p className="body-base text-ink-secondary">Tidak ada data pada filter ini.</p>
               ) : (
-                <div className="overflow-x-auto rounded-lg border border-[#E2E8F0]">
+                <div className="overflow-x-auto rounded-lg border border-border">
                   <table className="w-full text-left border-collapse">
                     <thead>
-                      <tr className="bg-[#F1F5F9] border-b border-[#E2E8F0]">
-                        <th className="py-3 px-4 label-md uppercase text-[#475569]">Jurusan</th>
-                        <th className="py-3 px-4 label-md uppercase text-[#15803D] text-right">
+                      <tr className="bg-surface-subtle border-b border-border">
+                        <th className="py-2.5 px-4 label-md text-ink-secondary">Jurusan</th>
+                        <th className="py-2.5 px-4 label-md text-success text-right">
                           Diterima
                         </th>
-                        <th className="py-3 px-4 label-md uppercase text-[#C2410C] text-right">
+                        <th className="py-2.5 px-4 label-md text-warning text-right">
                           Diperbaiki
                         </th>
-                        <th className="py-3 px-4 label-md uppercase text-[#C2410C] text-right">
+                        <th className="py-2.5 px-4 label-md text-warning text-right">
                           Perbaikan Bersyarat
                         </th>
-                        <th className="py-3 px-4 label-md uppercase text-[#B91C1C] text-right">
+                        <th className="py-2.5 px-4 label-md text-danger text-right">
                           Ditolak
                         </th>
-                        <th className="py-3 px-4 label-md uppercase text-[#0F2A66] text-right">
+                        <th className="py-2.5 px-4 label-md text-navy text-right">
                           Total
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E2E8F0]">
+                    <tbody className="divide-y divide-border">
                       {recapMatrixByMajor.map((row, idx) => (
-                        <tr key={row.major} className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}>
-                          <td className="py-3 px-4 body-semibold text-[#0B1C30]">{row.major}</td>
-                          <td className="py-3 px-4 body-medium text-[#0B1C30] text-right">
+                        <tr key={row.major} className={idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'}>
+                          <td className="py-3 px-4 body-semibold text-ink">{row.major}</td>
+                          <td className="py-3 px-4 body-medium text-ink text-right">
                             {row.diterima}
                           </td>
-                          <td className="py-3 px-4 body-medium text-[#0B1C30] text-right">
+                          <td className="py-3 px-4 body-medium text-ink text-right">
                             {row.diperbaiki}
                           </td>
-                          <td className="py-3 px-4 body-medium text-[#0B1C30] text-right">
+                          <td className="py-3 px-4 body-medium text-ink text-right">
                             {row.bersyarat}
                           </td>
-                          <td className="py-3 px-4 body-medium text-[#0B1C30] text-right">
+                          <td className="py-3 px-4 body-medium text-ink text-right">
                             {row.ditolak}
                           </td>
-                          <td className="py-3 px-4 body-semibold text-[#0F2A66] text-right">
+                          <td className="py-3 px-4 body-semibold text-navy text-right">
                             {row.total}
                           </td>
                         </tr>
@@ -399,37 +401,37 @@ export const SidangPenilaianPage: React.FC = () => {
             </div>
 
             {/* Detailed Recap Table */}
-            <div className="overflow-x-auto">
+            <div className="max-w-full overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-[#F1F5F9] border-b border-[#E2E8F0]">
-                    <th className="py-3 px-6 label-md uppercase text-[#475569]">Mahasiswa</th>
-                    <th className="py-3 px-4 label-md uppercase text-[#475569]">Jurusan &amp; Periode</th>
-                    <th className="py-3 px-4 label-md uppercase text-[#475569]">Judul</th>
-                    <th className="py-3 px-4 label-md uppercase text-[#475569]">Keputusan</th>
-                    <th className="py-3 px-6 label-md uppercase text-[#475569] text-right">
+                  <tr className="bg-surface-subtle border-b border-border">
+                    <th className="py-2.5 px-4 label-md text-ink-secondary">Mahasiswa</th>
+                    <th className="py-2.5 px-4 label-md text-ink-secondary">Jurusan &amp; Periode</th>
+                    <th className="py-2.5 px-4 label-md text-ink-secondary">Judul</th>
+                    <th className="py-2.5 px-4 label-md text-ink-secondary">Keputusan</th>
+                    <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
                       Nilai
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-border">
                   {recapRecords.map((item, idx) => (
-                    <tr key={item.id} className={idx % 2 === 1 ? 'bg-[#F8FAFC]' : 'bg-white'}>
-                      <td className="py-4 px-6 whitespace-nowrap">
-                        <p className="body-semibold text-[#0B1C30]">{item.studentName}</p>
-                        <p className="code-meta text-[#475569]">{item.studentNim}</p>
+                    <tr key={item.id} className={idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'}>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <p className="body-semibold text-ink">{item.studentName}</p>
+                        <p className="font-mono code-meta text-ink-secondary">{item.studentNim}</p>
                       </td>
                       <td className="py-4 px-4 whitespace-nowrap">
-                        <p className="body-base text-[#0B1C30]">{item.programStudi}</p>
-                        <p className="code-meta text-[#475569]">{item.semester}</p>
+                        <p className="body-base text-ink">{item.programStudi}</p>
+                        <p className="code-meta text-ink-secondary">{item.semester}</p>
                       </td>
-                      <td className="py-4 px-4 max-w-md body-medium text-[#0B1C30]">
+                      <td className="py-3 px-4 max-w-md body-medium text-ink">
                         {item.title}
                       </td>
                       <td className="py-4 px-4">
                         <StatusBadge status={item.status} />
                       </td>
-                      <td className="py-4 px-6 body-semibold text-[#0F2A66] text-right whitespace-nowrap">
+                      <td className="py-4 px-6 body-semibold text-navy text-right whitespace-nowrap">
                         {item.defenseScore
                           ? `${item.defenseScore.totalScore.toFixed(1)} (${item.defenseScore.grade})`
                           : '-'}
@@ -452,12 +454,12 @@ export const SidangPenilaianPage: React.FC = () => {
       >
         {selected && (
           <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-border">
               <div>
-                <p className="code-meta text-[#475569]">
+                <p className="code-meta text-ink-secondary">
                   {selected.studentName} ({selected.studentNim}) — {selected.programStudi}
                 </p>
-                <h3 className="headline-sm text-[#0B1C30] mt-1">{selected.title}</h3>
+                <h3 className="headline-sm text-ink mt-1">{selected.title}</h3>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {selected.submissions[0] && (
@@ -494,28 +496,28 @@ export const SidangPenilaianPage: React.FC = () => {
             </div>
 
             {/* Catatan Penguji & Pembimbing Lain */}
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] overflow-hidden">
-              <div className="px-4 py-3 border-b border-[#E2E8F0]">
-                <h4 className="label-md uppercase text-[#0F2A66]">
+            <div className="rounded-lg border border-border bg-canvas overflow-hidden">
+              <div className="px-4 py-3 border-b border-border">
+                <h4 className="label-md text-navy">
                   Catatan Penguji &amp; Pembimbing Lain
                 </h4>
               </div>
               {selected.evaluations.length === 0 ? (
-                <p className="body-base text-[#475569] px-4 py-4">
+                <p className="body-base text-ink-secondary px-4 py-4">
                   Belum ada catatan dari penguji atau pembimbing lain.
                 </p>
               ) : (
-                <div className="divide-y divide-[#E2E8F0]">
+                <div className="divide-y divide-border">
                   {selected.evaluations.map((ev) => (
                     <div key={ev.id} className="px-4 py-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="body-semibold text-[#0B1C30]">
+                        <p className="body-semibold text-ink">
                           {ev.evaluatorRole} — {ev.evaluatorName}
                         </p>
                         <StatusBadge status={ev.status} />
                       </div>
-                      <p className="body-base text-[#0B1C30] mt-1">{ev.notes}</p>
-                      <p className="code-meta text-[#64748B] mt-1">
+                      <p className="body-base text-ink mt-1">{ev.notes}</p>
+                      <p className="code-meta text-ink-muted mt-1">
                         {formatDateTimeId(ev.evaluatedAt)}
                         {typeof ev.score === 'number' ? ` — Skor: ${ev.score}` : ''}
                       </p>
@@ -527,7 +529,7 @@ export const SidangPenilaianPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="rubric-1" className="block label-md text-[#0B1C30] mb-1.5">
+                <label htmlFor="rubric-1" className="block label-md text-ink mb-1.5">
                   Perumusan Masalah (25%)
                 </label>
                 <input
@@ -542,7 +544,7 @@ export const SidangPenilaianPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label htmlFor="rubric-2" className="block label-md text-[#0B1C30] mb-1.5">
+                <label htmlFor="rubric-2" className="block label-md text-ink mb-1.5">
                   Tinjauan Pustaka (20%)
                 </label>
                 <input
@@ -557,7 +559,7 @@ export const SidangPenilaianPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label htmlFor="rubric-3" className="block label-md text-[#0B1C30] mb-1.5">
+                <label htmlFor="rubric-3" className="block label-md text-ink mb-1.5">
                   Kelayakan Metodologi (35%)
                 </label>
                 <input
@@ -572,7 +574,7 @@ export const SidangPenilaianPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label htmlFor="rubric-4" className="block label-md text-[#0B1C30] mb-1.5">
+                <label htmlFor="rubric-4" className="block label-md text-ink mb-1.5">
                   Presentasi &amp; Tanya Jawab (20%)
                 </label>
                 <input
@@ -588,13 +590,13 @@ export const SidangPenilaianPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3">
-              <span className="body-medium text-[#475569]">Nilai Akhir Terbobot</span>
-              <span className="headline-md text-[#0F2A66]">{previewWeighted.toFixed(1)}</span>
+            <div className="flex items-center justify-between rounded-lg border border-border bg-canvas px-4 py-3">
+              <span className="body-medium text-ink-secondary">Nilai Akhir Terbobot</span>
+              <span className="headline-md text-navy">{previewWeighted.toFixed(1)}</span>
             </div>
 
             <div>
-              <label htmlFor="def-decision" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="def-decision" className="block label-md text-ink mb-1.5">
                 Keputusan Hasil Sidang Proposal
               </label>
               <select
@@ -611,7 +613,7 @@ export const SidangPenilaianPage: React.FC = () => {
             </div>
 
             <div>
-              <label htmlFor="def-notes" className="block label-md text-[#0B1C30] mb-1.5">
+              <label htmlFor="def-notes" className="block label-md text-ink mb-1.5">
                 Catatan Berita Acara Sidang
               </label>
               <textarea
@@ -625,7 +627,7 @@ export const SidangPenilaianPage: React.FC = () => {
               />
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+            <div className="flex justify-end gap-3 pt-4 border-t border-border">
               <button
                 type="button"
                 onClick={() => setSelected(null)}

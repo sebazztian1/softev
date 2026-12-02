@@ -31,41 +31,41 @@ export const RekomendasiJudulPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
-      <div>
-        <h1 className="headline-lg text-[#0B1C30]">Rekomendasi Judul</h1>
-        {closed && <p className="body-base text-[#92400E] mt-1">Batas waktu pengajuan proposal telah berakhir.</p>}
+    <div className="space-y-6">
+      <div className="border-b border-border pb-5">
+        <h1 className="headline-lg text-ink">Rekomendasi Judul</h1>
+        {closed && <p className="body-base text-warning mt-1">Batas waktu pengajuan proposal telah berakhir.</p>}
       </div>
-      <section className="rounded-xl border border-[#E2E8F0] bg-white shadow-level-1">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-5 border-b border-[#E2E8F0]">
+      <section className="student-panel">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-[var(--panel-inset)] border-b border-border">
           <div>
-            <label htmlFor="rec-field" className="block label-md text-[#0B1C30] mb-1.5">Bidang Minat</label>
+            <label htmlFor="rec-field" className="block label-md text-ink mb-1.5">Bidang Minat</label>
             <select id="rec-field" className="input-field" value={field || 'Semua'}
               onChange={(event) => setField(event.target.value === 'Semua' ? '' : event.target.value)}>
               <option value="Semua">Semua bidang</option>{fields.map((name) => <option key={name}>{name}</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor="rec-status" className="block label-md text-[#0B1C30] mb-1.5">Status Kuota</label>
+            <label htmlFor="rec-status" className="block label-md text-ink mb-1.5">Status Kuota</label>
             <select id="rec-status" className="input-field" value={status} onChange={(event) => setStatus(event.target.value)}>
               <option value="Semua">Semua status</option><option>Tersedia</option><option>Reserved</option><option>Penuh</option>
             </select>
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5">
-          <h2 className="headline-sm text-[#0B1C30]">Penawaran Topik Dosen</h2>
-          <p className="code-meta text-[#475569]" aria-live="polite">{filtered.length} topik</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-[var(--panel-inset)] pt-5">
+          <h2 className="headline-sm text-ink">Penawaran Topik Dosen</h2>
+          <p className="code-meta text-ink-secondary" aria-live="polite">{filtered.length} topik</p>
         </div>
         {filtered.length === 0 ? <EmptyState icon={BookOpen} message="Tidak ada topik yang sesuai dengan filter." /> :
-          <ul className="divide-y divide-[#E2E8F0] px-5">
+          <ul className="divide-y divide-border px-5">
             {filtered.map((topic) => <li key={topic.id} className="grid gap-3 py-5 lg:grid-cols-[1fr_auto] lg:items-center">
               <div className="min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge status={topic.status} />
-                  <span className="code-meta text-[#475569]">{topic.field}</span>
+                  <span className="code-meta text-ink-secondary">{topic.field}</span>
                 </div>
-                <h3 className="body-semibold break-words text-[#0B1C30]">{topic.title}</h3>
-                <p className="body-base text-[#475569]">{topic.lecturerName} · {Math.max(0, topic.quota - topic.takenCount)} dari {topic.quota} tempat tersisa</p>
+                <h3 className="body-semibold break-words text-ink">{topic.title}</h3>
+                <p className="body-base text-ink-secondary">{topic.lecturerName} · {Math.max(0, topic.quota - topic.takenCount)} dari {topic.quota} tempat tersisa</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" className="btn-secondary" onClick={() => setDetail(topic)}>Lihat Detail</button>
@@ -77,16 +77,16 @@ export const RekomendasiJudulPage: React.FC = () => {
       <Modal open={!!detail} onClose={() => setDetail(null)} title="Detail Rekomendasi Judul">
         {detail && <div className="space-y-4">
           <div className="flex items-center gap-3"><StatusBadge status={detail.status} />
-            <span className="code-meta text-[#475569]">{detail.field}</span></div>
-          <h3 className="headline-sm text-[#0B1C30]">{detail.title}</h3>
-          <p className="body-base text-[#0B1C30]">{detail.description}</p>
-          <dl className="space-y-3 border-y border-[#E2E8F0] py-3">
-            <div><dt className="label-md text-[#475569]">Dosen pengusul</dt><dd>{detail.lecturerName}</dd></div>
-            <div><dt className="label-md text-[#475569]">Sisa kuota</dt><dd>{Math.max(0, detail.quota - detail.takenCount)} dari {detail.quota} tempat</dd></div>
+            <span className="code-meta text-ink-secondary">{detail.field}</span></div>
+          <h3 className="headline-sm text-ink">{detail.title}</h3>
+          <p className="body-base text-ink">{detail.description}</p>
+          <dl className="space-y-3 border-y border-border py-3">
+            <div><dt className="label-md text-ink-secondary">Dosen pengusul</dt><dd>{detail.lecturerName}</dd></div>
+            <div><dt className="label-md text-ink-secondary">Sisa kuota</dt><dd>{Math.max(0, detail.quota - detail.takenCount)} dari {detail.quota} tempat</dd></div>
             {detail.status === 'Reserved' && detail.reservedByName && <div>
-              <dt className="label-md text-[#475569]">Direservasi oleh</dt><dd>{detail.reservedByName}</dd>
+              <dt className="label-md text-ink-secondary">Direservasi oleh</dt><dd>{detail.reservedByName}</dd>
             </div>}
-            <div><dt className="label-md text-[#475569]">Prasyarat teknis</dt><dd>{detail.prerequisites}</dd></div>
+            <div><dt className="label-md text-ink-secondary">Prasyarat teknis</dt><dd>{detail.prerequisites}</dd></div>
           </dl>
           <div className="flex justify-end gap-3">
             <button type="button" className="btn-secondary" onClick={() => setDetail(null)}>Tutup</button>

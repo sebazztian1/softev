@@ -49,7 +49,7 @@ export const DekanMonitoringPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <h1 className="headline-lg text-[#0B1C30]">Monitoring Fakultas</h1>
+        <h1 className="headline-lg text-ink">Monitoring Fakultas</h1>
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label htmlFor="dekan-monitoring-period" className="mb-1.5 block label-md">Periode</label>
@@ -73,16 +73,16 @@ export const DekanMonitoringPage: React.FC = () => {
         ) : period === '202702' ? (
           <DekanEmpty message="Tidak ada data proposal pada periode FEBRUARI 2027." />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="max-w-full overflow-x-auto">
             <table className="w-full text-left">
               <thead>
-                <tr className="bg-[#F1F5F9]">
-                  <th className="px-4 py-3 label-md uppercase">Program Studi</th>
-                  {STATUSES.map((status) => <th key={status} className="px-3 py-3 text-right label-md uppercase">{status}</th>)}
-                  <th className="px-4 py-3 text-right label-md uppercase">Total</th>
+                <tr className="bg-surface-subtle">
+                  <th className="px-4 py-3 label-md">Program Studi</th>
+                  {STATUSES.map((status) => <th key={status} className="px-3 py-3 text-right label-md">{status}</th>)}
+                  <th className="px-4 py-3 text-right label-md">Total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-border">
                 {selectedPrograms.map((program) => {
                   const rows = proposals.filter((proposal) =>
                     proposal.program === program.name && proposal.period === period,
@@ -109,10 +109,16 @@ export const DekanMonitoringPage: React.FC = () => {
         {loadError === 'monitoring-revisi' ? (
           <DekanError message="E-NET-003 — Ringkasan status revisi gagal dimuat." onRetry={() => setLoadError('')} />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="max-w-full overflow-x-auto">
             <table className="w-full text-left">
-              <thead><tr className="bg-[#F1F5F9]">{['Program Studi', 'Menunggu Persetujuan', 'Disetujui', 'Ditolak', 'Perlu Revisi'].map((heading) => <th key={heading} className="px-4 py-3 label-md uppercase">{heading}</th>)}</tr></thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <thead>
+                <tr className="bg-surface-subtle">
+                  {['Program Studi', 'Menunggu Persetujuan', 'Disetujui', 'Ditolak', 'Perlu Revisi'].map(heading => (
+                    <th key={heading} scope="col" className="py-3 text-right first:text-left label-md">{heading}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
                 {selectedPrograms.map((program) => {
                   const values = period === '202610'
                     ? OCTOBER_REVISION_COUNTS[program.code]
@@ -153,14 +159,14 @@ export const DekanMonitoringPage: React.FC = () => {
         ) : period === '202702' || scheduledProposals.length === 0 ? (
           <DekanEmpty message="Tidak ada agenda sidang dalam 14 hari ke depan." />
         ) : (
-          <div className="divide-y divide-[#E2E8F0]">
+          <div className="divide-y divide-border">
             {scheduledProposals.map((proposal, index) => (
-              <div key={proposal.id} className="flex flex-wrap justify-between gap-2 px-5 py-3">
+              <div key={proposal.id} className="flex flex-wrap justify-between gap-2 px-[var(--panel-inset)] py-3">
                 <div>
                   <p className="body-medium">{proposal.studentName} · {proposal.program}</p>
-                  <p className="code-meta mt-1 text-[#475569]">{proposal.title}</p>
+                  <p className="code-meta mt-1 text-ink-secondary">{proposal.title}</p>
                 </div>
-                <span className="code-meta text-[#475569]">{formatDateId(`2026-12-02T${index % 2 ? '09:30' : '08:00'}:00+07:00`)} · Ruang A.20{index % 3 + 1} · Dijadwalkan</span>
+                <span className="code-meta text-ink-secondary">{formatDateId(`2026-12-02T${index % 2 ? '09:30' : '08:00'}:00+07:00`)} · Ruang A.20{index % 3 + 1} · Dijadwalkan</span>
               </div>
             ))}
           </div>
