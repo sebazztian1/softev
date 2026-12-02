@@ -3,12 +3,23 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
 import { formatDateId } from '../../utils/format';
+<<<<<<< HEAD
 import { isRejectedStatus } from '../../utils/revision';
+=======
+import { getAdvisorActiveCount, getAdvisorQuotaLimit } from '../../utils/studentSubmission';
+>>>>>>> 5500506195425766c9d55163f6caa8b5e849bea8
 
 export const KaprodiDashboard: React.FC = () => {
-  const { currentUser, theses, lecturers, period, navigateWithContext, setActiveTab } =
+  const { currentUser, theses, lecturers, period, maxQuotas, navigateWithContext, setActiveTab } =
     usePortal();
   if (!currentUser) return null;
+
+  const department =
+    maxQuotas.find(
+      (quota) =>
+        currentUser.department === quota.department ||
+        currentUser.department === `Ketua Program Studi ${quota.department}`,
+    )?.department ?? currentUser.department;
 
   const awaitingPlotting = theses.filter((t) => t.proposalReviewers.length === 0);
   const readyForSchedule = theses.filter(
@@ -197,9 +208,12 @@ export const KaprodiDashboard: React.FC = () => {
             </div>
             <div className="divide-y divide-border">
               {lecturers.map((lec) => {
-                const activeCount = theses.filter(
-                  (t) => t.advisor1Id === lec.id || t.advisor2Id === lec.id,
-                ).length;
+                const activeCount = getAdvisorActiveCount(
+                  lec.id, theses, department, period.semesterLabel,
+                );
+                const maxCount = getAdvisorQuotaLimit(
+                  lec, department, period, maxQuotas,
+                );
                 return (
                   <div key={lec.id} className="py-3 flex items-center justify-between gap-3">
                     <div className="min-w-0">
@@ -207,7 +221,7 @@ export const KaprodiDashboard: React.FC = () => {
                       <p className="code-meta text-ink-secondary truncate">{lec.expertise}</p>
                     </div>
                     <span className="body-semibold text-navy whitespace-nowrap">
-                      {activeCount}/{lec.maxQuota}
+                      {activeCount}/{maxCount}
                     </span>
                   </div>
                 );

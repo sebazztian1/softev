@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { usePortal } from '../../context/PortalContext';
+import { getAdvisorActiveCount, getAdvisorQuotaLimit } from '../../utils/studentSubmission';
 
 export const SettingMaksimumPage: React.FC = () => {
-  const { maxQuotas, lecturers, theses, updateMaxQuotaSetting } = usePortal();
+  const { maxQuotas, lecturers, theses, period, updateMaxQuotaSetting } = usePortal();
 
   const [department, setDepartment] = useState(maxQuotas[0]?.department ?? 'S1 Informatika');
   const [maxPerPeriod, setMaxPerPeriod] = useState(maxQuotas[0]?.maxPerPeriod ?? 4);
@@ -119,9 +120,10 @@ export const SettingMaksimumPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-border">
                 {lecturers.map((lec, idx) => {
-                  const count = theses.filter(
-                    (t) => t.advisor1Id === lec.id || t.advisor2Id === lec.id,
-                  ).length;
+                  const count = getAdvisorActiveCount(
+                    lec.id, theses, department, period.semesterLabel,
+                  );
+                  const maxCount = getAdvisorQuotaLimit(lec, department, period, maxQuotas);
                   return (
                     <tr key={lec.id} className={idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'}>
                       <td className="py-3.5 px-6">
@@ -132,7 +134,7 @@ export const SettingMaksimumPage: React.FC = () => {
                         {count}
                       </td>
                       <td className="py-3.5 px-6 body-base text-ink-secondary text-right">
-                        {lec.maxQuota} mahasiswa
+                        {maxCount} mahasiswa
                       </td>
                     </tr>
                   );

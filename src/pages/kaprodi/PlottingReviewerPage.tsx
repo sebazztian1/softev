@@ -283,7 +283,6 @@ export const PlottingReviewerPage: React.FC = () => {
                   <th className="py-2.5 px-4 label-md text-ink-secondary">
                     Judul &amp; Tag Proposal
                   </th>
-                  <th className="py-2.5 px-4 label-md text-ink-secondary">Bobot SKS</th>
                   <th className="py-2.5 px-4 label-md text-ink-secondary">
                     Reviewer Terplot
                   </th>
@@ -302,9 +301,6 @@ export const PlottingReviewerPage: React.FC = () => {
                       <p className="code-meta text-navy mt-0.5">
                         Tag: {item.tags.join(', ')}
                       </p>
-                    </td>
-                    <td className="py-4 px-4 body-medium text-ink whitespace-nowrap">
-                      {item.sksWeight} SKS
                     </td>
                     <td className="py-4 px-4">
                       {item.proposalReviewers.length === 0 ? (
@@ -527,8 +523,7 @@ export const PlottingReviewerPage: React.FC = () => {
           <form onSubmit={handleSaveProposalPlot} className="space-y-5">
             <div className="pb-3 border-b border-border">
               <p className="code-meta text-ink-secondary">
-                {plottingThesis.studentName} ({plottingThesis.studentNim}) — Bobot{' '}
-                {plottingThesis.sksWeight} SKS
+                {plottingThesis.studentName} ({plottingThesis.studentNim})
               </p>
               <h3 className="headline-sm text-ink mt-1">{plottingThesis.title}</h3>
               <p className="code-meta text-navy mt-1">

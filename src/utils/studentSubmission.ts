@@ -17,6 +17,36 @@ export async function validateStudentPdf(file: File, maxSizeMb = 20): Promise<st
   return null;
 }
 
+export function getAdvisorActiveCount(
+  lecturerId: string,
+  theses: ThesisRecord[],
+  department: string,
+  semester: string,
+  excludedStudentId?: string,
+): number {
+  return new Set(
+    theses.filter((thesis) =>
+      !thesis.isArchived && thesis.status !== 'Ditolak' && thesis.studentId !== excludedStudentId &&
+      thesis.programStudi === department && thesis.semester === semester &&
+      (thesis.advisor1Id === lecturerId || thesis.advisor2Id === lecturerId),
+    ).map((thesis) => thesis.studentId),
+  ).size;
+}
+
+export function getAdvisorQuotaLimit(
+  lecturer: LecturerProfile,
+  department: string,
+  period: AcademicPeriod,
+  maxQuotas: MaxQuotaSetting[],
+): number {
+  const setting = maxQuotas.find((item) => item.department === department);
+  return Math.min(
+    lecturer.maxQuota,
+    setting?.maxPerPeriod ?? period.maxAdvisorQuota,
+    setting?.maxPerSemester ?? Infinity,
+  );
+}
+
 export function advisorQuotaFull(
   lecturer: LecturerProfile,
   theses: ThesisRecord[],
@@ -24,12 +54,11 @@ export function advisorQuotaFull(
   period: AcademicPeriod,
   maxQuotas: MaxQuotaSetting[],
 ): boolean {
-  const setting = maxQuotas.find((item) => item.department === student.department);
-  const limit = Math.min(
-    lecturer.maxQuota,
-    setting?.maxPerPeriod ?? period.maxAdvisorQuota,
-    setting?.maxPerSemester ?? Infinity,
+  const limit = getAdvisorQuotaLimit(lecturer, student.department, period, maxQuotas);
+  const assigned = getAdvisorActiveCount(
+    lecturer.id, theses, student.department, period.semesterLabel, student.id,
   );
+<<<<<<< HEAD
   const assigned = new Set(
     theses.filter((thesis) =>
       !thesis.isArchived && !isRejectedStatus(thesis.status) && thesis.studentId !== student.id &&
@@ -38,6 +67,9 @@ export function advisorQuotaFull(
     ).map((thesis) => thesis.studentId),
   );
   return assigned.size >= limit;
+=======
+  return assigned >= limit;
+>>>>>>> 5500506195425766c9d55163f6caa8b5e849bea8
 }
 
 export function getAdvisorQuotaError(
