@@ -26,7 +26,7 @@ export function getAdvisorActiveCount(
 ): number {
   return new Set(
     theses.filter((thesis) =>
-      !thesis.isArchived && thesis.status !== 'Ditolak' && thesis.studentId !== excludedStudentId &&
+      !thesis.isArchived && !isRejectedStatus(thesis.status) && thesis.studentId !== excludedStudentId &&
       thesis.programStudi === department && thesis.semester === semester &&
       (thesis.advisor1Id === lecturerId || thesis.advisor2Id === lecturerId),
     ).map((thesis) => thesis.studentId),
@@ -58,18 +58,7 @@ export function advisorQuotaFull(
   const assigned = getAdvisorActiveCount(
     lecturer.id, theses, student.department, period.semesterLabel, student.id,
   );
-<<<<<<< HEAD
-  const assigned = new Set(
-    theses.filter((thesis) =>
-      !thesis.isArchived && !isRejectedStatus(thesis.status) && thesis.studentId !== student.id &&
-      thesis.programStudi === student.department && thesis.semester === period.semesterLabel &&
-      (thesis.advisor1Id === lecturer.id || thesis.advisor2Id === lecturer.id),
-    ).map((thesis) => thesis.studentId),
-  );
-  return assigned.size >= limit;
-=======
   return assigned >= limit;
->>>>>>> 5500506195425766c9d55163f6caa8b5e849bea8
 }
 
 export function getAdvisorQuotaError(

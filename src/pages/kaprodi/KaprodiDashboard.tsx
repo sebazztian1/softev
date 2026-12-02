@@ -3,11 +3,8 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
 import { formatDateId } from '../../utils/format';
-<<<<<<< HEAD
 import { isRejectedStatus } from '../../utils/revision';
-=======
 import { getAdvisorActiveCount, getAdvisorQuotaLimit } from '../../utils/studentSubmission';
->>>>>>> 5500506195425766c9d55163f6caa8b5e849bea8
 
 export const KaprodiDashboard: React.FC = () => {
   const { currentUser, theses, lecturers, period, maxQuotas, navigateWithContext, setActiveTab } =
