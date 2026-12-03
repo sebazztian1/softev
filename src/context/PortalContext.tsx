@@ -327,7 +327,8 @@ interface PortalContextValue {
     thesisId: string,
     decision: AcademicStatus,
     notes: string,
-  ) => void;
+    correctionFile?: File | null,
+  ) => Promise<void>;
   saveProposalReviewers: (thesisId: string, reviewerIds: string[]) => void;
   saveTaExaminers: (thesisId: string, examinerIds: string[]) => boolean;
   issueSkForThesis: (thesisId: string) => void;
@@ -827,30 +828,41 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     showToast('Berkas revisi berhasil diunggah dan QR pengesahan proposal telah diterbitkan');
   };
 
+  const saveOptionalCorrectionFile = async (
+    correctionFile: File | null | undefined,
+    notes: string,
+    uploadedBy: string,
+    versionLabel: string,
+  ): Promise<SubmissionFile | undefined> => {
+    if (!correctionFile) return undefined;
+    const fileId = `kor-${Date.now()}`;
+    await saveFileBlob(fileId, correctionFile);
+    return {
+      id: fileId,
+      kind: 'koreksi',
+      versionLabel,
+      fileName: correctionFile.name,
+      fileSize: correctionFile.size,
+      uploadedAt: new Date().toISOString(),
+      uploadedBy,
+      summary: notes,
+      hasRealBlob: true,
+    };
+  };
+
   const submitDosenEvaluation = async (
     thesisId: string,
     decision: AcademicStatus,
     notes: string,
     correctionFile?: File | null,
   ) => {
-    const dosen = state.accounts.dosen;
-    let uploadedCorrection: SubmissionFile | undefined;
-
-    if (correctionFile) {
-      const fileId = `kor-${Date.now()}`;
-      await saveFileBlob(fileId, correctionFile);
-      uploadedCorrection = {
-        id: fileId,
-        kind: 'koreksi',
-        versionLabel: 'Catatan Koreksi Dosen',
-        fileName: correctionFile.name,
-        fileSize: correctionFile.size,
-        uploadedAt: new Date().toISOString(),
-        uploadedBy: dosen.name,
-        summary: notes,
-        hasRealBlob: true,
-      };
-    }
+    const dosen = latestState.current.accounts.dosen;
+    const uploadedCorrection = await saveOptionalCorrectionFile(
+      correctionFile,
+      notes,
+      dosen.name,
+      'Catatan Koreksi Dosen',
+    );
 
     setState((prev) => {
       const target = prev.theses.find((t) => t.id === thesisId);
@@ -1090,18 +1102,25 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     notes: string,
   ): Promise<boolean> => approveRevision(qrTokenOrThesisId, decision, notes, 'qr-opsional');
 
-  const submitDefenseScore = (
+  const submitDefenseScore = async (
     thesisId: string,
     decision: AcademicStatus,
     notes: string,
+    correctionFile?: File | null,
   ) => {
-    const dosen = state.accounts.dosen;
+    const dosen = latestState.current.accounts.dosen;
+    const isPenguji = isDosenPenguji(dosen);
+    const uploadedCorrection = await saveOptionalCorrectionFile(
+      correctionFile,
+      notes,
+      dosen.name,
+      isPenguji ? 'Catatan Koreksi Penguji' : 'Catatan Koreksi Sidang',
+    );
 
     setState((prev) => {
       const target = prev.theses.find((t) => t.id === thesisId);
       if (!target) return prev;
 
-      const isPenguji = isDosenPenguji(dosen);
       const evaluatorRole = isPenguji
         ? target.defenseSchedule?.examiner2Id === dosen.id
           ? 'Penguji 2'
@@ -1119,6 +1138,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         status: decision,
         notes,
         evaluatedAt: new Date().toISOString(),
+        correctionFile: uploadedCorrection,
       };
 
       const requiresRevision = needsRevision(decision);
@@ -1140,6 +1160,9 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 : item.revisionDeadline,
               updatedAt: new Date().toISOString(),
               evaluations: [evalRecord, ...item.evaluations],
+              submissions: uploadedCorrection
+                ? [uploadedCorrection, ...item.submissions]
+                : item.submissions,
             }
           : item,
       );

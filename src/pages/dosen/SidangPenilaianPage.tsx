@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ClipboardEdit, Download, Eye } from 'lucide-react';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { Modal } from '../../components/ui/Modal';
-import { ProposalDecisionRadioGroup } from '../../components/ui/ProposalDecisionRadioGroup';
+import { ProposalReviewModal } from '../../components/ui/ProposalReviewModal';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
 import { ProposalDecisionStatus, ThesisRecord } from '../../types/portal';
@@ -11,6 +10,7 @@ import {
   exportThesesToCsv,
   formatDateId,
   formatDateTimeId,
+  submissionPdf,
 } from '../../utils/format';
 import { isDosenPenguji, isThesisAdvisor, isThesisExaminer } from '../../utils/lecturerScope';
 import {
@@ -39,6 +39,8 @@ export const SidangPenilaianPage: React.FC = () => {
   const [selected, setSelected] = useState<ThesisRecord | null>(null);
   const [decision, setDecision] = useState<ProposalDecisionStatus>('Minor');
   const [notes, setNotes] = useState('');
+  const [correctionFile, setCorrectionFile] = useState<File | null>(null);
+  const [saving, setSaving] = useState(false);
 
   // Recap filters
   const [recapPeriod, setRecapPeriod] = useState('Semua');
@@ -113,6 +115,7 @@ export const SidangPenilaianPage: React.FC = () => {
     setSelected(record);
     setDecision(toProposalDecision(record.status));
     setNotes('');
+    setCorrectionFile(null);
   };
 
   const handleDownloadProposal = (record: ThesisRecord) => {
@@ -121,30 +124,24 @@ export const SidangPenilaianPage: React.FC = () => {
       showToast('Berkas proposal belum tersedia untuk diunduh.', 'error');
       return;
     }
-    void downloadPdfPayload({
-      id: latest.id,
-      fileName: latest.fileName,
-      title: latest.pdfTitle ?? latest.versionLabel,
-      subtitle: `${record.studentName} (${record.studentNim})`,
-      lines: latest.pdfLines ?? [
-        `Judul: ${record.title}`,
-        `Program Studi: ${record.programStudi}`,
-        `Abstrak: ${record.abstract}`,
-      ],
-      hasRealBlob: latest.hasRealBlob,
-    });
+    void downloadPdfPayload(submissionPdf(record, latest));
     showToast(`Mengunduh ${latest.fileName}`);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selected) return;
     if (!notes.trim()) {
       showToast('Catatan berita acara sidang wajib diisi.', 'error');
       return;
     }
-    submitDefenseScore(selected.id, decision, notes.trim());
-    setSelected(null);
+    setSaving(true);
+    try {
+      await submitDefenseScore(selected.id, decision, notes.trim(), correctionFile);
+      setSelected(null);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -268,7 +265,7 @@ export const SidangPenilaianPage: React.FC = () => {
                             className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 label-md text-ink hover:bg-surface-subtle cursor-pointer"
                           >
                             <ClipboardEdit className="w-3.5 h-3.5 stroke-[1.5]" />
-                            Tulis Hasil
+                            {isPenguji ? 'Tulis Review & Hasil' : 'Tulis Hasil'}
                           </button>
                         </div>
                       </td>
@@ -412,71 +409,41 @@ export const SidangPenilaianPage: React.FC = () => {
         )}
       </section>
 
-      {/* Modal Tulis Hasil Sidang */}
-      <Modal
-        open={Boolean(selected)}
+      {/* Modal Review Proposal & Hasil Sidang */}
+      <ProposalReviewModal
+        thesis={selected}
+        lecturers={lecturers}
         onClose={() => setSelected(null)}
-        title="Tulis Hasil Sidang Proposal"
-        maxWidthClass="max-w-3xl"
-      >
-        {selected && (
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-border">
-              <div>
-                <p className="code-meta text-ink-secondary">
-                  {selected.studentName} ({selected.studentNim}) — {selected.programStudi}
-                </p>
-                <h3 className="headline-sm text-ink mt-1">{selected.title}</h3>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {selected.submissions[0] && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const latest = selected.submissions[0];
-                        openFilePreview({
-                          id: latest.id,
-                          fileName: latest.fileName,
-                          title: latest.pdfTitle ?? latest.versionLabel,
-                          subtitle: `${selected.studentName} (${selected.studentNim})`,
-                          lines: latest.pdfLines ?? [`Judul: ${selected.title}`],
-                          hasRealBlob: latest.hasRealBlob,
-                        });
-                      }}
-                      className="btn-secondary"
-                    >
-                      <Eye className="w-4 h-4 stroke-[1.5]" />
-                      Pratinjau
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDownloadProposal(selected)}
-                      className="btn-secondary"
-                    >
-                      <Download className="w-4 h-4 stroke-[1.5]" />
-                      Unduh Proposal
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* Catatan Penguji & Pembimbing Lain */}
-            <div className="rounded-lg border border-border bg-canvas overflow-hidden">
-              <div className="px-4 py-3 border-b border-border">
-                <h4 className="label-md text-navy">
-                  Catatan Penguji &amp; Pembimbing Lain
-                </h4>
-              </div>
+        title={isPenguji ? 'Tulis Review & Hasil Sidang Proposal' : 'Tulis Hasil Sidang Proposal'}
+        decisionName="def-decision"
+        decision={decision}
+        onDecisionChange={setDecision}
+        notesId="def-notes"
+        notesLabel={isPenguji ? 'Catatan Evaluasi Penguji' : 'Catatan Berita Acara Sidang'}
+        notesPlaceholder="Tuliskan catatan review, kekuatan metodologi, dan poin perbaikan yang diperlukan."
+        notes={notes}
+        onNotesChange={setNotes}
+        correctionFile={correctionFile}
+        onCorrectionFileSelect={setCorrectionFile}
+        saving={saving}
+        submitLabel="Simpan Hasil Sidang"
+        onSubmit={handleSubmit}
+        onOpenPreview={openFilePreview}
+        showDefenseMeta
+        bottomSection={
+          selected ? (
+            <details className="rounded-lg border border-border bg-canvas px-4 py-3">
+              <summary className="cursor-pointer label-md text-navy">
+                Catatan Penguji &amp; Pembimbing Lain ({selected.evaluations.length})
+              </summary>
               {selected.evaluations.length === 0 ? (
-                <p className="body-base text-ink-secondary px-4 py-4">
+                <p className="body-base text-ink-secondary pt-3">
                   Belum ada catatan dari penguji atau pembimbing lain.
                 </p>
               ) : (
-                <div className="divide-y divide-border">
+                <div className="mt-3 divide-y divide-border border-t border-border">
                   {selected.evaluations.map((ev) => (
-                    <div key={ev.id} className="px-4 py-3">
+                    <div key={ev.id} className="py-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="body-semibold text-ink">
                           {ev.evaluatorRole} — {ev.evaluatorName}
@@ -484,52 +451,29 @@ export const SidangPenilaianPage: React.FC = () => {
                         <StatusBadge status={toProposalDisplayStatus(ev.status)} />
                       </div>
                       <p className="body-base text-ink mt-1">{ev.notes}</p>
-                      <p className="code-meta text-ink-muted mt-1">
-                        {formatDateTimeId(ev.evaluatedAt)}
-                      </p>
+                      <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                        <p className="code-meta text-ink-muted">
+                          {formatDateTimeId(ev.evaluatedAt)}
+                        </p>
+                        {ev.correctionFile && (
+                          <button
+                            type="button"
+                            onClick={() => openFilePreview(submissionPdf(selected, ev.correctionFile!))}
+                            className="inline-flex items-center gap-1 label-sm text-navy hover:underline cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5 stroke-[1.5]" />
+                            Lihat Koreksi
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
               )}
-            </div>
-
-            <ProposalDecisionRadioGroup
-              name="def-decision"
-              legend="Keputusan Hasil Sidang & Perbaikan Proposal"
-              value={decision}
-              onChange={setDecision}
-            />
-
-            <div>
-              <label htmlFor="def-notes" className="block label-md text-ink mb-1.5">
-                Catatan Berita Acara Sidang
-              </label>
-              <textarea
-                id="def-notes"
-                rows={4}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Cantumkan rincian revisi atau keputusan dewan penguji sidang proposal."
-                className="textarea-field"
-                required
-              />
-            </div>
-
-            <div className="flex justify-end gap-3 pt-4 border-t border-border">
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                className="btn-secondary"
-              >
-                Batal
-              </button>
-              <button type="submit" className="btn-primary">
-                Simpan Hasil Sidang
-              </button>
-            </div>
-          </form>
-        )}
-      </Modal>
+            </details>
+          ) : undefined
+        }
+      />
     </div>
   );
 };
