@@ -1,4 +1,4 @@
-import { aktif, buka, expect, file, fixture, masuk, pdf, pratinjau, state, test, unduh } from './portal.mjs';
+import { aktif, buka, expect, fixture, masuk, pdf, pratinjau, state, test, unduh, bukaDataProposal } from './portal.mjs';
 
 const rows = page => page.locator('main tbody tr');
 const action = (row, name) => row.getByRole('button', { name, exact: true });
@@ -28,6 +28,7 @@ test('34. Unggahan proposal tersimpan utuh setelah muat ulang dan riwayat lama t
   const uploaded = Buffer.concat([pdf, Buffer.from('\r\n')]);
   const name = 'pengajuan-mahasiswa.pdf';
   await buka(page, 'Upload Proposal');
+  await bukaDataProposal(page, name, uploaded);
   await page.getByLabel('Jenis Pengajuan').selectOption('Judul Baru');
   await page.getByLabel('Bidang Minat').selectOption({ index: 1 });
   await page.getByLabel('Judul Tugas Akhir').fill('Pengujian penyimpanan berkas proposal');
@@ -35,8 +36,7 @@ test('34. Unggahan proposal tersimpan utuh setelah muat ulang dan riwayat lama t
   await action(page, 'Computer Vision').click();
   const advisor = page.locator('#prop-adv1 option:enabled:not([value=""])').first();
   await page.locator('#prop-adv1').selectOption(await advisor.getAttribute('value'));
-  await action(page, 'Lanjut ke unggah berkas').click();
-  await file(page, name, uploaded);
+  await page.locator('#prop-adv2').selectOption('');
   await page.getByRole('checkbox').check();
   await action(page, 'Kirim proposal').click();
   await expect(page.getByRole('heading', { name: 'Proposal berhasil diunggah' })).toBeVisible();
@@ -57,16 +57,20 @@ test('34. Unggahan proposal tersimpan utuh setelah muat ulang dan riwayat lama t
   }
 });
 
-test('35. Sembilan kolom arsip menampilkan IPK dan hasil awal tanpa filter', async ({ page }) => {
+test('35. Hasil awal arsip menampilkan identitas dan judul tanpa IPK', async ({ page }) => {
   const { archive } = await state(page);
   await buka(page, searchTab);
   await expect(page.locator('main th')).toHaveText([
-    'NRP', 'Nama', 'IPK', 'Judul', 'Pembimbing', 'Co-Pembimbing', 'Periode', 'Perpanjangan', 'Download',
+    'NRP', 'Nama', 'Judul', 'Pembimbing', 'Co-Pembimbing', 'Periode', 'Perpanjangan', 'Download',
   ]);
   await expect(page.locator('main input[type=checkbox]')).toHaveCount(0);
   await expect(page.getByText(`${archive.length} dokumen ditemukan`)).toBeVisible();
   await expect(rows(page)).toHaveCount(Math.min(archive.length, 5));
-  await expect(rows(page).first().getByRole('cell').nth(2)).toHaveText(archive[0].ipk.toFixed(2));
+  const firstRow = rows(page).first();
+  await expect(firstRow.getByRole('cell')).toHaveCount(8);
+  await expect(firstRow).toContainText(archive[0].studentName);
+  await expect(firstRow).toContainText(archive[0].title);
+  await expect(firstRow).not.toContainText(archive[0].ipk.toFixed(2));
 });
 
 test('36. NRP, nama, judul, pembimbing, jenis dan seluruh tag menyaring arsip', async ({ page }) => {
@@ -122,11 +126,18 @@ test('38. Detail arsip memuat abstrak dan menawarkan PDF yang sama dengan unduha
   const detail = page.getByRole('dialog', { name: 'Detail Dokumen Arsip' });
   await expect(detail).toContainText(first.title);
   await expect(detail).toContainText(first.abstract);
+  await expect(detail).toContainText(first.studentName);
+  await expect(detail).not.toContainText(/\bIPK\b/i);
+  await expect(detail).not.toContainText(first.ipk.toFixed(2));
   const preview = await pratinjau(page, action(detail, 'Pratinjau Dokumen PDF'));
   const direct = await unduh(page, action(row, 'Unduh'));
   expect(preview.bytes.equals(direct.bytes)).toBe(true);
   expect(preview.name).toBe(direct.name);
   expect(direct.name).toContain(first.studentNim);
+  const documentText = direct.bytes.toString('latin1');
+  expect(documentText).toContain(`Penulis: ${first.studentName}`);
+  expect(documentText).not.toMatch(/\bIPK\b/i);
+  expect(documentText).not.toContain(first.ipk.toFixed(2));
 });
 
 test('39. Periode, jurusan, perpanjangan dan isi abstrak membatasi hasil secara bersamaan', async ({ page }) => {

@@ -52,9 +52,9 @@ Setelah Budi mengirim proposal, akun tersebut menyimpan pengajuannya saat halama
 ## Upload Proposal
 
 1. Unduh formulir pengajuan langsung dari halaman.
-2. Isi jenis pengajuan **Judul Baru** atau **Perpanjangan**, judul, bidang minat, abstrak, tag, pembimbing utama, dan co-pembimbing opsional.
-3. Lanjut ke tahap unggah. Data tetap tersedia ketika kembali ke langkah sebelumnya selama formulir masih terbuka.
-4. Pilih PDF melalui pemilih berkas atau seret-lepas. Tombol **Hapus File** meminta konfirmasi. Pilih **Batal** untuk mempertahankan PDF, atau **Hapus berkas** untuk memilih ulang.
+2. Pilih PDF melalui pemilih berkas atau seret-lepas. Tombol **Hapus File** meminta konfirmasi. Pilih **Batal** untuk mempertahankan PDF, atau **Hapus berkas** untuk memilih ulang.
+3. Pilih **Lanjut ke data proposal**. Simulasi isi otomatis menyarankan judul, bidang minat, pembimbing utama, dan co-pembimbing dari data demo. Semua saran dapat diperiksa dan diedit.
+4. Pilih **Judul Baru** atau **Perpanjangan**, tulis abstrak, dan pilih minimal satu tag. Isian bertahan saat kembali ke langkah berkas atau mengganti PDF selama formulir masih terbuka.
 5. Centang konfirmasi kebenaran berkas dan persetujuan pembimbing.
 6. Kirim pengajuan dan lihat bukti berisi identitas, judul, pembimbing, periode, waktu, nama berkas, dan ukurannya.
 
@@ -62,7 +62,7 @@ Formulir menggunakan PDF F-048 v6 yang tersedia secara lokal. Ukurannya 88.728 b
 
 Validasi pengajuan mencakup isian wajib, minimal satu tag, pembimbing yang berbeda, kuota bimbingan, konfirmasi, ekstensi PDF, awalan isi PDF, dan ukuran maksimal 20 MiB atau 20.971.520 byte. UI menuliskan batas tersebut sebagai 20 MB.
 
-Kuota mengikuti pengaturan periode, semester, dan dosen yang tersedia dalam data proyek. Perhitungan memasukkan pembimbing serta co-pembimbing dan menghitung mahasiswa unik untuk program studi dan periode terkait.
+Kuota mengikuti pengaturan periode, semester, dan dosen. Pilihan pembimbing menampilkan jumlah mahasiswa aktif dibanding kapasitas dosen, misalnya `3/4`. Perhitungan memasukkan pembimbing dan co-pembimbing, dengan satu tempat per mahasiswa unik pada program studi dan periode terkait.
 
 Tenggat diperiksa saat pengajuan disimpan, termasuk ketika formulir dibuka sebelum tenggat. Judul dan pembimbing perpanjangan terkunci setelah pengajuan dikirim. Pengajuan judul baru memiliki catatan dan hasil sidang sendiri. Hasil serta berkas pengajuan sebelumnya tersedia melalui pilihan riwayat.
 
@@ -108,7 +108,7 @@ Bukti pengajuan disimpan sebagai notifikasi lokal yang membuka berkas pengajuan 
 - Filter utama mencakup dosen pembimbing dan jenis dokumen.
 - Filter lanjutan mencakup periode, jurusan/program studi, perpanjangan, dan tag. Seluruh tag terpilih harus cocok.
 - Hasil menggunakan kombinasi filter yang diisi dan menyediakan tombol menghapus semua filter.
-- Tabel memuat sembilan kolom, yaitu NRP, nama, IPK, judul, pembimbing, co-pembimbing, periode, perpanjangan, dan unduhan.
+- Tabel memuat delapan kolom, yaitu NRP, nama, judul, pembimbing, co-pembimbing, periode, perpanjangan, dan aksi. Daftar, dialog **Detail**, dan PDF arsip yang dibuat dari pencarian menyajikan metadata karya tanpa IPK.
 - Jumlah baris dapat dipilih 5, 10, atau 25. Input nomor halaman dibatasi ke rentang halaman yang tersedia.
 - Detail dokumen memuat metadata dan abstrak serta tindakan pratinjau dan unduh.
 - Hasil kosong ditampilkan dengan pesan yang jelas.
@@ -117,11 +117,11 @@ Program studi arsip berasal dari data yang tersedia. Entri yang belum memiliki d
 
 ## Rekomendasi Judul
 
-- Melihat judul, bidang, dosen pengusul, status, dan sisa kuota topik.
+- Melihat judul, bidang, dosen pengusul, status, dan sisa kuota topik. Dialog detail juga menampilkan rasio kuota bimbingan dosen.
 - Memfilter bidang serta status dan membuka deskripsi serta prasyarat teknis.
-- Mengambil topik yang tersedia untuk mengisi judul, bidang, abstrak, dan pembimbing pada formulir proposal.
+- Mengambil topik yang tersedia untuk menyarankan judul, bidang, dan pembimbing pada langkah data proposal. Mahasiswa mengisi abstrak sendiri.
 - Pilihan topik bertahan setelah memuat ulang dan menggunakan satu jatah selama proses pengajuan.
-- Mengganti topik atau memilih **Bersihkan Pilihan** melepas jatah pilihan sebelumnya.
+- Mengganti topik atau memilih **Bersihkan Pilihan** melepas jatah pilihan sebelumnya. Mengirim proposal dengan judul, bidang, atau pembimbing utama yang berbeda dari topik rekomendasi juga melepas reservasi topik itu.
 - Perpindahan ke akun mahasiswa lain juga melepas reservasi draf akun sebelumnya.
 - Topik penuh atau sudah direservasi dibatasi sesuai data.
 
@@ -135,7 +135,7 @@ Sebagian PDF dummy merupakan ringkasan yang dibuat dari metadata dan isi contoh 
 
 ## Pemeriksaan ulang
 
-Hasil akhir pada 25 November 2026 adalah **62 skenario lulus, 0 gagal** dalam 55,7 detik pada Microsoft Edge. Build TypeScript dan Vite berhasil. Vite memberikan peringatan ukuran bundle JavaScript utama sebesar sekitar 594,5 kB sebelum gzip.
+Suite mencakup alur unggah PDF lebih dulu, penyuntingan saran isi otomatis, validasi kuota, dan pemeriksaan ketiadaan IPK di pencarian serta detail arsip.
 
 Perintah pengujian membangun aplikasi dengan TypeScript dan Vite, kemudian menjalankan Playwright melalui alur antarmuka mahasiswa.
 
@@ -153,7 +153,7 @@ npm.cmd run test:mahasiswa
 | Kelompok | Jumlah skenario | Berkas pengujian |
 | --- | --- | --- |
 | Login, profil, navigasi, dashboard, hasil sidang, kalender, dan kondisi kosong | 20 | [akses-dan-sidang.spec.mjs](tests/mahasiswa/akses-dan-sidang.spec.mjs) |
-| Pengajuan, PDF resmi, kuota, perpanjangan, rekomendasi, tenggat, bukti lokal | 16 | [pengajuan.spec.mjs](tests/mahasiswa/pengajuan.spec.mjs) |
+| Pengajuan, simulasi isi otomatis, PDF resmi, kuota, perpanjangan, rekomendasi, tenggat, bukti lokal | 17 | [pengajuan.spec.mjs](tests/mahasiswa/pengajuan.spec.mjs) |
 | Revisi, perubahan data, PDF, tenggat, versi, dan pembacaan QR | 8 | [revisi.spec.mjs](tests/mahasiswa/revisi.spec.mjs) |
 | Berkas, pratinjau, unduhan, pencarian, dan pagination | 7 | [berkas.spec.mjs](tests/mahasiswa/berkas.spec.mjs) |
 | Akun baru, penyimpanan lama, keadaan kosong, dan pemisahan data | 3 | [akun-baru.spec.mjs](tests/mahasiswa/akun-baru.spec.mjs) |
@@ -161,7 +161,7 @@ npm.cmd run test:mahasiswa
 | Akun skenario kuota penuh, migrasi data, penolakan, dan pembimbing alternatif | 2 | [kuota-penuh.spec.mjs](tests/mahasiswa/kuota-penuh.spec.mjs) |
 | Akun terlambat, penutupan formulir, reservasi, dan pengiriman setelah tenggat | 2 | [terlambat.spec.mjs](tests/mahasiswa/terlambat.spec.mjs) |
 | Akun revisi terlambat, migrasi data, catatan, dan berkas pengajuan lama | 2 | [terlambat-revisi.spec.mjs](tests/mahasiswa/terlambat-revisi.spec.mjs) |
-| Total | 62 | Antarmuka mahasiswa dan integrasi login |
+| Total | 63 | Antarmuka mahasiswa dan integrasi login |
 
 Pengujian navigasi mencakup viewport desktop 1440 px dan ponsel 390 px. PDF unggahan dibandingkan byte demi byte dengan unduhannya. F-048 diperiksa ukuran serta sidik berkasnya. QR pada layar didekode untuk memeriksa token. Tenggat diuji pada formulir tertutup dan formulir yang sudah terbuka. Skenario kuota, status, dan batas waktu menggunakan variasi terisolasi dari data proyek pada konteks browser pengujian.
 

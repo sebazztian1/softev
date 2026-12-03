@@ -2,7 +2,7 @@
 
 Gunakan panduan ini saat membuat halaman mahasiswa, dosen, kaprodi, atau dekan. Mulai dari tugas yang harus diselesaikan pengguna. Pada halaman unggah, misalnya, mahasiswa perlu mengetahui berkas yang diminta, batas waktunya, dan tindakan berikutnya.
 
-![Perbandingan formulir proposal pada lebar 1280 px. Pada versi baru, formulir mengikuti garis kiri navigasi dan indikator langkah berada di sebelah kanan.](docs/perbandingan-form-proposal.png)
+![Perbandingan layout formulir pada rework awal di lebar 1280 px. Formulir mengikuti garis kiri navigasi dan indikator langkah berada di sebelah kanan.](docs/perbandingan-form-proposal.png)
 
 Untuk contoh pada lebar 375 px, lihat bagaimana informasi penilai dan lampiran tersusun dalam satu kolom di [hasil sidang dalam mode gelap](docs/hasil-sidang-seluler-gelap.png).
 
@@ -83,7 +83,7 @@ Ratakan angka dan tindakan di kolom terakhir ke sisi yang sama dengan headernya.
 
 | Halaman | Isi yang dibaca lebih dahulu | Contoh implementasi |
 | --- | --- | --- |
-| Unggah proposal | Langkah aktif, metadata wajib, pembimbing, kemudian PDF dan pernyataan mahasiswa | [Formulir proposal](src/pages/mahasiswa/UploadProposalPage.tsx) |
+| Unggah proposal | Pilih PDF, periksa saran isi otomatis, lengkapi isian wajib, lalu konfirmasi | [Formulir proposal](src/pages/mahasiswa/UploadProposalPage.tsx) |
 | Dashboard mahasiswa | Status pengajuan dan satu tindakan berikutnya, diikuti tenggat, berkas, dan catatan | [Dashboard mahasiswa](src/pages/mahasiswa/MahasiswaDashboard.tsx) |
 | Revisi | Permintaan perbaikan, tenggat, formulir, dan berkas yang sudah dikirim | [Unggah revisi](src/pages/mahasiswa/UploadRevisiPage.tsx) |
 | Dosen dan kaprodi | Pekerjaan yang menunggu, antrean pengajuan, lalu informasi periode atau beban kerja | [Dashboard dosen](src/pages/dosen/DosenDashboard.tsx) · [Dashboard kaprodi](src/pages/kaprodi/KaprodiDashboard.tsx) |

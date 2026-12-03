@@ -1,12 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, Download } from 'lucide-react';
+import { ArrowRight, Check, Download, FileText, Sparkles } from 'lucide-react';
 import { AlertBanner } from '../../components/ui/AlertBanner';
 import { FileDropzone } from '../../components/ui/FileDropzone';
 import { ProposalUploadPayload, UploadReceipt, usePortal } from '../../context/PortalContext';
 import { AVAILABLE_TAGS } from '../../data/seedData';
-import type { ThesisRecord, TopicRecommendation } from '../../types/portal';
 import { downloadPdfPayload, formatDateTimeId, formatFileSize } from '../../utils/format';
-import { advisorQuotaFull, getAdvisorQuotaError } from '../../utils/studentSubmission';
+import { formatAdvisorQuota, getAdvisorQuota, getAdvisorQuotaError, validateStudentPdf } from '../../utils/studentSubmission';
 import { getTemplateDocument, proposalForm } from '../../utils/templateDocuments';
 
 const FIELDS = [
@@ -14,24 +13,20 @@ const FIELDS = [
   'Keamanan Jaringan & Cloud', 'Data Engineering & Distributed Systems', 'IoT & Jaringan Komputer',
 ];
 
-function initialData(type: ProposalUploadPayload['submissionType'], thesis?: ThesisRecord, topic?: TopicRecommendation | null): ProposalUploadPayload {
-  const prior = type === 'Perpanjangan' ? thesis : undefined;
-  return {
-    submissionType: type, title: topic?.title ?? prior?.title ?? '', field: topic?.field ?? prior?.field ?? '',
-    tags: prior?.tags ?? [], abstract: topic?.description ?? prior?.abstract ?? '',
-    proposedAdvisor1Id: topic?.lecturerId ?? prior?.advisor1Id ?? '', proposedAdvisor2Id: prior?.advisor2Id ?? '',
-    summary: '',
-  };
-}
+type ProposalDraft = Omit<ProposalUploadPayload, 'submissionType'> & {
+  submissionType: '' | ProposalUploadPayload['submissionType'];
+};
 
 const labelClass = 'mb-2 block body-medium text-ink';
 const panelClass = 'student-panel p-[var(--panel-inset)]';
 
 function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => void }) {
   const { currentUser, studentThesis, lecturers, theses, period, maxQuotas, topics, preselectedTopic, clearPreselectedTopic, uploadProposal } = usePortal();
-  const [data, setData] = useState(() => initialData(
-    preselectedTopic ? 'Judul Baru' : studentThesis?.submissionType ?? 'Judul Baru', studentThesis, preselectedTopic,
-  ));
+  const [draft, setData] = useState<ProposalDraft>({
+    submissionType: '', title: '', field: '', proposedAdvisor1Id: '', proposedAdvisor2Id: '',
+    tags: [], abstract: '', summary: '',
+  });
+  const [suggestionsApplied, setSuggestionsApplied] = useState(false);
   const [step, setStep] = useState<1 | 2>(1);
   const [file, setFile] = useState<File | null>(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -48,15 +43,20 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
   if (!currentUser) return null;
   const student = currentUser;
   const closed = Date.now() >= Date.parse(period.proposalDeadline);
-  const extension = data.submissionType === 'Perpanjangan';
+  const extension = draft.submissionType === 'Perpanjangan';
   const locked = extension && studentThesis?.submissionType === 'Perpanjangan';
+  const data = locked ? {
+    ...draft, title: studentThesis.title, proposedAdvisor1Id: studentThesis.advisor1Id,
+    proposedAdvisor2Id: studentThesis.advisor2Id,
+  } : draft;
   const fields = [...new Set([...FIELDS, ...topics.map((topic) => topic.field), data.field].filter(Boolean))];
-  const advisors = lecturers.map((lecturer) => ({
-    ...lecturer, full: advisorQuotaFull(lecturer, theses, student, period, maxQuotas),
+  const advisors = lecturers.map(lecturer => ({
+    ...lecturer, quota: getAdvisorQuota(lecturer, theses, student, period, maxQuotas),
   }));
-  const advisorOptions = advisors.map(({ id, name, full }) =>
-    <option key={id} value={id} disabled={full}>{name}{full ? ' (kuota penuh)' : ''}</option>);
-  function update<K extends keyof ProposalUploadPayload>(key: K, value: ProposalUploadPayload[K]) {
+  const advisorOptions = advisors.map(({ id, name, quota }) => (
+    <option key={id} value={id} disabled={quota.full}>{name} · {formatAdvisorQuota(quota)}</option>
+  ));
+  function update<K extends keyof ProposalDraft>(key: K, value: ProposalDraft[K]) {
     setData((previous) => ({ ...previous, [key]: value }));
     setError('');
   }
@@ -77,21 +77,47 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
       setError('Batas waktu pengajuan proposal telah berakhir.');
       return;
     }
+    if (!file) return fieldError('file', 'Pilih berkas proposal dalam format .PDF.');
     if (step === 1) {
-      if (!data.title.trim() || !data.abstract.trim()) return fieldError('abstract', 'Isi judul dan abstrak proposal.');
-      if (!data.tags.length) return fieldError('tags', 'Pilih minimal satu tag topik proposal.');
-      const advisorError = getAdvisorQuotaError(data.proposedAdvisor1Id, data.proposedAdvisor2Id, lecturers, theses, student, period, maxQuotas);
-      if (advisorError) return fieldError('advisors', advisorError);
-      goTo(2);
+      setSubmitting(true);
+      setError('');
+      try {
+        const fileError = await validateStudentPdf(file);
+        if (fileError) return fieldError('file', fileError);
+        if (!suggestionsApplied) {
+          const available = advisors.filter(lecturer => !lecturer.quota.full);
+          const sample = preselectedTopic ?? topics.find(topic => (
+            topic.status === 'Tersedia' && available.some(lecturer => lecturer.id === topic.lecturerId)
+          ));
+          const advisorId = sample?.lecturerId ?? available[0]?.id ?? '';
+          setData(previous => ({
+            ...previous,
+            title: sample?.title ?? studentThesis?.title ?? '',
+            field: sample?.field ?? studentThesis?.field ?? '',
+            proposedAdvisor1Id: advisorId,
+            proposedAdvisor2Id: available.find(lecturer => lecturer.id !== advisorId)?.id ?? '',
+          }));
+          setSuggestionsApplied(true);
+        }
+        goTo(2);
+      } catch {
+        fieldError('file', 'Berkas gagal dibaca. Pilih ulang PDF untuk melanjutkan.');
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
-    if (!file) return fieldError('file', 'Pilih berkas proposal dalam format .PDF.');
+    if (!data.submissionType) return;
+    if (!data.title.trim() || !data.abstract.trim()) return fieldError('abstract', 'Isi judul dan abstrak proposal.');
+    if (!data.tags.length) return fieldError('tags', 'Pilih minimal satu tag topik proposal.');
+    const advisorError = getAdvisorQuotaError(data.proposedAdvisor1Id, data.proposedAdvisor2Id, lecturers, theses, student, period, maxQuotas);
+    if (advisorError) return fieldError('advisors', advisorError);
     if (!confirmed) return fieldError('confirmation', 'Centang konfirmasi kebenaran berkas sebelum mengirim.');
     setSubmitting(true);
     setError('');
     try {
       const receipt = await uploadProposal({
-        ...data, title: data.title.trim(), abstract: data.abstract.trim(),
+        ...data, submissionType: data.submissionType, title: data.title.trim(), abstract: data.abstract.trim(),
         summary: data.summary.trim() || 'Pengajuan berkas proposal Tugas Akhir.',
       }, file);
       onSuccess(receipt);
@@ -117,7 +143,7 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
         <aside className="md:sticky md:top-36 md:col-start-2 md:row-start-1 md:self-start" aria-label="Tahapan pengajuan">
           <p className="label-md text-ink-secondary">Langkah {step} dari 2</p>
           <ol className="mt-3 flex gap-x-4 gap-y-3 md:flex-col">
-            {['Data proposal', 'Berkas dan konfirmasi'].map((label, index) => {
+            {['Berkas proposal', 'Data dan konfirmasi'].map((label, index) => {
               const current = index + 1 === step;
               const complete = index + 1 < step;
               return <li key={label} aria-current={current ? 'step' : undefined}
@@ -133,25 +159,48 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
         <form onSubmit={submit} aria-busy={submitting} className={`${panelClass} space-y-5 md:col-start-1 md:row-start-1`}>
         <div className="border-b border-border pb-4">
           <h2 ref={stepHeading} tabIndex={-1} className="headline-md text-ink">
-            {step === 1 ? 'Data proposal' : 'Unggah dan konfirmasi berkas'}
+            {step === 1 ? 'Berkas proposal' : 'Data proposal'}
           </h2>
         </div>
         {step === 1 ? <>
+          <fieldset disabled={submitting} className="min-w-0">
+            <legend className={labelClass}>Formulir dan naskah dalam satu PDF</legend>
+            <FileDropzone file={file} onFileSelect={value => { setFile(value); setConfirmed(false); setError(''); }} />
+            {errorField === 'file' && errorNotice}
+          </fieldset>
+          <div className="flex items-start gap-3 rounded-lg border border-border bg-surface-subtle p-4">
+            <Sparkles size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-navy" />
+            <div>
+              <p className="body-semibold">Isi otomatis · Simulasi AI</p>
+              <p className="mt-1 body-base text-ink-secondary">Setelah memilih PDF, lihat contoh saran judul, bidang minat, dan pembimbing dari data demo. Anda dapat mengubah semuanya di langkah berikutnya.</p>
+            </div>
+          </div>
+        </> : <>
+          {file && <div className="flex items-center gap-2 body-base text-ink-secondary">
+            <FileText size={16} aria-hidden="true" className="shrink-0" />
+            <span className="min-w-0 wrap-anywhere">{file.name} · <span className="font-mono text-xs">{formatFileSize(file.size)}</span></span>
+          </div>}
+          <div className="flex items-start gap-3 rounded-lg border border-info-border bg-info-soft p-4">
+            <Sparkles size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-navy" />
+            <div>
+              <p className="body-semibold">Saran isi otomatis · Data demo</p>
+              <p className="mt-1 body-base text-ink-secondary">Cocokkan saran judul, bidang, pembimbing, dan co-pembimbing dengan PDF. Pilih jenis pengajuan, tulis abstrak, dan pilih tag sendiri.</p>
+              {preselectedTopic && <p className="mt-1 body-base text-ink-secondary">Jika data topik rekomendasi diubah, pengajuan akan dicatat sebagai pengajuan biasa.</p>}
+            </div>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="prop-type" className={labelClass}>Jenis Pengajuan</label>
-              <select id="prop-type" className="input-field" value={data.submissionType}
-                disabled={!!preselectedTopic} onChange={(event) => {
-                  setData(initialData(event.target.value as ProposalUploadPayload['submissionType'], studentThesis));
-                  setConfirmed(false); setFile(null); setError('');
-                }}>
+              <select id="prop-type" className="input-field" required value={data.submissionType}
+                onChange={event => update('submissionType', event.target.value as ProposalDraft['submissionType'])}>
+                <option value="">Pilih jenis pengajuan</option>
                 <option>Judul Baru</option><option>Perpanjangan</option>
               </select>
             </div>
             <div>
               <label htmlFor="prop-field" className={labelClass}>Bidang Minat</label>
               <select id="prop-field" className="input-field" required value={data.field}
-                disabled={!!preselectedTopic} onChange={(event) => update('field', event.target.value)}>
+                onChange={(event) => update('field', event.target.value)}>
                 <option value="">Pilih bidang minat</option>
                 {fields.map((field) => <option key={field}>{field}</option>)}
               </select>
@@ -162,8 +211,8 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
               'Periksa judul dan dosen pembimbing. Keduanya akan dikunci setelah perpanjangan dikirim.'} />}
           <div>
             <label htmlFor="prop-title" className={labelClass}>Judul Tugas Akhir</label>
-            <input id="prop-title" className="input-field" value={data.title} required aria-describedby={errorDescription('abstract')}
-              readOnly={locked || !!preselectedTopic} onChange={(event) => update('title', event.target.value)} />
+            <textarea id="prop-title" className="textarea-field min-h-16 [field-sizing:content]" rows={2} value={data.title} required aria-describedby={errorDescription('abstract')}
+              readOnly={locked} onChange={event => update('title', event.target.value.replace(/\n/g, ' '))} />
           </div>
           <div>
             <label htmlFor="prop-abstract" className={labelClass}>Abstrak Singkat</label>
@@ -191,7 +240,7 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
             <div>
               <label htmlFor="prop-adv1" className={labelClass}>Dosen Pembimbing</label>
               <select id="prop-adv1" required className="input-field" value={data.proposedAdvisor1Id} aria-describedby={errorDescription('advisors')}
-                disabled={locked || !!preselectedTopic} onChange={(event) => update('proposedAdvisor1Id', event.target.value)}>
+                disabled={locked} onChange={(event) => update('proposedAdvisor1Id', event.target.value)}>
                 <option value="">Pilih dosen pembimbing</option>{advisorOptions}
               </select>
             </div>
@@ -204,21 +253,7 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
             </div>
           </div>
           {errorField === 'advisors' && errorNotice}
-          {advisors.some(advisor => advisor.full) && <p className="text-sm text-ink-secondary">
-            Pembimbing bertanda “kuota penuh” tidak dapat dipilih. Pilih dosen lain untuk melanjutkan.
-          </p>}
-        </> : <>
-          <div className="rounded-lg bg-canvas border border-border p-4 space-y-1 break-words">
-            <p className="body-semibold text-ink">{data.title}</p>
-            <p className="body-base text-ink-secondary">{student.name} · <span className="font-mono">{student.identifier}</span> · {data.submissionType}</p>
-            <p className="body-base text-ink-secondary">Pembimbing: {[data.proposedAdvisor1Id, data.proposedAdvisor2Id].map((id) =>
-              lecturers.find((lecturer) => lecturer.id === id)?.name).filter(Boolean).join(' dan ')}</p>
-          </div>
-          <div>
-            <p className={labelClass}>Formulir dan naskah proposal</p>
-            <FileDropzone file={file} onFileSelect={(value) => { setFile(value); setConfirmed(false); setError(''); }} />
-            {errorField === 'file' && errorNotice}
-          </div>
+          <p className="text-sm text-ink-secondary">Kuota menunjukkan jumlah mahasiswa bimbingan aktif dibandingkan kapasitas dosen pada periode ini.</p>
           <div>
             <label htmlFor="prop-summary" className={labelClass}>Keterangan pengajuan (opsional)</label>
             <input id="prop-summary" className="input-field" value={data.summary}
@@ -233,9 +268,9 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
         {(errorField === null || errorField === 'confirmation') && errorNotice}
         <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-4">
           {step === 2 && <button type="button" className="btn-secondary" disabled={submitting}
-            onClick={() => goTo(1)}>Kembali ke data</button>}
+            onClick={() => goTo(1)}>Kembali ke berkas</button>}
           <button type="submit" className="btn-primary" disabled={submitting}>
-            {step === 1 ? 'Lanjut ke unggah berkas' : submitting ? 'Menyimpan…' : 'Kirim proposal'}
+            {step === 1 ? submitting ? 'Memeriksa PDF…' : 'Lanjut ke data proposal' : submitting ? 'Menyimpan…' : 'Kirim proposal'}
             {step === 1 && <ArrowRight size={16} aria-hidden="true" />}
           </button>
         </div>

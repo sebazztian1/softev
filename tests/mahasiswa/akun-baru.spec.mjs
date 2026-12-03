@@ -1,4 +1,4 @@
-import { test, expect, masuk, buka, state, aktif, fixture, file } from './portal.mjs';
+import { test, expect, masuk, buka, state, aktif, fixture, bukaDataProposal } from './portal.mjs';
 
 async function keluar(page, name) {
   await page.getByRole('button', { name: new RegExp('Menu profil ' + name) }).click();
@@ -50,13 +50,14 @@ test('54. Pengajuan perdana dan email akun baru tersimpan terpisah dari data Kev
   await page.locator('#profile-email').fill('budi.uji@example.test');
   await page.getByRole('dialog').getByRole('button', { name: 'Submit', exact: true }).click();
   await buka(page, 'Upload Proposal');
+  await bukaDataProposal(page);
+  await page.locator('#prop-type').selectOption('Judul Baru');
   await page.locator('#prop-title').fill('Pengajuan perdana Budi');
   await page.locator('#prop-field').selectOption('Rekayasa Perangkat Lunak');
   await page.locator('#prop-abstract').fill('Pengujian pengajuan pertama akun mahasiswa baru.');
   await page.locator('#prop-adv1').selectOption('lec-02');
+  await page.locator('#prop-adv2').selectOption('');
   await page.getByRole('button', { name: 'IoT', exact: true }).click();
-  await page.getByRole('button', { name: 'Lanjut ke unggah berkas' }).click();
-  await file(page);
   await page.getByRole('main').getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Kirim proposal', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Proposal berhasil diunggah' })).toBeVisible();

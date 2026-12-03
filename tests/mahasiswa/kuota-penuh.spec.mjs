@@ -1,4 +1,4 @@
-import { test, expect, masuk, buka, state, aktif, fixture, file } from './portal.mjs';
+import { test, expect, masuk, buka, state, aktif, fixture, bukaDataProposal } from './portal.mjs';
 
 test('55. Akun skenario tersedia pada data lama dan Hendra mempunyai empat mahasiswa aktif', async ({ page }) => {
   await masuk(page);
@@ -21,8 +21,9 @@ test('55. Akun skenario tersedia pada data lama dan Hendra mempunyai empat mahas
     [thesis.advisor1Id, thesis.advisor2Id].includes('lec-01'));
   expect(new Set(assigned.map(thesis => thesis.studentId)).size).toBe(4);
   await buka(page, 'Upload Proposal');
+  await bukaDataProposal(page);
   await expect(page.locator('#prop-adv1 option[value="lec-01"]')).toHaveJSProperty('disabled', true);
-  await expect(page.locator('#prop-adv1 option[value="lec-01"]')).toContainText('kuota penuh');
+  await expect(page.locator('#prop-adv1 option[value="lec-01"]')).toContainText('4/4 · kuota penuh');
 });
 
 test('56. Kuota penuh menolak pengajuan Raka dan pembimbing lain tetap bisa dipilih', async ({ page }) => {
@@ -30,6 +31,8 @@ test('56. Kuota penuh menolak pengajuan Raka dan pembimbing lain tetap bisa dipi
   await page.getByRole('button', { name: /^Mahasiswa — Kuota Pembimbing Penuh Raka/ }).click();
   await buka(page, 'Upload Proposal');
   const before = await state(page);
+  await bukaDataProposal(page);
+  await page.locator('#prop-type').selectOption('Judul Baru');
   await page.locator('#prop-title').fill('Pengajuan uji kuota Raka');
   await page.locator('#prop-field').selectOption('Rekayasa Perangkat Lunak');
   await page.locator('#prop-abstract').fill('Pengujian validasi kuota pembimbing pada pengajuan mahasiswa.');
@@ -37,15 +40,15 @@ test('56. Kuota penuh menolak pengajuan Raka dan pembimbing lain tetap bisa dipi
   // Exercise validation when a stale form or DOM manipulation selects a full option.
   await page.locator('#prop-adv1 option[value="lec-01"]').evaluate(option => { option.disabled = false; });
   await page.locator('#prop-adv1').selectOption('lec-01');
-  await page.getByRole('button', { name: 'Lanjut ke unggah berkas' }).click();
+  await page.locator('#prop-adv2').selectOption('');
+  await page.getByRole('main').getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Kirim proposal', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Kuota bimbingan Ir. Hendra Wijaya');
   await expect(page.getByRole('alert')).toContainText('sudah penuh');
   expect((await state(page)).theses).toEqual(before.theses);
   expect((await state(page)).notifications).toEqual(before.notifications);
   expect(aktif(await state(page))).toBeUndefined();
   await page.locator('#prop-adv1').selectOption('lec-02');
-  await page.getByRole('button', { name: 'Lanjut ke unggah berkas' }).click();
-  await file(page);
   await page.getByRole('main').getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Kirim proposal', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Proposal berhasil diunggah' })).toBeVisible();

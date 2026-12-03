@@ -8,7 +8,7 @@ import { usePortal } from '../../context/PortalContext';
 import type { ThesisRecord, UserAccount } from '../../types/portal';
 import { formatCountdown, formatDateTimeId, getLecturerName } from '../../utils/format';
 import { getRevisionDetails, needsRevision } from '../../utils/revision';
-import { advisorQuotaFull } from '../../utils/studentSubmission';
+import { formatAdvisorQuota, getAdvisorQuota } from '../../utils/studentSubmission';
 
 function RevisionForm({ thesis, student }: { thesis: ThesisRecord; student: UserAccount }) {
   const { lecturers, theses, period, maxQuotas, uploadRevision, showToast } = usePortal();
@@ -18,8 +18,9 @@ function RevisionForm({ thesis, student }: { thesis: ThesisRecord; student: User
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const locked = thesis.submissionType === 'Perpanjangan';
-  const quota = maxQuotas.find((setting) => setting.department === student.department)?.maxPerPeriod
-    ?? period.maxAdvisorQuota;
+  const advisors = lecturers.map((lecturer) => ({
+    ...lecturer, quota: getAdvisorQuota(lecturer, theses, student, period, maxQuotas),
+  }));
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -50,7 +51,10 @@ function RevisionForm({ thesis, student }: { thesis: ThesisRecord; student: User
         {locked ? (
           <div className="mt-3 space-y-1 body-base">
             <p>{details.title}</p>
-            <p>{[details.advisor1Id, details.advisor2Id].filter(Boolean).map((id) => getLecturerName(lecturers, id)).join(' / ')}</p>
+            {[details.advisor1Id, details.advisor2Id].filter(Boolean).map((id) => {
+              const advisor = advisors.find((item) => item.id === id);
+              return <p key={id}>{getLecturerName(lecturers, id)}{advisor && ` · ${formatAdvisorQuota(advisor.quota)}`}</p>;
+            })}
           </div>
         ) : (
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -71,17 +75,16 @@ function RevisionForm({ thesis, student }: { thesis: ThesisRecord; student: User
                 <select id={`rev-${key}`} className="input-field mt-1" required={primary} value={details[key]}
                   onChange={(event) => setDetails({ ...details, [key]: event.target.value })}>
                   <option value="">{primary ? 'Pilih pembimbing' : 'Tanpa co-pembimbing'}</option>
-                  {lecturers.map((lecturer) => {
-                    const full = advisorQuotaFull(lecturer, theses, student, period, maxQuotas);
+                  {advisors.map((lecturer) => {
                     const selectedOther = lecturer.id === details[primary ? 'advisor2Id' : 'advisor1Id'];
-                    return <option key={lecturer.id} value={lecturer.id} disabled={full || selectedOther}>
-                      {lecturer.name}{full ? ' (kuota penuh)' : ''}
+                    return <option key={lecturer.id} value={lecturer.id} disabled={lecturer.quota.full || selectedOther}>
+                      {lecturer.name} · {formatAdvisorQuota(lecturer.quota)}
                     </option>;
                   })}
                 </select>
               </label>;
             })}
-            <p className="code-meta text-ink-secondary sm:col-span-2">Maksimal {quota} bimbingan per dosen pada periode ini.</p>
+            <p className="code-meta text-ink-secondary sm:col-span-2">Kuota menunjukkan jumlah mahasiswa bimbingan aktif dibandingkan kapasitas dosen pada periode ini.</p>
           </div>
         )}
       </details>

@@ -1,4 +1,4 @@
-﻿import { test, expect, masuk, buka, state, aktif, fixture, file, pratinjau } from './portal.mjs';
+﻿import { test, expect, masuk, buka, state, aktif, fixture, pratinjau, bukaDataProposal } from './portal.mjs';
 
 const tabs = ['Dashboard', 'Upload Proposal', 'Upload Revisi', 'Hasil Sidang Proposal', 'Download Proposal', 'Cari Proposal & TA', 'Rekomendasi Judul'];
 const button = (scope, name) => scope.getByRole('button', { name, exact: true });
@@ -192,16 +192,17 @@ test('44. Mahasiswa tanpa pengajuan bisa memulai proposal perdana', async ({ pag
     await buka(page, tab);
     await expect(page.locator('main')).toContainText('Belum ada');
     await button(page.locator('main'), 'Unggah Proposal').click();
-    await expect(page.locator('#prop-title')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Berkas proposal', exact: true })).toBeVisible();
   }
+  await bukaDataProposal(page);
+  await page.locator('#prop-type').selectOption('Judul Baru');
   await page.locator('#prop-title').fill('Pengajuan pertama untuk pengujian');
   await page.locator('#prop-abstract').fill('Uji pengajuan perdana mahasiswa.');
   await page.locator('#prop-field').selectOption({ index: 1 });
   const eligible = await page.locator('#prop-adv1 option:enabled').evaluateAll(options => options.find(o => o.value).value);
   await page.locator('#prop-adv1').selectOption(eligible);
+  await page.locator('#prop-adv2').selectOption('');
   await button(page, 'IoT').click();
-  await button(page, 'Lanjut ke unggah berkas').click();
-  await file(page);
   await page.getByRole('checkbox').check();
   await button(page, 'Kirim proposal').click();
   await expect(page.getByRole('heading', { name: 'Proposal berhasil diunggah' })).toBeVisible();

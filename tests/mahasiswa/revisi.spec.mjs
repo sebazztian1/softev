@@ -37,7 +37,8 @@ test('26. Profil, periode, kuota dan tenggat revisi tersedia serta ringkasan dan
     await expect(main.getByText(value, { exact: false }).first()).toBeVisible();
   }
   await choices(page).click();
-  await expect(main.getByText(/Maksimal 4 bimbingan per dosen/)).toBeVisible();
+  await expect(main.getByText(/jumlah mahasiswa bimbingan aktif dibandingkan kapasitas dosen/)).toBeVisible();
+  await expect(main.locator('#rev-advisor1Id option[value="lec-01"]')).toContainText('4/4');
   await submit(page).click();
   expect(await page.locator('#rev-summary').evaluate((el) => el.validity.valueMissing)).toBe(true);
   await page.locator('#rev-summary').fill('Perbaikan Bab 3');

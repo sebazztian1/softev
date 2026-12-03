@@ -533,8 +533,11 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const uploadProposal = async (payload: ProposalUploadPayload, file: File): Promise<UploadReceipt> => {
     const student = state.accounts.mahasiswa;
-    const topicId = preselectedTopic?.id;
     const isExtension = payload.submissionType === 'Perpanjangan';
+    const draftTopicId = preselectedTopic?.id;
+    const topicId = preselectedTopic && !isExtension && preselectedTopic.title === payload.title &&
+      preselectedTopic.field === payload.field && preselectedTopic.lecturerId === payload.proposedAdvisor1Id
+      ? draftTopicId : undefined;
 
     const validate = (current: PersistedState) => {
       if (current.currentRole !== 'mahasiswa' || current.accounts.mahasiswa.id !== student.id) {
@@ -555,7 +558,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
            active.advisor2Id !== payload.proposedAdvisor2Id)) {
         throw new Error('Judul dan pembimbing perpanjangan sudah dikunci.');
       }
-      if (topicId !== (current.pendingTopic?.studentId === student.id ? current.pendingTopic.topicId : undefined)) {
+      if (draftTopicId !== (current.pendingTopic?.studentId === student.id ? current.pendingTopic.topicId : undefined)) {
         throw new Error('Pilihan topik berubah. Periksa kembali data proposal.');
       }
       if (topicId) {
@@ -626,7 +629,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           theses: [updated, ...otherTheses.map((item) =>
             item.studentId === student.id && !item.isArchived ? { ...item, isArchived: true } : item)],
           topics: topicId ? prev.topics.map((item) => item.id === topicId && item.takenCount < item.quota
-            ? { ...item, status: 'Tersedia' as const } : item) : prev.topics,
+            ? { ...item, status: 'Tersedia' as const } : item) : releaseDraftTopic(prev),
           pendingTopic: null,
           notifications,
         };

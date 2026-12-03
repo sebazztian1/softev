@@ -90,7 +90,7 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
     subtitle: `${entry.studentName} (${entry.studentNim}) — ${entry.type}`,
     lines: [
       `Judul: ${entry.title}`,
-      `Penulis: ${entry.studentName} (${entry.studentNim}) | IPK: ${entry.ipk.toFixed(2)}`,
+      `Penulis: ${entry.studentName} (${entry.studentNim})`,
       ...(isStudent ? [`Program studi: ${programFor(entry)}`, `Bidang: ${entry.field}`, `Kata kunci: ${entry.keywords.join(', ')}`] : []),
       `Periode: ${entry.semester} | Perpanjangan: ${entry.isExtension ? 'Ya' : 'Tidak'}`,
       `Pembimbing: ${entry.advisor1Name}`,
@@ -298,7 +298,6 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
                 <tr className="bg-surface-subtle border-b border-border">
                   <th className="py-3 px-4 label-md uppercase text-ink-secondary">NRP</th>
                   <th className="py-3 px-4 label-md uppercase text-ink-secondary">Nama</th>
-                  <th className="py-3 px-3 label-md uppercase text-ink-secondary text-right">IPK</th>
                   <th className="py-3 px-4 label-md uppercase text-ink-secondary">Judul</th>
                   <th className="py-3 px-4 label-md uppercase text-ink-secondary">Pembimbing</th>
                   <th className="py-3 px-4 label-md uppercase text-ink-secondary">Co-Pembimbing</th>
@@ -317,9 +316,6 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
                     </td>
                     <td className="py-3.5 px-4 body-semibold text-ink whitespace-nowrap">
                       {item.studentName}
-                    </td>
-                    <td className="py-3.5 px-3 body-semibold text-navy text-right whitespace-nowrap">
-                      {item.ipk.toFixed(2)}
                     </td>
                     <td className="py-3.5 px-4 max-w-xs">
                       <button
@@ -393,8 +389,7 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
               <div>
                 <span className="label-md uppercase text-ink-secondary">Penulis</span>
                 <p className="body-medium text-ink mt-0.5">
-                  {selectedEntry.studentName} (<span className="font-mono">{selectedEntry.studentNim}</span>) — IPK{' '}
-                  {selectedEntry.ipk.toFixed(2)}
+                  {selectedEntry.studentName} (<span className="font-mono">{selectedEntry.studentNim}</span>)
                 </p>
               </div>
               <div>

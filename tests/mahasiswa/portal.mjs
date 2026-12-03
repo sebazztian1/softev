@@ -37,6 +37,12 @@ export async function file(page, name = 'uji.pdf', bytes = pdf, mime = 'applicat
   await page.locator('input[type=file]').setInputFiles({ name, mimeType: mime, buffer: bytes });
 }
 
+export async function bukaDataProposal(page, name, bytes) {
+  await file(page, name, bytes);
+  await page.getByRole('button', { name: 'Lanjut ke data proposal' }).click();
+  await expect(page.getByRole('heading', { name: 'Data proposal', exact: true })).toBeVisible();
+}
+
 export async function unduh(page, button) {
   const [download] = await Promise.all([page.waitForEvent('download'), button.click()]);
   expect(await download.failure()).toBeNull();

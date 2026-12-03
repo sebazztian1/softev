@@ -1,4 +1,4 @@
-import { test, expect, masuk, buka, state, aktif, fixture, file } from './portal.mjs';
+import { test, expect, masuk, buka, state, aktif, fixture, bukaDataProposal } from './portal.mjs';
 
 test('57. Akun terlambat tersedia pada data lama, menutup formulir dan menahan reservasi', async ({ page }) => {
   await masuk(page);
@@ -36,7 +36,7 @@ test('57. Akun terlambat tersedia pada data lama, menutup formulir dan menahan r
   await page.getByRole('button', { name: 'Keluar', exact: true }).click();
   await page.getByRole('button', { name: /^Mahasiswa — Belum Upload Proposal Budi/ }).click();
   await buka(page, 'Upload Proposal');
-  await expect(page.locator('#prop-title')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Berkas proposal', exact: true })).toBeVisible();
 });
 
 test('58. Pengajuan Dina dari formulir yang terbuka sebelum tenggat tetap ditolak setelah terlambat', async ({ page }) => {
@@ -46,13 +46,14 @@ test('58. Pengajuan Dina dari formulir yang terbuka sebelum tenggat tetap ditola
   const deadline = Date.parse(initial.accounts.mahasiswa.proposalDeadline);
   await page.clock.setFixedTime(new Date(deadline - 60_000));
   await buka(page, 'Upload Proposal');
+  await bukaDataProposal(page);
+  await page.locator('#prop-type').selectOption('Judul Baru');
   await page.locator('#prop-title').fill('Pengujian tenggat Dina');
   await page.locator('#prop-field').selectOption('Rekayasa Perangkat Lunak');
   await page.locator('#prop-abstract').fill('Uji pengiriman berkas setelah tenggat personal mahasiswa.');
   await page.locator('#prop-adv1').selectOption('lec-02');
+  await page.locator('#prop-adv2').selectOption('');
   await page.getByRole('button', { name: 'IoT', exact: true }).click();
-  await page.getByRole('button', { name: 'Lanjut ke unggah berkas' }).click();
-  await file(page);
   await page.getByRole('main').getByRole('checkbox').check();
   await page.clock.setFixedTime(new Date(deadline + 1000));
   await page.getByRole('button', { name: 'Kirim proposal', exact: true }).click();

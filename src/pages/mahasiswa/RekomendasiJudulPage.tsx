@@ -5,7 +5,7 @@ import { Modal } from '../../components/ui/Modal';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
 import type { TopicRecommendation } from '../../types/portal';
-import { getAdvisorQuotaError } from '../../utils/studentSubmission';
+import { formatAdvisorQuota, getAdvisorQuota } from '../../utils/studentSubmission';
 
 export const RekomendasiJudulPage: React.FC = () => {
   const { topics, lecturers, theses, currentUser, period, maxQuotas, preselectedTopic, claimTopicForProposal } = usePortal();
@@ -15,17 +15,22 @@ export const RekomendasiJudulPage: React.FC = () => {
   const fields = [...new Set(topics.map((topic) => topic.field))];
   const filtered = topics.filter((topic) => (!field || topic.field === field) && (status === 'Semua' || topic.status === status));
   const closed = Date.now() >= Date.parse(period.proposalDeadline);
+  const advisorQuotas = new Map(currentUser ? lecturers.map(lecturer => [
+    lecturer.id, getAdvisorQuota(lecturer, theses, currentUser, period, maxQuotas),
+  ]) : []);
+  const detailQuota = detail && advisorQuotas.get(detail.lecturerId);
 
   const claimButton = (topic: TopicRecommendation, inDialog = false) => {
     const draft = preselectedTopic?.id === topic.id;
     const claimed = !draft && topic.reservedByNim === currentUser?.identifier;
-    const advisorError = currentUser && getAdvisorQuotaError(topic.lecturerId, '', lecturers, theses, currentUser, period, maxQuotas);
-    const unavailable = !draft && (claimed || topic.status !== 'Tersedia' || topic.takenCount >= topic.quota || !!advisorError);
+    const advisorQuota = advisorQuotas.get(topic.lecturerId);
+    const unavailable = !draft && (claimed || topic.status !== 'Tersedia' || topic.takenCount >= topic.quota || !advisorQuota || advisorQuota.full);
     let label = inDialog ? 'Ajukan Topik Ini' : 'Ajukan Topik';
     if (draft) label = 'Lanjutkan pengajuan';
     else if (claimed) label = 'Sudah diajukan';
     else if (topic.status === 'Reserved') label = 'Sudah Reserved';
-    else if (advisorError) label = 'Kuota pembimbing penuh';
+    else if (advisorQuota?.full) label = `Kuota pembimbing ${formatAdvisorQuota(advisorQuota)}`;
+    else if (!advisorQuota) label = 'Pembimbing tidak tersedia';
     return <button type="button" disabled={closed || unavailable} className={inDialog ? 'btn-primary' : 'btn-secondary'}
       onClick={() => { setDetail(null); claimTopicForProposal(topic); }}>{label}</button>;
   };
@@ -57,7 +62,7 @@ export const RekomendasiJudulPage: React.FC = () => {
           <p className="code-meta text-ink-secondary" aria-live="polite">{filtered.length} topik</p>
         </div>
         {filtered.length === 0 ? <EmptyState icon={BookOpen} message="Tidak ada topik yang sesuai dengan filter." /> :
-          <ul className="divide-y divide-border px-5">
+          <ul className="divide-y divide-border px-[var(--panel-inset)]">
             {filtered.map((topic) => <li key={topic.id} className="grid gap-3 py-5 lg:grid-cols-[1fr_auto] lg:items-center">
               <div className="min-w-0 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
@@ -82,7 +87,8 @@ export const RekomendasiJudulPage: React.FC = () => {
           <p className="body-base text-ink">{detail.description}</p>
           <dl className="space-y-3 border-y border-border py-3">
             <div><dt className="label-md text-ink-secondary">Dosen pengusul</dt><dd>{detail.lecturerName}</dd></div>
-            <div><dt className="label-md text-ink-secondary">Sisa kuota</dt><dd>{Math.max(0, detail.quota - detail.takenCount)} dari {detail.quota} tempat</dd></div>
+            <div><dt className="label-md text-ink-secondary">Sisa kuota topik</dt><dd>{Math.max(0, detail.quota - detail.takenCount)} dari {detail.quota} tempat</dd></div>
+            {detailQuota && <div><dt className="label-md text-ink-secondary">Kuota bimbingan dosen</dt><dd className="font-mono">{formatAdvisorQuota(detailQuota)}</dd></div>}
             {detail.status === 'Reserved' && detail.reservedByName && <div>
               <dt className="label-md text-ink-secondary">Direservasi oleh</dt><dd>{detail.reservedByName}</dd>
             </div>}
