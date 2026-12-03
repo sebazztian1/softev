@@ -1,4 +1,5 @@
 import type { AcademicPeriod, LecturerProfile, MaxQuotaSetting, ThesisRecord, UserAccount } from '../types/portal';
+import { isRejectedStatus } from './revision';
 
 type Student = Pick<UserAccount, 'id' | 'department'>;
 
@@ -16,6 +17,36 @@ export async function validateStudentPdf(file: File, maxSizeMb = 20): Promise<st
   return null;
 }
 
+export function getAdvisorActiveCount(
+  lecturerId: string,
+  theses: ThesisRecord[],
+  department: string,
+  semester: string,
+  excludedStudentId?: string,
+): number {
+  return new Set(
+    theses.filter((thesis) =>
+      !thesis.isArchived && !isRejectedStatus(thesis.status) && thesis.studentId !== excludedStudentId &&
+      thesis.programStudi === department && thesis.semester === semester &&
+      (thesis.advisor1Id === lecturerId || thesis.advisor2Id === lecturerId),
+    ).map((thesis) => thesis.studentId),
+  ).size;
+}
+
+export function getAdvisorQuotaLimit(
+  lecturer: LecturerProfile,
+  department: string,
+  period: AcademicPeriod,
+  maxQuotas: MaxQuotaSetting[],
+): number {
+  const setting = maxQuotas.find((item) => item.department === department);
+  return Math.min(
+    lecturer.maxQuota,
+    setting?.maxPerPeriod ?? period.maxAdvisorQuota,
+    setting?.maxPerSemester ?? Infinity,
+  );
+}
+
 export function getAdvisorQuota(
   lecturer: LecturerProfile,
   theses: ThesisRecord[],
@@ -23,22 +54,12 @@ export function getAdvisorQuota(
   period: AcademicPeriod,
   maxQuotas: MaxQuotaSetting[],
 ) {
-  const setting = maxQuotas.find((item) => item.department === student.department);
-  const limit = Math.min(
-    lecturer.maxQuota,
-    setting?.maxPerPeriod ?? period.maxAdvisorQuota,
-    setting?.maxPerSemester ?? Infinity,
-  );
-  const assigned = new Set(
-    theses.filter((thesis) =>
-      !thesis.isArchived && thesis.status !== 'Ditolak' &&
-      thesis.programStudi === student.department && thesis.semester === period.semesterLabel &&
-      (thesis.advisor1Id === lecturer.id || thesis.advisor2Id === lecturer.id),
-    ).map((thesis) => thesis.studentId),
-  );
-  const used = assigned.size;
+  const limit = getAdvisorQuotaLimit(lecturer, student.department, period, maxQuotas);
+  const used = getAdvisorActiveCount(lecturer.id, theses, student.department, period.semesterLabel);
   // A student can retain their seat when their advisor reaches capacity.
-  const otherStudents = used - Number(assigned.has(student.id));
+  const otherStudents = getAdvisorActiveCount(
+    lecturer.id, theses, student.department, period.semesterLabel, student.id,
+  );
   return { used, limit, full: otherStudents >= limit };
 }
 

@@ -1,44 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Download } from 'lucide-react';
 import { usePortal } from '../../context/PortalContext';
-import type { PreviewFilePayload } from '../../types/portal';
-import { resolvePdfPayload } from '../../utils/format';
+import { InlinePdfFrame, useResolvedPdfUrl } from './InlinePdfViewer';
 import { Modal } from './Modal';
 
 export const PdfPreviewModal: React.FC = () => {
   const { previewFile, closeFilePreview, currentUser } = usePortal();
-  const [resolved, setResolved] = useState<{
-    file: PreviewFilePayload;
-    url?: string;
-    error?: string;
-  } | null>(null);
-  const result = resolved?.file === previewFile ? resolved : null;
-  const objectUrl = result?.url;
   const requireOriginal = currentUser?.role === 'mahasiswa';
-
-  useEffect(() => {
-    let active = true;
-    let createdUrl: string | null = null;
-
-    setResolved(null);
-    if (!previewFile) return;
-    resolvePdfPayload(previewFile, requireOriginal).then((blob) => {
-      if (!active) return;
-      createdUrl = URL.createObjectURL(blob);
-      setResolved({ file: previewFile, url: createdUrl });
-    }).catch((error: unknown) => {
-      if (active) {
-        setResolved({ file: previewFile, error: error instanceof Error ? error.message : 'Dokumen gagal dimuat.' });
-      }
-    });
-
-    return () => {
-      active = false;
-      if (createdUrl) {
-        URL.revokeObjectURL(createdUrl);
-      }
-    };
-  }, [previewFile, requireOriginal]);
+  const { objectUrl, error } = useResolvedPdfUrl(previewFile, requireOriginal);
 
   const handleDownload = () => {
     if (!objectUrl || !previewFile) return;
@@ -75,26 +44,7 @@ export const PdfPreviewModal: React.FC = () => {
             </div>
           </div>
 
-          <div className="h-[min(58vh,520px)] overflow-hidden rounded-lg border border-border bg-canvas">
-            {!objectUrl ? (
-              <div className={`flex h-full flex-col items-center justify-center gap-4 p-4 body-base ${result?.error ? 'text-danger' : 'text-ink-secondary'}`} role="status" aria-live="polite">
-                {!result?.error && (
-                  <div aria-hidden="true" className="w-36 space-y-2 rounded-md border border-border bg-surface p-4">
-                    <div className="h-2 w-2/3 rounded bg-surface-subtle" />
-                    <div className="h-2 rounded bg-surface-subtle" />
-                    <div className="h-2 w-4/5 rounded bg-surface-subtle" />
-                  </div>
-                )}
-                {result?.error ?? 'Memuat dokumen PDF…'}
-              </div>
-            ) : (
-              <iframe
-                src={objectUrl}
-                title={previewFile.fileName}
-                className="w-full h-full border-0"
-              />
-            )}
-          </div>
+          <InlinePdfFrame objectUrl={objectUrl} error={error} title={previewFile.fileName} />
         </div>
       )}
     </Modal>

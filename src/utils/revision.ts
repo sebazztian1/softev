@@ -1,11 +1,45 @@
-import type { AcademicStatus, ThesisRecord } from '../types/portal';
+import type { AcademicStatus, ProposalDecisionStatus, ThesisRecord } from '../types/portal';
 
 export type RevisionDetails = Pick<ThesisRecord, 'submissionType' | 'advisor1Id' | 'advisor2Id'> & {
   title: string;
 };
 
+export function isApprovedStatus(status: AcademicStatus): boolean {
+  return status === 'Diterima' || status === 'Approved';
+}
+
+export function isMinorRevisionStatus(status: AcademicStatus): boolean {
+  return status === 'Perlu Revisi' || status === 'Diperbaiki' || status === 'Minor';
+}
+
+export function isMajorRevisionStatus(status: AcademicStatus): boolean {
+  return status === 'Perbaikan Bersyarat' || status === 'Major';
+}
+
+export function isRejectedStatus(status: AcademicStatus): boolean {
+  return status === 'Ditolak' || status === 'Rejected';
+}
+
 export function needsRevision(status: AcademicStatus): boolean {
-  return status === 'Perlu Revisi' || status === 'Diperbaiki' || status === 'Perbaikan Bersyarat';
+  return isMinorRevisionStatus(status) || isMajorRevisionStatus(status);
+}
+
+export function toProposalDecision(
+  status: AcademicStatus,
+  fallback: ProposalDecisionStatus = 'Minor',
+): ProposalDecisionStatus {
+  if (isApprovedStatus(status)) return 'Approved';
+  if (isMajorRevisionStatus(status)) return 'Major';
+  if (isRejectedStatus(status)) return 'Rejected';
+  if (isMinorRevisionStatus(status)) return 'Minor';
+  return fallback;
+}
+
+export function toProposalDisplayStatus(
+  status: AcademicStatus,
+): ProposalDecisionStatus | 'Menunggu Verifikasi' {
+  if (status === 'Menunggu Verifikasi') return 'Menunggu Verifikasi';
+  return toProposalDecision(status);
 }
 
 export function getRevisionDetails(thesis: ThesisRecord): RevisionDetails {

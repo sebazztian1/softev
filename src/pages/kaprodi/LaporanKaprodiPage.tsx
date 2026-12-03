@@ -3,6 +3,12 @@ import { Download, FileCheck } from 'lucide-react';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
 import { exportThesesToCsv, formatDateTimeId } from '../../utils/format';
+import {
+  isApprovedStatus,
+  isMajorRevisionStatus,
+  isMinorRevisionStatus,
+  isRejectedStatus,
+} from '../../utils/revision';
 
 export const LaporanKaprodiPage: React.FC = () => {
   const { theses, lecturers, issueSkForThesis, showToast } = usePortal();
@@ -54,12 +60,10 @@ export const LaporanKaprodiPage: React.FC = () => {
       return {
         semester: sem,
         totalProposal: subset.length,
-        diterima: subset.filter((t) => t.status === 'Diterima').length,
-        diperbaiki: subset.filter(
-          (t) => t.status === 'Diperbaiki' || t.status === 'Perlu Revisi',
-        ).length,
-        bersyarat: subset.filter((t) => t.status === 'Perbaikan Bersyarat').length,
-        ditolak: subset.filter((t) => t.status === 'Ditolak').length,
+        diterima: subset.filter((t) => isApprovedStatus(t.status)).length,
+        diperbaiki: subset.filter((t) => isMinorRevisionStatus(t.status)).length,
+        bersyarat: subset.filter((t) => isMajorRevisionStatus(t.status)).length,
+        ditolak: subset.filter((t) => isRejectedStatus(t.status)).length,
         totalPdf: subset.reduce((acc, item) => acc + item.submissions.length, 0),
         totalSk: subset.filter((t) => Boolean(t.skIssued)).length,
       };

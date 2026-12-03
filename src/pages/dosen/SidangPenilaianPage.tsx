@@ -2,15 +2,25 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ClipboardEdit, Download, Eye } from 'lucide-react';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Modal } from '../../components/ui/Modal';
+import { ProposalDecisionRadioGroup } from '../../components/ui/ProposalDecisionRadioGroup';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
-import { AcademicStatus, ThesisRecord } from '../../types/portal';
+import { ProposalDecisionStatus, ThesisRecord } from '../../types/portal';
 import {
   downloadPdfPayload,
   exportThesesToCsv,
   formatDateId,
   formatDateTimeId,
 } from '../../utils/format';
+import { isDosenPenguji, isThesisAdvisor, isThesisExaminer } from '../../utils/lecturerScope';
+import {
+  isApprovedStatus,
+  isMajorRevisionStatus,
+  isMinorRevisionStatus,
+  isRejectedStatus,
+  toProposalDecision,
+  toProposalDisplayStatus,
+} from '../../utils/revision';
 
 export const SidangPenilaianPage: React.FC = () => {
   const {
@@ -27,11 +37,7 @@ export const SidangPenilaianPage: React.FC = () => {
 
   const [tab, setTab] = useState<'input-hasil' | 'rekap-hasil'>('input-hasil');
   const [selected, setSelected] = useState<ThesisRecord | null>(null);
-  const [perumusan, setPerumusan] = useState(82);
-  const [pustaka, setPustaka] = useState(80);
-  const [metodologi, setMetodologi] = useState(84);
-  const [presentasi, setPresentasi] = useState(85);
-  const [decision, setDecision] = useState<AcademicStatus>('Diperbaiki');
+  const [decision, setDecision] = useState<ProposalDecisionStatus>('Minor');
   const [notes, setNotes] = useState('');
 
   // Recap filters
@@ -54,36 +60,38 @@ export const SidangPenilaianPage: React.FC = () => {
     }
   }, [activeSubTab, focusedThesisId, theses, clearFocus]);
 
+  const isPenguji = isDosenPenguji(currentUser);
+
+  const scopedTheses = useMemo(() => {
+    if (!currentUser) return [];
+    return theses.filter((t) =>
+      isPenguji ? isThesisExaminer(t, currentUser.id) : isThesisAdvisor(t, currentUser.id),
+    );
+  }, [theses, currentUser, isPenguji]);
+
   const assignedDefenses = useMemo(() => {
     if (!currentUser) return [];
-    return theses.filter(
-      (t) =>
-        t.defenseSchedule &&
-        (t.defenseSchedule.examiner1Id === currentUser.id ||
-          t.defenseSchedule.examiner2Id === currentUser.id ||
-          t.advisor1Id === currentUser.id ||
-          t.advisor2Id === currentUser.id),
-    );
-  }, [theses, currentUser]);
+    return scopedTheses.filter((t) => (isPenguji ? Boolean(t.defenseSchedule) : true));
+  }, [scopedTheses, currentUser, isPenguji]);
 
   const recapPeriods = useMemo(
-    () => ['Semua', ...Array.from(new Set(theses.map((t) => t.semester)))],
-    [theses],
+    () => ['Semua', ...Array.from(new Set(scopedTheses.map((t) => t.semester)))],
+    [scopedTheses],
   );
   const recapMajors = useMemo(
-    () => ['Semua', ...Array.from(new Set(theses.map((t) => t.programStudi)))],
-    [theses],
+    () => ['Semua', ...Array.from(new Set(scopedTheses.map((t) => t.programStudi)))],
+    [scopedTheses],
   );
 
   const recapRecords = useMemo(
     () =>
-      theses.filter((t) => {
+      scopedTheses.filter((t) => {
         const hasDefense = Boolean(t.defenseSchedule) || t.stage !== 'Pengajuan Proposal';
         const okPeriod = recapPeriod === 'Semua' || t.semester === recapPeriod;
         const okMajor = recapMajor === 'Semua' || t.programStudi === recapMajor;
         return hasDefense && okPeriod && okMajor;
       }),
-    [theses, recapPeriod, recapMajor],
+    [scopedTheses, recapPeriod, recapMajor],
   );
 
   const recapMatrixByMajor = useMemo(() => {
@@ -92,42 +100,18 @@ export const SidangPenilaianPage: React.FC = () => {
       const subset = recapRecords.filter((r) => r.programStudi === major);
       return {
         major,
-        diterima: subset.filter((r) => r.status === 'Diterima').length,
-        diperbaiki: subset.filter(
-          (r) => r.status === 'Diperbaiki' || r.status === 'Perlu Revisi',
-        ).length,
-        bersyarat: subset.filter((r) => r.status === 'Perbaikan Bersyarat').length,
-        ditolak: subset.filter((r) => r.status === 'Ditolak').length,
+        diterima: subset.filter((r) => isApprovedStatus(r.status)).length,
+        diperbaiki: subset.filter((r) => isMinorRevisionStatus(r.status)).length,
+        bersyarat: subset.filter((r) => isMajorRevisionStatus(r.status)).length,
+        ditolak: subset.filter((r) => isRejectedStatus(r.status)).length,
         total: subset.length,
       };
     });
   }, [recapRecords]);
 
-  const previewWeighted = Number(
-    (perumusan * 0.25 + pustaka * 0.2 + metodologi * 0.35 + presentasi * 0.2).toFixed(1),
-  );
-
   const openModal = (record: ThesisRecord) => {
     setSelected(record);
-    if (record.defenseScore) {
-      setPerumusan(record.defenseScore.perumusanMasalah);
-      setPustaka(record.defenseScore.tinjauanPustaka);
-      setMetodologi(record.defenseScore.metodologi);
-      setPresentasi(record.defenseScore.presentasiTanyaJawab);
-    } else {
-      setPerumusan(82);
-      setPustaka(80);
-      setMetodologi(84);
-      setPresentasi(85);
-    }
-    setDecision(
-      record.status === 'Diterima' ||
-        record.status === 'Diperbaiki' ||
-        record.status === 'Perbaikan Bersyarat' ||
-        record.status === 'Ditolak'
-        ? record.status
-        : 'Diperbaiki',
-    );
+    setDecision(toProposalDecision(record.status));
     setNotes('');
   };
 
@@ -159,17 +143,7 @@ export const SidangPenilaianPage: React.FC = () => {
       showToast('Catatan berita acara sidang wajib diisi.', 'error');
       return;
     }
-    submitDefenseScore(
-      selected.id,
-      {
-        perumusanMasalah: perumusan,
-        tinjauanPustaka: pustaka,
-        metodologi,
-        presentasiTanyaJawab: presentasi,
-      },
-      decision,
-      notes.trim(),
-    );
+    submitDefenseScore(selected.id, decision, notes.trim());
     setSelected(null);
   };
 
@@ -187,7 +161,7 @@ export const SidangPenilaianPage: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              exportThesesToCsv(recapRecords, lecturers, 'rekap-hasil-sidang-istts');
+              exportThesesToCsv(recapRecords, lecturers, 'rekap-hasil-sidang-istts', false);
               showToast('Rekap hasil sidang berhasil diekspor ke CSV');
             }}
             className="btn-secondary shrink-0"
@@ -242,9 +216,6 @@ export const SidangPenilaianPage: React.FC = () => {
                     <th className="py-2.5 px-4 label-md text-ink-secondary">Judul Proposal</th>
                     <th className="py-2.5 px-4 label-md text-ink-secondary">Waktu &amp; Ruang</th>
                     <th className="py-2.5 px-4 label-md text-ink-secondary">Status</th>
-                    <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
-                      Nilai
-                    </th>
                     <th className="py-2.5 px-4 label-md text-ink-secondary text-right">Aksi</th>
                   </tr>
                 </thead>
@@ -262,20 +233,24 @@ export const SidangPenilaianPage: React.FC = () => {
                         </p>
                       </td>
                       <td className="py-4 px-4 whitespace-nowrap">
-                        <p className="body-base text-ink">
-                          {formatDateId(item.defenseSchedule!.date)}
-                        </p>
-                        <p className="code-meta text-ink-secondary">
-                          {item.defenseSchedule!.time} — {item.defenseSchedule!.room}
-                        </p>
+                        {item.defenseSchedule ? (
+                          <>
+                            <p className="body-base text-ink">
+                              {formatDateId(item.defenseSchedule.date)}
+                            </p>
+                            <p className="code-meta text-ink-secondary">
+                              {item.defenseSchedule.time} — {item.defenseSchedule.room}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="body-base text-ink-secondary">Belum dijadwalkan</p>
+                            <p className="code-meta text-ink-muted">{item.stage}</p>
+                          </>
+                        )}
                       </td>
                       <td className="py-4 px-4">
-                        <StatusBadge status={item.status} />
-                      </td>
-                      <td className="py-4 px-4 body-semibold text-navy text-right whitespace-nowrap">
-                        {item.defenseScore
-                          ? `${item.defenseScore.totalScore.toFixed(1)} (${item.defenseScore.grade})`
-                          : '-'}
+                        <StatusBadge status={toProposalDisplayStatus(item.status)} />
                       </td>
                       <td className="py-4 px-6 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-2">
@@ -357,16 +332,16 @@ export const SidangPenilaianPage: React.FC = () => {
                       <tr className="bg-surface-subtle border-b border-border">
                         <th className="py-2.5 px-4 label-md text-ink-secondary">Jurusan</th>
                         <th className="py-2.5 px-4 label-md text-success text-right">
-                          Diterima
+                          Approved
                         </th>
                         <th className="py-2.5 px-4 label-md text-warning text-right">
-                          Diperbaiki
+                          Minor
                         </th>
                         <th className="py-2.5 px-4 label-md text-warning text-right">
-                          Perbaikan Bersyarat
+                          Major
                         </th>
                         <th className="py-2.5 px-4 label-md text-danger text-right">
-                          Ditolak
+                          Rejected
                         </th>
                         <th className="py-2.5 px-4 label-md text-navy text-right">
                           Total
@@ -409,9 +384,6 @@ export const SidangPenilaianPage: React.FC = () => {
                     <th className="py-2.5 px-4 label-md text-ink-secondary">Jurusan &amp; Periode</th>
                     <th className="py-2.5 px-4 label-md text-ink-secondary">Judul</th>
                     <th className="py-2.5 px-4 label-md text-ink-secondary">Keputusan</th>
-                    <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
-                      Nilai
-                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -429,12 +401,7 @@ export const SidangPenilaianPage: React.FC = () => {
                         {item.title}
                       </td>
                       <td className="py-4 px-4">
-                        <StatusBadge status={item.status} />
-                      </td>
-                      <td className="py-4 px-6 body-semibold text-navy text-right whitespace-nowrap">
-                        {item.defenseScore
-                          ? `${item.defenseScore.totalScore.toFixed(1)} (${item.defenseScore.grade})`
-                          : '-'}
+                        <StatusBadge status={toProposalDisplayStatus(item.status)} />
                       </td>
                     </tr>
                   ))}
@@ -514,12 +481,11 @@ export const SidangPenilaianPage: React.FC = () => {
                         <p className="body-semibold text-ink">
                           {ev.evaluatorRole} — {ev.evaluatorName}
                         </p>
-                        <StatusBadge status={ev.status} />
+                        <StatusBadge status={toProposalDisplayStatus(ev.status)} />
                       </div>
                       <p className="body-base text-ink mt-1">{ev.notes}</p>
                       <p className="code-meta text-ink-muted mt-1">
                         {formatDateTimeId(ev.evaluatedAt)}
-                        {typeof ev.score === 'number' ? ` — Skor: ${ev.score}` : ''}
                       </p>
                     </div>
                   ))}
@@ -527,90 +493,12 @@ export const SidangPenilaianPage: React.FC = () => {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="rubric-1" className="block label-md text-ink mb-1.5">
-                  Perumusan Masalah (25%)
-                </label>
-                <input
-                  id="rubric-1"
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={perumusan}
-                  onChange={(e) => setPerumusan(Number(e.target.value))}
-                  className="input-field"
-                  required
-                />
-              </div>
-              <div>
-                <label htmlFor="rubric-2" className="block label-md text-ink mb-1.5">
-                  Tinjauan Pustaka (20%)
-                </label>
-                <input
-                  id="rubric-2"
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={pustaka}
-                  onChange={(e) => setPustaka(Number(e.target.value))}
-                  className="input-field"
-                  required
-                />
-              </div>
-              <div>
-                <label htmlFor="rubric-3" className="block label-md text-ink mb-1.5">
-                  Kelayakan Metodologi (35%)
-                </label>
-                <input
-                  id="rubric-3"
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={metodologi}
-                  onChange={(e) => setMetodologi(Number(e.target.value))}
-                  className="input-field"
-                  required
-                />
-              </div>
-              <div>
-                <label htmlFor="rubric-4" className="block label-md text-ink mb-1.5">
-                  Presentasi &amp; Tanya Jawab (20%)
-                </label>
-                <input
-                  id="rubric-4"
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={presentasi}
-                  onChange={(e) => setPresentasi(Number(e.target.value))}
-                  className="input-field"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between rounded-lg border border-border bg-canvas px-4 py-3">
-              <span className="body-medium text-ink-secondary">Nilai Akhir Terbobot</span>
-              <span className="headline-md text-navy">{previewWeighted.toFixed(1)}</span>
-            </div>
-
-            <div>
-              <label htmlFor="def-decision" className="block label-md text-ink mb-1.5">
-                Keputusan Hasil Sidang Proposal
-              </label>
-              <select
-                id="def-decision"
-                value={decision}
-                onChange={(e) => setDecision(e.target.value as AcademicStatus)}
-                className="input-field"
-              >
-                <option value="Diterima">Diterima</option>
-                <option value="Diperbaiki">Diperbaiki</option>
-                <option value="Perbaikan Bersyarat">Perbaikan Bersyarat</option>
-                <option value="Ditolak">Ditolak</option>
-              </select>
-            </div>
+            <ProposalDecisionRadioGroup
+              name="def-decision"
+              legend="Keputusan Hasil Sidang & Perbaikan Proposal"
+              value={decision}
+              onChange={setDecision}
+            />
 
             <div>
               <label htmlFor="def-notes" className="block label-md text-ink mb-1.5">

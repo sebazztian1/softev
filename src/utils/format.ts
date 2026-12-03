@@ -117,6 +117,7 @@ export function exportThesesToCsv(
   records: ThesisRecord[],
   lecturers: LecturerProfile[],
   fileNamePrefix = 'monitoring-tugas-akhir-istts',
+  includeScore = true,
 ): void {
   const headers = [
     'NIM',
@@ -129,7 +130,7 @@ export function exportThesesToCsv(
     'Status',
     'Pembimbing 1',
     'Pembimbing 2',
-    'Nilai Akhir',
+    ...(includeScore ? ['Nilai Akhir'] : []),
   ];
 
   const escapeCsv = (value: string) => {
@@ -148,9 +149,13 @@ export function exportThesesToCsv(
     item.status,
     getLecturerName(lecturers, item.advisor1Id),
     getLecturerName(lecturers, item.advisor2Id),
-    item.defenseScore
-      ? `${item.defenseScore.totalScore.toFixed(1)} (${item.defenseScore.grade})`
-      : '-',
+    ...(includeScore
+      ? [
+          item.defenseScore
+            ? `${item.defenseScore.totalScore.toFixed(1)} (${item.defenseScore.grade})`
+            : '-',
+        ]
+      : []),
   ]);
 
   const csvContent =

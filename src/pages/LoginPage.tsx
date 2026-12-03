@@ -12,7 +12,7 @@ const SIMULATION_ROLES: Array<{
   name: string;
   identifier: string;
   username: string;
-  studentId?: string;
+  accountId?: string;
 }> = [
   {
     role: 'mahasiswa',
@@ -27,7 +27,7 @@ const SIMULATION_ROLES: Array<{
     name: 'Budi Santoso',
     identifier: 'NRP 221116950 — S1 Informatika',
     username: 'budi.santoso',
-    studentId: 'usr-mhs-new-01',
+    accountId: 'usr-mhs-new-01',
   },
   {
     role: 'mahasiswa',
@@ -35,7 +35,7 @@ const SIMULATION_ROLES: Array<{
     name: 'Raka Pratama',
     identifier: 'NRP 221116951 — S1 Informatika',
     username: 'raka.pratama',
-    studentId: 'usr-mhs-quota-01',
+    accountId: 'usr-mhs-quota-01',
   },
   {
     role: 'mahasiswa',
@@ -43,7 +43,7 @@ const SIMULATION_ROLES: Array<{
     name: 'Dina Putri',
     identifier: 'NRP 221116952 — S1 Informatika',
     username: 'dina.putri',
-    studentId: 'usr-mhs-late-01',
+    accountId: 'usr-mhs-late-01',
   },
   {
     role: 'mahasiswa',
@@ -51,14 +51,23 @@ const SIMULATION_ROLES: Array<{
     name: 'Fira Anindya',
     identifier: 'NRP 221116953 — S1 Informatika',
     username: 'fira.anindya',
-    studentId: 'usr-mhs-late-revision-01',
+    accountId: 'usr-mhs-late-revision-01',
   },
   {
     role: 'dosen',
-    title: 'Dosen Pembimbing / Penguji / Promotor',
+    title: 'Dosen Pembimbing',
     name: 'Ir. Hendra Wijaya, S.Kom., M.Kom.',
     identifier: 'NIDN 0722058501 — S1 Informatika',
     username: 'hendra.wijaya',
+    accountId: 'lec-01',
+  },
+  {
+    role: 'dosen',
+    title: 'Dosen Penguji',
+    name: 'Dr. Rina Kusuma, S.Kom., M.T.',
+    identifier: 'NIDN 0715048604 — S1 Sistem Informasi Bisnis',
+    username: 'rina.kusuma',
+    accountId: 'lec-05',
   },
   {
     role: 'kaprodi',
@@ -90,7 +99,7 @@ export const LoginPage: React.FC = () => {
   const handleSimulationLogin = (item: (typeof SIMULATION_ROLES)[number]) => {
     localStorage.removeItem('tuntas-proto-v2:persona');
     localStorage.removeItem('tuntas-proto-v2:role');
-    loginAsRole(item.role, item.studentId);
+    loginAsRole(item.role, item.accountId);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -231,7 +240,7 @@ export const LoginPage: React.FC = () => {
             <div className="divide-y divide-border">
               {SIMULATION_ROLES.map((item) => (
                 <button
-                  key={item.studentId ?? item.username}
+                  key={item.accountId ?? item.username}
                   type="button"
                   onClick={() => handleSimulationLogin(item)}
                   aria-label={`${item.title} ${item.name} — @${item.username} (${item.identifier})`}

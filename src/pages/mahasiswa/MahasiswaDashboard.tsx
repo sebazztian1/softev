@@ -1,10 +1,10 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { ArrowRight, BookOpen, CalendarDays, Check, Clock, Eye, FileText } from 'lucide-react';
 import { usePortal } from '../../context/PortalContext';
 import { Modal } from '../../components/ui/Modal';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { formatCountdown, formatDateId, formatDateTimeId, getLecturerName, submissionPdf } from '../../utils/format';
-import { needsRevision } from '../../utils/revision';
+import { isRejectedStatus, needsRevision } from '../../utils/revision';
 import { ThesisStage } from '../../types/portal';
 
 const stages: ThesisStage[] = ['Pengajuan Proposal', 'Verifikasi Kaprodi', 'Sidang Proposal', 'Revisi Proposal', 'Pengesahan Akhir'];
@@ -19,7 +19,7 @@ export const MahasiswaDashboard: React.FC = () => {
   const proposal = formatCountdown(period.proposalDeadline);
   const schedule = thesis?.defenseSchedule;
   const revisionRequired = Boolean(thesis && needsRevision(thesis.status));
-  const nextAction = !thesis || thesis.status === 'Ditolak'
+  const nextAction = !thesis || isRejectedStatus(thesis.status)
     ? { tab: 'upload-proposal', label: thesis ? 'Ajukan Ulang Proposal' : 'Unggah Proposal', closed: proposal.isExpired }
     : revisionRequired
       ? { tab: 'upload-revisi', label: 'Unggah Revisi', closed: revision.isExpired }

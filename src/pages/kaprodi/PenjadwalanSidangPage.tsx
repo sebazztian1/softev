@@ -7,6 +7,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
 import { BaaRoomSlot, ThesisRecord } from '../../types/portal';
 import { formatDateId, getLecturerName } from '../../utils/format';
+import { isRejectedStatus } from '../../utils/revision';
 
 function toMinutes(hhmm: string): number {
   const [hh, mm] = hhmm.split(':').map(Number);
@@ -44,7 +45,7 @@ export const PenjadwalanSidangPage: React.FC = () => {
         (t) =>
           (t.stage === 'Verifikasi Kaprodi' || t.stage === 'Pengajuan Proposal') &&
           !t.defenseSchedule &&
-          t.status !== 'Ditolak',
+          !isRejectedStatus(t.status),
       ),
     [theses],
   );

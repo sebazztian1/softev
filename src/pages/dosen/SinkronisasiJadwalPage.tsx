@@ -22,7 +22,8 @@ function isTimeOverlap(
 }
 
 export const SinkronisasiJadwalPage: React.FC = () => {
-  const { baaRoomSlots, lecturerSchedules, addLecturerScheduleBlock, showToast } = usePortal();
+  const { currentUser, baaRoomSlots, lecturerSchedules, addLecturerScheduleBlock, showToast } =
+    usePortal();
   const [addModalOpen, setAddModalOpen] = useState(false);
 
   const [newDate, setNewDate] = useState('2026-12-01');
@@ -33,9 +34,14 @@ export const SinkronisasiJadwalPage: React.FC = () => {
   const [newCategory, setNewCategory] = useState<'Mengajar' | 'Bimbingan'>('Mengajar');
   const [newRoom, setNewRoom] = useState('Ruang Kuliah B-201');
 
+  const mySchedules = useMemo(
+    () => lecturerSchedules.filter((item) => !item.lecturerId || item.lecturerId === currentUser?.id),
+    [lecturerSchedules, currentUser],
+  );
+
   const scannedSlots = useMemo(() => {
     return baaRoomSlots.map((slot) => {
-      const conflict = lecturerSchedules.find(
+      const conflict = mySchedules.find(
         (item) =>
           item.date === slot.date &&
           isTimeOverlap(slot.startTime, slot.endTime, item.startTime, item.endTime),
@@ -46,14 +52,14 @@ export const SinkronisasiJadwalPage: React.FC = () => {
         isFree: !conflict,
       };
     });
-  }, [baaRoomSlots, lecturerSchedules]);
+  }, [baaRoomSlots, mySchedules]);
 
   const sortedAgenda = useMemo(
     () =>
-      [...lecturerSchedules].sort((a, b) =>
+      [...mySchedules].sort((a, b) =>
         `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`),
       ),
-    [lecturerSchedules],
+    [mySchedules],
   );
 
   const freeCount = scannedSlots.filter((s) => s.isFree).length;
