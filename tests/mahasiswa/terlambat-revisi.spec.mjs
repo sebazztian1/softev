@@ -32,7 +32,13 @@ test('59. Akun terlambat revisi tersedia pada data lama dan riwayat proposalnya 
   await expect(page.getByText('Batas waktu telah berakhir')).toBeVisible();
   await buka(page, 'Hasil Sidang Proposal');
   await expect(page.locator('main')).toContainText(thesis.title);
-  await expect(page.locator('main')).toContainText(thesis.evaluations[0].notes);
+  const reviews = page.locator('main tbody tr');
+  await expect(reviews).toHaveCount(4);
+  await expect(reviews.filter({ hasText: 'Diterima' })).toHaveCount(1);
+  await expect(reviews.filter({ hasText: 'Diperbaiki' })).toHaveCount(3);
+  for (const review of thesis.evaluations) {
+    await expect(reviews.filter({ hasText: review.evaluatorRole })).toContainText(review.notes);
+  }
   await buka(page, 'Download Proposal');
   await expect(page.locator('main')).toContainText('221116953_Fira_Anindya_Proposal_TA_v1.pdf');
   await expect(page.locator('main')).not.toContainText('Kevin Hartanto');
@@ -53,8 +59,10 @@ test('59. Akun terlambat revisi tersedia pada data lama dan riwayat proposalnya 
 test('60. Akun akses cepat Fira menolak pengiriman revisi dari formulir sebelum tenggat', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /^Mahasiswa — Terlambat Upload Revisi Fira/ }).click();
+  await fixture(page, saved => { aktif(saved).evaluations = aktif(saved).evaluations.slice(0, 1); });
   const initial = await state(page);
   const thesis = aktif(initial);
+  expect(thesis.evaluations).toHaveLength(4);
   const deadline = Date.parse(thesis.revisionDeadline);
   await page.clock.setFixedTime(new Date(deadline - 60_000));
   await buka(page, 'Upload Revisi');

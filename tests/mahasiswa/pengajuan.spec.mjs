@@ -12,7 +12,7 @@ async function dataBaru(page, title = 'Pengajuan uji mahasiswa') {
   await page.locator('#prop-title').fill(title);
   await page.locator('#prop-field').selectOption('Rekayasa Perangkat Lunak');
   await page.locator('#prop-abstract').fill('Pengujian proses pengajuan tugas akhir.');
-  await page.locator('#prop-adv1').selectOption('lec-01');
+  await page.locator('#prop-adv1').selectOption('lec-02');
   await page.locator('#prop-adv2').selectOption('');
   await tombol(page, 'IoT').click();
 }
@@ -102,7 +102,7 @@ test('16. Form memerlukan jenis, metadata, tag, pembimbing berbeda, PDF, dan kon
   await kirim(page);
   await expect(page.getByRole('alert')).toContainText('minimal satu tag');
   await tombol(page, 'IoT').click();
-  await page.locator('#prop-adv2').selectOption('lec-01');
+  await page.locator('#prop-adv2').selectOption('lec-02');
   await kirim(page);
   await expect(page.getByRole('alert')).toContainText('harus berbeda');
   await page.locator('#prop-adv2').selectOption('');
@@ -149,11 +149,11 @@ test('19. Identitas, pembimbing, berkas, waktu dan riwayat tercantum sesudah pen
   await buka(page, 'Upload Proposal');
   await bukaDataProposal(page);
   await dataBaru(page, 'Proposal bukti akademik');
-  await page.locator('#prop-adv2').selectOption('lec-02');
+  await page.locator('#prop-adv2').selectOption('lec-03');
   await unggah(page);
   const receipt = page.locator('main section').filter({ has: bukti(page) });
   for (const value of [original.accounts.mahasiswa.name, original.accounts.mahasiswa.identifier,
-    'Proposal bukti akademik', original.lecturers[0].name, original.lecturers[1].name, original.period.semesterLabel, 'Waktu unggah', 'uji.pdf']) {
+    'Proposal bukti akademik', original.lecturers[1].name, original.lecturers[2].name, original.period.semesterLabel, 'Waktu unggah', 'uji.pdf']) {
     await expect(receipt).toContainText(value);
   }
   await expect(bukti(page)).toBeFocused();
@@ -174,12 +174,14 @@ test('20. Judul baru mempunyai hasil kosong dan hasil lama tetap dapat dibuka', 
   expect(latest.revisionQrToken).toBeUndefined();
   expect(saved.theses.find((item) => item.id === previous.id)).toEqual({ ...previous, isArchived: true });
   await buka(page, 'Hasil Sidang Proposal');
-  await expect(page.getByText('Belum dinilai', { exact: true })).toBeVisible();
+  await expect(page.locator('main')).not.toContainText(/Nilai sidang|Belum dinilai|Belum ada rincian penilaian/);
   await page.locator('#hasil-pengajuan').selectOption(previous.id);
   await expect(page.getByText(previous.evaluations[0].notes, { exact: true })).toBeVisible();
+  await expect(page.getByText(`${previous.defenseScore.totalScore.toFixed(1)} (${previous.defenseScore.grade})`, { exact: true })).toBeVisible();
 });
 
 test('21. Perpanjangan terkunci sesudah dikirim termasuk sesudah masuk kembali ke formulir', async ({ page }) => {
+  const previousScore = aktif(await state(page)).defenseScore;
   await buka(page, 'Upload Proposal');
   await bukaDataProposal(page);
   await page.locator('#prop-type').selectOption('Perpanjangan');
@@ -189,6 +191,9 @@ test('21. Perpanjangan terkunci sesudah dikirim termasuk sesudah masuk kembali k
   await page.locator('#prop-abstract').fill('Usulan perpanjangan.');
   await tombol(page, 'IoT').click();
   await unggah(page);
+  await buka(page, 'Hasil Sidang Proposal');
+  await expect(page.locator('main')).not.toContainText(/Nilai sidang|Belum dinilai|Belum ada rincian penilaian/);
+  expect(aktif(await state(page)).defenseScore).toEqual(previousScore);
   await buka(page, 'Dashboard');
   await buka(page, 'Upload Proposal');
   await page.reload();
@@ -248,7 +253,7 @@ test('40. Rekomendasi memfilter bidang dan status, menampilkan detail dan menang
 
 test('41. Pilihan topik terisi, bertahan setelah refresh dan jatah dihitung sekali sampai terkirim', async ({ page }) => {
   const { topics } = await state(page);
-  const topic = topics[0];
+  const topic = topics.find(item => item.lecturerId === 'lec-02' && item.status === 'Tersedia');
   await buka(page, 'Rekomendasi Judul');
   await page.locator('#rec-field').selectOption(topic.field);
   await tombol(page, 'Lihat Detail').click();
@@ -274,10 +279,10 @@ test('41. Pilihan topik terisi, bertahan setelah refresh dan jatah dihitung seka
   expect(committed.topics.find((item) => item.id === topic.id).takenCount).toBe(topic.takenCount + 1);
 });
 
-test('42. Seluruh topik yang tersedia membawa bidang aslinya dan mengganti topik melepas reservasi awal', async ({ page }) => {
+test('42. Topik dengan pembimbing tersedia membawa bidang aslinya dan melepas reservasi awal saat diganti', async ({ page }) => {
   const { topics } = await state(page);
   let previous;
-  for (const topic of topics.filter((item) => item.status === 'Tersedia')) {
+  for (const topic of topics.filter(item => item.status === 'Tersedia' && item.lecturerId !== 'lec-01')) {
     await pilihTopik(page, topic.field);
     await expect(page.locator('#prop-field')).toHaveValue(topic.field);
     await expect(page.locator('#prop-title')).toHaveValue(topic.title);
@@ -320,7 +325,7 @@ test('46. Portal lokal menyimpan notifikasi konfirmasi rinci tanpa klaim pengiri
   const saved = await state(page);
   const notice = saved.notifications.find((item) => item.targetRole === 'mahasiswa' && item.targetThesisId === aktif(saved).id);
   expect(notice.title).toBe('Bukti pengajuan proposal');
-  for (const value of ['Konfirmasi lokal', 'uji.pdf', saved.lecturers[0].name, saved.period.semesterLabel]) expect(notice.message).toContain(value);
+  for (const value of ['Konfirmasi lokal', 'uji.pdf', saved.lecturers[1].name, saved.period.semesterLabel]) expect(notice.message).toContain(value);
   expect(notice.read).toBe(false);
   await expect(page.locator('main')).not.toContainText(/email.*(dikirim|terkirim)/i);
   await page.reload();
@@ -330,7 +335,8 @@ test('46. Portal lokal menyimpan notifikasi konfirmasi rinci tanpa klaim pengiri
 });
 
 test('63. Mengubah data rekomendasi menghasilkan pengajuan biasa dan melepas kuota topik', async ({ page }) => {
-  const { topics: [topic] } = await state(page);
+  const { topics } = await state(page);
+  const topic = topics.find(item => item.lecturerId === 'lec-02' && item.status === 'Tersedia');
   await pilihTopik(page, topic.field);
   await expect(page.locator('#prop-title')).toHaveValue(topic.title);
   await page.locator('#prop-type').selectOption('Judul Baru');

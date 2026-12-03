@@ -86,7 +86,9 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
         if (fileError) return fieldError('file', fileError);
         if (!suggestionsApplied) {
           const available = advisors.filter(lecturer => !lecturer.quota.full);
-          const sample = preselectedTopic ?? topics.find(topic => (
+          const reservedTopic = available.some(lecturer => lecturer.id === preselectedTopic?.lecturerId)
+            ? preselectedTopic : null;
+          const sample = reservedTopic ?? topics.find(topic => (
             topic.status === 'Tersedia' && available.some(lecturer => lecturer.id === topic.lecturerId)
           ));
           const advisorId = sample?.lecturerId ?? available[0]?.id ?? '';
@@ -110,7 +112,9 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
     if (!data.submissionType) return;
     if (!data.title.trim() || !data.abstract.trim()) return fieldError('abstract', 'Isi judul dan abstrak proposal.');
     if (!data.tags.length) return fieldError('tags', 'Pilih minimal satu tag topik proposal.');
-    const advisorError = getAdvisorQuotaError(data.proposedAdvisor1Id, data.proposedAdvisor2Id, lecturers, theses, student, period, maxQuotas);
+    const retainedAdvisorIds = locked ? [studentThesis.advisor1Id, studentThesis.advisor2Id] : [];
+    const advisorError = getAdvisorQuotaError(data.proposedAdvisor1Id, data.proposedAdvisor2Id,
+      lecturers, theses, student, period, maxQuotas, retainedAdvisorIds);
     if (advisorError) return fieldError('advisors', advisorError);
     if (!confirmed) return fieldError('confirmation', 'Centang konfirmasi kebenaran berkas sebelum mengirim.');
     setSubmitting(true);
@@ -292,29 +296,31 @@ export const UploadProposalPage: React.FC = () => {
     }
   }
   return (
-    <div className="max-w-[1120px] space-y-6">
-      <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="headline-lg text-ink">Upload Proposal</h1>
           <p className="body-base text-ink-secondary mt-1">{period.semesterLabel} · Batas akhir {formatDateTimeId(period.proposalDeadline)}</p>
         </div>
-        {template && <button type="button" className="btn-secondary self-start sm:self-auto" onClick={downloadTemplate}>
+        {template && <button type="button" className="btn-secondary self-end sm:self-auto" onClick={downloadTemplate}>
           <Download aria-hidden="true" className="h-4 w-4" />Download Formulir Proposal TA
         </button>}
+      </header>
+      <div className="mx-auto w-full max-w-[1120px]">
+        {receipt ? <section className={`${panelClass} space-y-4`}>
+          <h2 className="headline-md text-navy" tabIndex={-1} ref={(node) => node?.focus()}>Proposal berhasil diunggah</h2>
+          <p className="body-base text-ink-secondary">Bukti pengajuan tersimpan di notifikasi portal pada perangkat ini.</p>
+          <dl className="grid gap-2 body-base text-ink sm:grid-cols-[9rem_1fr] break-words">
+            <dt>Mahasiswa</dt><dd>{currentUser?.name} · <span className="font-mono">{currentUser?.identifier}</span></dd>
+            <dt>Judul</dt><dd className="body-semibold">{receipt.title}</dd>
+            <dt>Pembimbing</dt><dd>{[receipt.advisor1Name, receipt.advisor2Name].filter(Boolean).join(' dan ')}</dd>
+            <dt>Periode</dt><dd>{receipt.semester}</dd>
+            <dt>Waktu unggah</dt><dd>{formatDateTimeId(receipt.uploadedAt)}</dd>
+            <dt>Berkas</dt><dd>{receipt.fileName} <span className="font-mono">({formatFileSize(receipt.fileSize)})</span></dd>
+          </dl>
+          <button type="button" className="btn-primary" onClick={() => navigateWithContext('download-proposal')}>Lihat riwayat berkas</button>
+        </section> : <ProposalForm key={preselectedTopic?.id ?? 'manual'} onSuccess={setReceipt} />}
       </div>
-      {receipt ? <section className={`${panelClass} space-y-4`}>
-        <h2 className="headline-md text-navy" tabIndex={-1} ref={(node) => node?.focus()}>Proposal berhasil diunggah</h2>
-        <p className="body-base text-ink-secondary">Bukti pengajuan tersimpan di notifikasi portal pada perangkat ini.</p>
-        <dl className="grid gap-2 body-base text-ink sm:grid-cols-[9rem_1fr] break-words">
-          <dt>Mahasiswa</dt><dd>{currentUser?.name} · <span className="font-mono">{currentUser?.identifier}</span></dd>
-          <dt>Judul</dt><dd className="body-semibold">{receipt.title}</dd>
-          <dt>Pembimbing</dt><dd>{[receipt.advisor1Name, receipt.advisor2Name].filter(Boolean).join(' dan ')}</dd>
-          <dt>Periode</dt><dd>{receipt.semester}</dd>
-          <dt>Waktu unggah</dt><dd>{formatDateTimeId(receipt.uploadedAt)}</dd>
-          <dt>Berkas</dt><dd>{receipt.fileName} <span className="font-mono">({formatFileSize(receipt.fileSize)})</span></dd>
-        </dl>
-        <button type="button" className="btn-primary" onClick={() => navigateWithContext('download-proposal')}>Lihat riwayat berkas</button>
-      </section> : <ProposalForm key={preselectedTopic?.id ?? 'manual'} onSuccess={setReceipt} />}
     </div>
   );
 };

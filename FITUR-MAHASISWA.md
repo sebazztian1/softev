@@ -18,7 +18,7 @@ Dokumentasi implementasi dan pengujian per 25 November 2026. Portal berjalan seb
 | Dina Putri | dina.putri | 221116952 | istts2026 | Terlambat mengunggah proposal, tenggat 24 November 2026 pukul 23.59 WIB |
 | Fira Anindya | fira.anindya | 221116953 | istts2026 | Proposal periode Genap 2025/2026 membutuhkan revisi, tenggat revisi sudah berakhir |
 
-Akun Fira memakai proposal periode lama dari materi dummy dengan identitas serta ID berkas tersendiri. Tenggat revisinya **24 November 2026 pukul 23.59 WIB**. Halaman Upload Revisi menampilkan batas waktu berakhir dan catatan penilai, sementara berkas proposal serta hasil sidang tetap dapat dibaca. Akun tersedia pada akses cepat **Mahasiswa — Terlambat Upload Revisi**.
+Akun Fira memakai proposal periode lama dari materi dummy dengan identitas serta ID berkas tersendiri. Hasil sidang memuat empat penguji. Satu menerima dan tiga memberi catatan perbaikan. Tenggat revisinya **24 November 2026 pukul 23.59 WIB**. Halaman Upload Revisi menampilkan batas waktu berakhir dan catatan penilai, sementara berkas proposal serta hasil sidang tetap dapat dibaca. Akun tersedia pada akses cepat **Mahasiswa — Terlambat Upload Revisi**.
 
 Akun Dina memakai tenggat pengajuan khusus untuk skenario terlambat. Dasbor menampilkan pengajuan ditutup, halaman unggah menutup formulir, dan penyimpanan serta reservasi topik memeriksa tenggat yang sama. Tenggat khusus mengambil batas yang lebih awal antara batas akun dan periode. Akun tersedia otomatis saat penyimpanan lama dimuat, serta melalui akses cepat **Mahasiswa — Terlambat Upload Proposal**.
 
@@ -62,9 +62,9 @@ Formulir menggunakan PDF F-048 v6 yang tersedia secara lokal. Ukurannya 88.728 b
 
 Validasi pengajuan mencakup isian wajib, minimal satu tag, pembimbing yang berbeda, kuota bimbingan, konfirmasi, ekstensi PDF, awalan isi PDF, dan ukuran maksimal 20 MiB atau 20.971.520 byte. UI menuliskan batas tersebut sebagai 20 MB.
 
-Kuota mengikuti pengaturan periode, semester, dan dosen. Pilihan pembimbing menampilkan jumlah mahasiswa aktif dibanding kapasitas dosen, misalnya `3/4`. Perhitungan memasukkan pembimbing dan co-pembimbing, dengan satu tempat per mahasiswa unik pada program studi dan periode terkait.
+Kuota mengikuti pengaturan periode, semester, dan dosen. Pilihan pembimbing menampilkan jumlah mahasiswa aktif dibanding kapasitas dosen, misalnya `3/4`. Saat kapasitas tercapai, misalnya `4/4`, pilihan dosen dinonaktifkan dan simulasi isi otomatis melewatinya. Perhitungan memasukkan pembimbing dan co-pembimbing, dengan satu tempat per mahasiswa unik pada program studi dan periode terkait.
 
-Tenggat diperiksa saat pengajuan disimpan, termasuk ketika formulir dibuka sebelum tenggat. Judul dan pembimbing perpanjangan terkunci setelah pengajuan dikirim. Pengajuan judul baru memiliki catatan dan hasil sidang sendiri. Hasil serta berkas pengajuan sebelumnya tersedia melalui pilihan riwayat.
+Tenggat diperiksa saat pengajuan disimpan, termasuk ketika formulir dibuka sebelum tenggat. Judul dan pembimbing perpanjangan terkunci setelah pengajuan dikirim. Di halaman mahasiswa, panel nilai sidang muncul jika nilai tersedia dan pengajuan telah melewati tahap verifikasi. Pengajuan judul baru memiliki catatan dan hasil sidang sendiri. Hasil serta berkas pengajuan sebelumnya tersedia melalui pilihan riwayat.
 
 Bukti pengajuan disimpan sebagai notifikasi lokal yang membuka berkas pengajuan terkait.
 
@@ -106,9 +106,9 @@ Bukti pengajuan disimpan sebagai notifikasi lokal yang membuka berkas pengajuan 
 - Arsip menggunakan delapan dokumen dummy yang sudah ada.
 - Pencarian mencakup judul, NRP, nama, kata kunci, bidang, isi abstrak yang tersedia, dan metadata terkait.
 - Filter utama mencakup dosen pembimbing dan jenis dokumen.
-- Filter lanjutan mencakup periode, jurusan/program studi, perpanjangan, dan tag. Seluruh tag terpilih harus cocok.
+- Filter lanjutan mencakup periode, jurusan/program studi, dan tag. Seluruh tag terpilih harus cocok.
 - Hasil menggunakan kombinasi filter yang diisi dan menyediakan tombol menghapus semua filter.
-- Tabel memuat delapan kolom, yaitu NRP, nama, judul, pembimbing, co-pembimbing, periode, perpanjangan, dan aksi. Daftar, dialog **Detail**, dan PDF arsip yang dibuat dari pencarian menyajikan metadata karya tanpa IPK.
+- Tabel memuat tujuh kolom, yaitu NRP, nama, judul, pembimbing, co-pembimbing, periode, dan aksi. Daftar, dialog **Detail**, dan PDF arsip yang dibuat dari pencarian menyajikan metadata karya tanpa IPK atau status perpanjangan.
 - Jumlah baris dapat dipilih 5, 10, atau 25. Input nomor halaman dibatasi ke rentang halaman yang tersedia.
 - Detail dokumen memuat metadata dan abstrak serta tindakan pratinjau dan unduh.
 - Hasil kosong ditampilkan dengan pesan yang jelas.
@@ -158,10 +158,10 @@ npm.cmd run test:mahasiswa
 | Berkas, pratinjau, unduhan, pencarian, dan pagination | 7 | [berkas.spec.mjs](tests/mahasiswa/berkas.spec.mjs) |
 | Akun baru, penyimpanan lama, keadaan kosong, dan pemisahan data | 3 | [akun-baru.spec.mjs](tests/mahasiswa/akun-baru.spec.mjs) |
 | Integrasi login mahasiswa, dekan, dan kaprodi setelah merge | 2 | [integrasi-login.spec.mjs](tests/mahasiswa/integrasi-login.spec.mjs) |
-| Akun skenario kuota penuh, migrasi data, penolakan, dan pembimbing alternatif | 2 | [kuota-penuh.spec.mjs](tests/mahasiswa/kuota-penuh.spec.mjs) |
+| Akun skenario kuota penuh, migrasi data, penolakan, dan pembimbing alternatif | 3 | [kuota-penuh.spec.mjs](tests/mahasiswa/kuota-penuh.spec.mjs) |
 | Akun terlambat, penutupan formulir, reservasi, dan pengiriman setelah tenggat | 2 | [terlambat.spec.mjs](tests/mahasiswa/terlambat.spec.mjs) |
 | Akun revisi terlambat, migrasi data, catatan, dan berkas pengajuan lama | 2 | [terlambat-revisi.spec.mjs](tests/mahasiswa/terlambat-revisi.spec.mjs) |
-| Total | 63 | Antarmuka mahasiswa dan integrasi login |
+| Total | 64 | Antarmuka mahasiswa dan integrasi login |
 
 Pengujian navigasi mencakup viewport desktop 1440 px dan ponsel 390 px. PDF unggahan dibandingkan byte demi byte dengan unduhannya. F-048 diperiksa ukuran serta sidik berkasnya. QR pada layar didekode untuk memeriksa token. Tenggat diuji pada formulir tertutup dan formulir yang sudah terbuka. Skenario kuota, status, dan batas waktu menggunakan variasi terisolasi dari data proyek pada konteks browser pengujian.
 

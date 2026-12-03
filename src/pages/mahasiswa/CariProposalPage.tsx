@@ -23,7 +23,6 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
   const [typeFilter, setTypeFilter] = useState('');
   const [semesterFilter, setSemesterFilter] = useState('');
   const [programFilter, setProgramFilter] = useState('');
-  const [extensionFilter, setExtensionFilter] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [showEntries, setShowEntries] = useState(5);
@@ -44,7 +43,7 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
   ])).sort();
   if (archive.some((entry) => programFor(entry) === unknownProgram)) programOptions.push(unknownProgram);
   const semesters = Array.from(new Set(archive.map((entry) => entry.semester)));
-  const advancedCount = [semesterFilter, programFilter, extensionFilter].filter(Boolean).length + selectedTags.length;
+  const advancedCount = [semesterFilter, programFilter].filter(Boolean).length + selectedTags.length;
 
   const toggleTag = (tag: string) => {
     setPageInput(1);
@@ -71,10 +70,9 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
         selectedTags.every((tag) => item.tags.includes(tag));
       return okQuery && okAdvisor && okType && okTags &&
         (!semesterFilter || item.semester === semesterFilter) &&
-        (!programFilter || program === programFilter) &&
-        (!extensionFilter || item.isExtension === (extensionFilter === 'ya'));
+        (!programFilter || program === programFilter);
     });
-  }, [archive, query, advisorFilter, typeFilter, selectedTags, programs, isStudent, semesterFilter, programFilter, extensionFilter]);
+  }, [archive, query, advisorFilter, typeFilter, selectedTags, programs, isStudent, semesterFilter, programFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / showEntries));
   const currentPage = Math.min(Math.max(1, Math.trunc(pageInput)), totalPages);
@@ -92,7 +90,7 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
       `Judul: ${entry.title}`,
       `Penulis: ${entry.studentName} (${entry.studentNim})`,
       ...(isStudent ? [`Program studi: ${programFor(entry)}`, `Bidang: ${entry.field}`, `Kata kunci: ${entry.keywords.join(', ')}`] : []),
-      `Periode: ${entry.semester} | Perpanjangan: ${entry.isExtension ? 'Ya' : 'Tidak'}`,
+      `Periode: ${entry.semester}${isStudent ? '' : ` | Perpanjangan: ${entry.isExtension ? 'Ya' : 'Tidak'}`}`,
       `Pembimbing: ${entry.advisor1Name}`,
       `Co-Pembimbing: ${entry.advisor2Name}`,
       `Tag: ${entry.tags.join(', ')}`,
@@ -186,14 +184,14 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
             {(query || advisorFilter || typeFilter || advancedCount > 0) && (
               <button type="button" className="label-md text-navy underline cursor-pointer" onClick={() => {
                 setQuery(''); setAdvisorFilter(''); setTypeFilter(''); setSemesterFilter('');
-                setProgramFilter(''); setExtensionFilter(''); setSelectedTags([]); setPageInput(1);
+                setProgramFilter(''); setSelectedTags([]); setPageInput(1);
               }}>Hapus semua filter</button>
             )}
           </div>
         )}
         <div id="archive-advanced" hidden={isStudent && !showAdvanced}>
           {isStudent && (
-            <div className="mb-4 grid gap-3 border-t border-border pt-4 md:grid-cols-3">
+            <div className="mb-4 grid gap-3 border-t border-border pt-4 md:grid-cols-2">
               <div>
                 <label htmlFor="archive-semester" className="block label-md mb-1.5">Periode semester</label>
                 <select id="archive-semester" className="input-field" value={semesterFilter}
@@ -208,15 +206,6 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
                   onChange={(event) => { setProgramFilter(event.target.value); setPageInput(1); }}>
                   <option value="">Semua program studi</option>
                   {programOptions.map((program) => <option key={program}>{program}</option>)}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="archive-extension" className="block label-md mb-1.5">Perpanjangan</label>
-                <select id="archive-extension" className="input-field" value={extensionFilter}
-                  onChange={(event) => { setExtensionFilter(event.target.value); setPageInput(1); }}>
-                  <option value="">Semua pengajuan</option>
-                  <option value="ya">Perpanjangan</option>
-                  <option value="tidak">Reguler</option>
                 </select>
               </div>
             </div>
@@ -302,7 +291,7 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
                   <th className="py-3 px-4 label-md uppercase text-ink-secondary">Pembimbing</th>
                   <th className="py-3 px-4 label-md uppercase text-ink-secondary">Co-Pembimbing</th>
                   <th className="py-3 px-4 label-md uppercase text-ink-secondary">Periode</th>
-                  <th className="py-3 px-3 label-md uppercase text-ink-secondary">Perpanjangan</th>
+                  {!isStudent && <th className="py-3 px-3 label-md uppercase text-ink-secondary">Perpanjangan</th>}
                   <th className="py-3 px-4 label-md uppercase text-ink-secondary text-right">
                     Download
                   </th>
@@ -338,9 +327,11 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
                     <td className="py-3.5 px-4 code-meta text-ink-secondary whitespace-nowrap">
                       {item.semester}
                     </td>
-                    <td className="py-3.5 px-3 code-meta text-ink whitespace-nowrap">
-                      {item.isExtension ? 'Ya' : 'Tidak'}
-                    </td>
+                    {!isStudent && (
+                      <td className="py-3.5 px-3 code-meta text-ink whitespace-nowrap">
+                        {item.isExtension ? 'Ya' : 'Tidak'}
+                      </td>
+                    )}
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         <button
@@ -393,9 +384,10 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
                 </p>
               </div>
               <div>
-                <span className="label-md uppercase text-ink-secondary">Periode &amp; Perpanjangan</span>
+                <span className="label-md uppercase text-ink-secondary">{isStudent ? 'Periode' : 'Periode & Perpanjangan'}</span>
                 <p className="body-medium text-ink mt-0.5">
-                  {selectedEntry.semester} — {selectedEntry.isExtension ? 'Perpanjangan' : 'Reguler'}
+                  {selectedEntry.semester}
+                  {!isStudent && (selectedEntry.isExtension ? ' — Perpanjangan' : ' — Reguler')}
                 </p>
               </div>
               {isStudent && (

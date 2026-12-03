@@ -83,11 +83,11 @@ Ratakan angka dan tindakan di kolom terakhir ke sisi yang sama dengan headernya.
 
 | Halaman | Isi yang dibaca lebih dahulu | Contoh implementasi |
 | --- | --- | --- |
-| Unggah proposal | Pilih PDF, periksa saran isi otomatis, lengkapi isian wajib, lalu konfirmasi | [Formulir proposal](src/pages/mahasiswa/UploadProposalPage.tsx) |
+| Unggah proposal | Judul sejajar dengan halaman mahasiswa lain. Formulir dipusatkan hingga lebar maksimum 1120 px dan tombol unduh berada di tepi kanan area halaman | [Formulir proposal](src/pages/mahasiswa/UploadProposalPage.tsx) |
 | Dashboard mahasiswa | Status pengajuan dan satu tindakan berikutnya, diikuti tenggat, berkas, dan catatan | [Dashboard mahasiswa](src/pages/mahasiswa/MahasiswaDashboard.tsx) |
 | Revisi | Permintaan perbaikan, tenggat, formulir, dan berkas yang sudah dikirim | [Unggah revisi](src/pages/mahasiswa/UploadRevisiPage.tsx) |
 | Dosen dan kaprodi | Pekerjaan yang menunggu, antrean pengajuan, lalu informasi periode atau beban kerja | [Dashboard dosen](src/pages/dosen/DosenDashboard.tsx) · [Dashboard kaprodi](src/pages/kaprodi/KaprodiDashboard.tsx) |
-| Masuk | Identitas dan kata sandi. Akses simulasi menampilkan nama serta skenario akun | [Login](src/pages/LoginPage.tsx) |
+| Masuk | Panel login dan akun simulasi dipusatkan, tersusun berdampingan di desktop dan bertumpuk di ponsel | [Login](src/pages/LoginPage.tsx) |
 
 Gunakan `btn-primary` untuk tindakan utama, `btn-secondary` untuk alternatif, dan kontrol teks untuk tindakan berulang di baris tabel. Pilih kata kerja yang menjelaskan hasilnya, misalnya “Kirim proposal” atau “Unduh berkas”. Tampilkan indikator penyimpanan, hasil pemeriksaan, atau persentase hanya ketika aplikasi memang memiliki keadaan tersebut.
 

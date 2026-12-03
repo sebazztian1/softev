@@ -152,7 +152,7 @@ export const LoginPage: React.FC = () => {
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <header className="border-b border-border bg-surface">
-        <div className="flex min-h-16 items-center gap-3 workspace-gutter py-3">
+        <div className="mx-auto flex min-h-16 max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
           <IsttsLogo className="size-9 shrink-0" />
           <div>
             <p className="body-semibold">Portal Tugas Akhir</p>
@@ -160,8 +160,8 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
       </header>
-      <main className="grid w-full flex-1 content-start items-start gap-8 workspace-gutter py-6 sm:py-8 lg:grid-cols-[minmax(18rem,25rem)_minmax(0,36rem)] lg:gap-12">
-        <section className="rounded-lg border border-border bg-surface p-[var(--panel-inset)] lg:sticky lg:top-6 lg:self-start" aria-labelledby="login-heading">
+      <main className="mx-auto grid w-full max-w-md flex-1 content-start items-start gap-8 px-4 py-6 sm:px-6 sm:py-8 lg:max-w-5xl lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:content-center lg:items-center lg:gap-12">
+        <section className="rounded-lg border border-border bg-surface p-[var(--panel-inset)]" aria-labelledby="login-heading">
           <h1 id="login-heading" className="headline-lg">Masuk ke portal</h1>
           <form onSubmit={handleSubmit} className="mt-6 space-y-5">
             <div>

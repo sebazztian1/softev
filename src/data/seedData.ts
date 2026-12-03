@@ -1105,11 +1105,12 @@ export const SEED_LATE_REVISION_THESIS: ThesisRecord = {
   taExaminers: revisionSource.taExaminers,
   revisionDeadline: '2026-11-24T23:59:00+07:00',
   updatedAt: '2026-11-23T10:00:00+07:00',
-  evaluations: [{
-    ...revisionSource.evaluations[0],
-    id: 'eval-demo-late-revision-01',
+  evaluations: revisionSource.evaluations.map((evaluation, index) => ({
+    ...evaluation,
+    id: `eval-demo-late-revision-0${index + 1}`,
     evaluatedAt: '2026-11-23T10:00:00+07:00',
-  }],
+    correctionFile: undefined,
+  })),
   submissions: [{
     id: 'sub-demo-late-revision-proposal-01',
     kind: 'proposal',

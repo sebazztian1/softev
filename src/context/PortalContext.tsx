@@ -219,7 +219,13 @@ function loadState(): PersistedState {
       activeSubTab: parsed.activeSubTab ?? null,
       focusedThesisId: parsed.focusedThesisId ?? null,
       lecturers: mergedLecturers,
-      theses: mergedThesesBase,
+      theses: mergedThesesBase.map(thesis => {
+        if (thesis.id !== SEED_LATE_REVISION_THESIS.id) return thesis;
+        const missingReviews = SEED_LATE_REVISION_THESIS.evaluations.filter(review =>
+          !thesis.evaluations.some(saved => saved.stage === review.stage && saved.evaluatorId === review.evaluatorId),
+        );
+        return missingReviews.length ? { ...thesis, evaluations: [...thesis.evaluations, ...missingReviews] } : thesis;
+      }),
       topics: parsed.topics ?? fallback.topics,
       pendingTopic: parsed.pendingTopic ?? null,
       archive: parsed.archive ?? fallback.archive,
@@ -646,15 +652,17 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (!payload.title.trim() || !payload.field.trim() || !payload.abstract.trim() || !payload.tags.length) {
         throw new Error('Lengkapi judul, bidang minat, abstrak dan minimal satu tag.');
       }
-      const advisorError = getAdvisorQuotaError(payload.proposedAdvisor1Id, payload.proposedAdvisor2Id,
-        current.lecturers, current.theses, student, current.period, current.maxQuotas);
-      if (advisorError) throw new Error(advisorError);
       const active = current.theses.find((item) => item.studentId === student.id && !item.isArchived);
       if (isExtension && active?.submissionType === 'Perpanjangan' &&
           (active.title !== payload.title || active.advisor1Id !== payload.proposedAdvisor1Id ||
            active.advisor2Id !== payload.proposedAdvisor2Id)) {
         throw new Error('Judul dan pembimbing perpanjangan sudah dikunci.');
       }
+      const retainedAdvisorIds = isExtension && active?.submissionType === 'Perpanjangan'
+        ? [active.advisor1Id, active.advisor2Id] : [];
+      const advisorError = getAdvisorQuotaError(payload.proposedAdvisor1Id, payload.proposedAdvisor2Id,
+        current.lecturers, current.theses, student, current.period, current.maxQuotas, retainedAdvisorIds);
+      if (advisorError) throw new Error(advisorError);
       if (draftTopicId !== (current.pendingTopic?.studentId === student.id ? current.pendingTopic.topicId : undefined)) {
         throw new Error('Pilihan topik berubah. Periksa kembali data proposal.');
       }
@@ -764,8 +772,12 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           throw new Error('Jenis pengajuan, judul dan pembimbing perpanjangan sudah dikunci.');
         }
       } else {
+        const retainedAdvisorIds = [
+          edited.advisor1Id === saved.advisor1Id ? saved.advisor1Id : '',
+          edited.advisor2Id === saved.advisor2Id ? saved.advisor2Id : '',
+        ];
         const error = getAdvisorQuotaError(edited.advisor1Id, edited.advisor2Id, current.lecturers,
-          current.theses, student, current.period, current.maxQuotas);
+          current.theses, student, current.period, current.maxQuotas, retainedAdvisorIds);
         if (error) throw new Error(error);
       }
       return { thesis, edited, student };

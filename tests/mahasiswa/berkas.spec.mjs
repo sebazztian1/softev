@@ -61,13 +61,13 @@ test('35. Hasil awal arsip menampilkan identitas dan judul tanpa IPK', async ({ 
   const { archive } = await state(page);
   await buka(page, searchTab);
   await expect(page.locator('main th')).toHaveText([
-    'NRP', 'Nama', 'Judul', 'Pembimbing', 'Co-Pembimbing', 'Periode', 'Perpanjangan', 'Download',
+    'NRP', 'Nama', 'Judul', 'Pembimbing', 'Co-Pembimbing', 'Periode', 'Download',
   ]);
   await expect(page.locator('main input[type=checkbox]')).toHaveCount(0);
   await expect(page.getByText(`${archive.length} dokumen ditemukan`)).toBeVisible();
   await expect(rows(page)).toHaveCount(Math.min(archive.length, 5));
   const firstRow = rows(page).first();
-  await expect(firstRow.getByRole('cell')).toHaveCount(8);
+  await expect(firstRow.getByRole('cell')).toHaveCount(7);
   await expect(firstRow).toContainText(archive[0].studentName);
   await expect(firstRow).toContainText(archive[0].title);
   await expect(firstRow).not.toContainText(archive[0].ipk.toFixed(2));
@@ -129,6 +129,8 @@ test('38. Detail arsip memuat abstrak dan menawarkan PDF yang sama dengan unduha
   await expect(detail).toContainText(first.studentName);
   await expect(detail).not.toContainText(/\bIPK\b/i);
   await expect(detail).not.toContainText(first.ipk.toFixed(2));
+  await expect(detail).not.toContainText('Periode & Perpanjangan');
+  await expect(detail).toContainText(first.semester);
   const preview = await pratinjau(page, action(detail, 'Pratinjau Dokumen PDF'));
   const direct = await unduh(page, action(row, 'Unduh'));
   expect(preview.bytes.equals(direct.bytes)).toBe(true);
@@ -138,11 +140,13 @@ test('38. Detail arsip memuat abstrak dan menawarkan PDF yang sama dengan unduha
   expect(documentText).toContain(`Penulis: ${first.studentName}`);
   expect(documentText).not.toMatch(/\bIPK\b/i);
   expect(documentText).not.toContain(first.ipk.toFixed(2));
+  expect(documentText).not.toContain('Perpanjangan:');
 });
 
-test('39. Periode, jurusan, perpanjangan dan isi abstrak membatasi hasil secara bersamaan', async ({ page }) => {
+test('39. Periode, jurusan dan abstrak membatasi hasil tanpa filter perpanjangan', async ({ page }) => {
   await fixture(page, data => {
     data.archive[0].programStudi = data.accounts.mahasiswa.department;
+    data.archive[0].isExtension = true;
   }, 'cari-proposal');
   const { archive } = await state(page);
   const first = archive[0];
@@ -153,12 +157,11 @@ test('39. Periode, jurusan, perpanjangan dan isi abstrak membatasi hasil secara 
   await expect(page.getByText(`${archive.length - 1} dokumen ditemukan`)).toBeVisible();
   await program.selectOption(first.programStudi);
   await page.getByLabel('Periode semester').selectOption(first.semester);
-  const extension = page.getByLabel('Perpanjangan', { exact: true });
-  await extension.selectOption(first.isExtension ? 'ya' : 'tidak');
+  await expect(page.getByLabel('Perpanjangan', { exact: true })).toHaveCount(0);
   await page.getByLabel('Cari dalam arsip').fill(first.abstract);
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page).first()).toContainText(first.studentNim);
-  await extension.selectOption(first.isExtension ? 'tidak' : 'ya');
+  await page.getByLabel('Periode semester').selectOption(archive.find(item => item.semester !== first.semester).semester);
   await expect(rows(page)).toHaveCount(0);
   await action(page, 'Hapus semua filter').click();
   await expect(page.getByText(`${archive.length} dokumen ditemukan`)).toBeVisible();

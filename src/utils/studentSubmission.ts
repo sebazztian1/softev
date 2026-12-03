@@ -1,7 +1,7 @@
 import type { AcademicPeriod, LecturerProfile, MaxQuotaSetting, ThesisRecord, UserAccount } from '../types/portal';
 import { isRejectedStatus } from './revision';
 
-type Student = Pick<UserAccount, 'id' | 'department'>;
+type Student = Pick<UserAccount, 'department'>;
 
 export function getProposalDeadline(student: UserAccount, period: AcademicPeriod): string {
   if (student.proposalDeadline && Date.parse(student.proposalDeadline) < Date.parse(period.proposalDeadline)) {
@@ -22,11 +22,10 @@ export function getAdvisorActiveCount(
   theses: ThesisRecord[],
   department: string,
   semester: string,
-  excludedStudentId?: string,
 ): number {
   return new Set(
     theses.filter((thesis) =>
-      !thesis.isArchived && !isRejectedStatus(thesis.status) && thesis.studentId !== excludedStudentId &&
+      !thesis.isArchived && !isRejectedStatus(thesis.status) &&
       thesis.programStudi === department && thesis.semester === semester &&
       (thesis.advisor1Id === lecturerId || thesis.advisor2Id === lecturerId),
     ).map((thesis) => thesis.studentId),
@@ -56,11 +55,7 @@ export function getAdvisorQuota(
 ) {
   const limit = getAdvisorQuotaLimit(lecturer, student.department, period, maxQuotas);
   const used = getAdvisorActiveCount(lecturer.id, theses, student.department, period.semesterLabel);
-  // A student can retain their seat when their advisor reaches capacity.
-  const otherStudents = getAdvisorActiveCount(
-    lecturer.id, theses, student.department, period.semesterLabel, student.id,
-  );
-  return { used, limit, full: otherStudents >= limit };
+  return { used, limit, full: used >= limit };
 }
 
 export function formatAdvisorQuota({ used, limit, full }: ReturnType<typeof getAdvisorQuota>): string {
@@ -76,6 +71,7 @@ export function getAdvisorQuotaError(
   student: Student,
   period: AcademicPeriod,
   maxQuotas: MaxQuotaSetting[],
+  retainedAdvisorIds: readonly string[] = [],
 ): string | null {
   if (!advisor1Id) return 'Pilih dosen pembimbing utama.';
   if (advisor1Id === advisor2Id) return 'Dosen pembimbing dan co-pembimbing harus berbeda.';
@@ -83,7 +79,7 @@ export function getAdvisorQuotaError(
     const lecturer = lecturers.find((item) => item.id === id);
     if (!lecturer) return 'Dosen yang dipilih tidak tersedia.';
     const quota = getAdvisorQuota(lecturer, theses, student, period, maxQuotas);
-    if (quota.full) {
+    if (quota.full && !retainedAdvisorIds.includes(id)) {
       return `Kuota bimbingan ${lecturer.name} sudah penuh (${quota.used}/${quota.limit}) untuk periode ini.`;
     }
   }

@@ -24,6 +24,26 @@ test('55. Akun skenario tersedia pada data lama dan Hendra mempunyai empat mahas
   await bukaDataProposal(page);
   await expect(page.locator('#prop-adv1 option[value="lec-01"]')).toHaveJSProperty('disabled', true);
   await expect(page.locator('#prop-adv1 option[value="lec-01"]')).toContainText('4/4 · kuota penuh');
+  await expect(page.locator('#prop-adv2 option[value="lec-01"]')).toBeDisabled();
+  await expect(page.locator('#prop-adv1')).not.toHaveValue('lec-01');
+  await expect(page.locator('#prop-adv2')).not.toHaveValue('lec-01');
+});
+
+test('Usulan otomatis mengabaikan dosen penuh walau sudah membimbing mahasiswa atau topiknya tersimpan', async ({ page }) => {
+  await masuk(page);
+  await fixture(page, saved => {
+    const student = saved.accounts.mahasiswa;
+    const topic = saved.topics.find(item => item.lecturerId === 'lec-01' && item.status === 'Tersedia');
+    topic.status = 'Reserved';
+    topic.takenCount += 1;
+    topic.reservedByNim = student.identifier;
+    saved.pendingTopic = { topicId: topic.id, studentId: student.id };
+  }, 'upload-proposal');
+  await bukaDataProposal(page);
+  for (const id of ['prop-adv1', 'prop-adv2']) {
+    await expect(page.locator(`#${id} option[value="lec-01"]`)).toBeDisabled();
+    await expect(page.locator(`#${id}`)).not.toHaveValue('lec-01');
+  }
 });
 
 test('56. Kuota penuh menolak pengajuan Raka dan pembimbing lain tetap bisa dipilih', async ({ page }) => {

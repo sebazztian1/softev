@@ -41,7 +41,8 @@ export const HasilSidangPage: React.FC = () => {
   const requirements = [...new Set(reviewerEvaluations.flatMap(ev => ev.requirements ?? []))];
   const canRevise = studentThesis.id === activeThesis?.id && needsRevision(studentThesis.status);
   const schedule = studentThesis.defenseSchedule;
-  const score = studentThesis.defenseScore;
+  const isBeforeDefense = studentThesis.stage === 'Pengajuan Proposal' || studentThesis.stage === 'Verifikasi Kaprodi';
+  const score = isBeforeDefense ? undefined : studentThesis.defenseScore;
 
   return (
     <div className="space-y-6">
@@ -56,7 +57,7 @@ export const HasilSidangPage: React.FC = () => {
           </select>
         </label>}
       </div>
-      <section className="student-panel grid md:grid-cols-[minmax(0,1fr)_12rem]">
+      <section className={`student-panel ${score ? 'grid md:grid-cols-[minmax(0,1fr)_12rem]' : ''}`}>
         <div className="min-w-0 p-[var(--panel-inset)]">
           <StatusBadge status={studentThesis.status} />
         <h2 className="headline-md text-ink mt-3 [overflow-wrap:anywhere]">{studentThesis.newTitle || studentThesis.title}</h2>
@@ -73,14 +74,16 @@ export const HasilSidangPage: React.FC = () => {
           {canRevise ? 'Unggah Revisi Sidang' : 'Unduh Berkas Proposal'}
         </button>
         </div>
-        <div className="flex items-baseline justify-between gap-2 border-t border-border p-[var(--panel-inset)] md:flex-col md:items-start md:justify-start md:border-t-0 md:border-l">
-          <span className="label-md text-ink-secondary">Nilai sidang</span>
-          <strong className="headline-md tabular-nums text-ink">{score ? score.totalScore.toFixed(1) + ' (' + score.grade + ')' : 'Belum dinilai'}</strong>
-        </div>
+        {score && (
+          <div className="flex items-baseline justify-between gap-2 border-t border-border p-[var(--panel-inset)] md:flex-col md:items-start md:justify-start md:border-t-0 md:border-l">
+            <span className="label-md text-ink-secondary">Nilai sidang</span>
+            <strong className="headline-md tabular-nums text-ink">{score.totalScore.toFixed(1)} ({score.grade})</strong>
+          </div>
+        )}
       </section>
 
       {/* Evaluation Detail Table (Max 4 Penguji, No Penguji ke-5, No Revisi Kaprodi) */}
-      <section className="student-panel overflow-hidden">
+      {reviewerEvaluations.length > 0 && <section className="student-panel overflow-hidden">
         <div className="px-[var(--panel-inset)] py-4 border-b border-border flex items-center justify-between">
           <h2 className="headline-sm text-ink">
             Catatan penguji
@@ -88,9 +91,6 @@ export const HasilSidangPage: React.FC = () => {
           <span className="code-meta text-ink-secondary">{reviewerEvaluations.length} penguji</span>
         </div>
 
-        {reviewerEvaluations.length === 0 ? (
-          <EmptyState message="Belum ada rincian penilaian sidang yang diterbitkan." />
-        ) : (
             <table className="block w-full text-left sm:table">
               <thead className="sr-only sm:not-sr-only sm:table-header-group">
                 <tr className="bg-surface-subtle text-ink-secondary">
@@ -142,8 +142,7 @@ export const HasilSidangPage: React.FC = () => {
                 ))}
               </tbody>
             </table>
-        )}
-      </section>
+      </section>}
     </div>
   );
 };
