@@ -1,5 +1,8 @@
 ﻿import { test, expect, masuk, buka, state, aktif, fixture, pratinjau, bukaDataProposal } from './portal.mjs';
 
+import { PDFDocument } from 'pdf-lib';
+import { file, unduh } from './portal.mjs';
+
 const tabs = ['Dashboard', 'Upload Proposal', 'Upload Revisi', 'Hasil Sidang Proposal', 'Download Proposal', 'Cari Proposal & TA', 'Rekomendasi Judul'];
 const button = (scope, name) => scope.getByRole('button', { name, exact: true });
 
@@ -142,7 +145,7 @@ test('12. Aksi periode, riwayat, pratinjau dan tindakan berikutnya', async ({ pa
   }
 });
 
-test('23. Hasil sidang meliputi kedua judul, empat penguji, nilai, syarat dan jadwal', async ({ page }) => {
+test('23. Hasil sidang meliputi kedua judul, empat penguji, syarat dan jadwal tanpa nilai', async ({ page }) => {
   await masuk(page);
   const data = await state(page);
   const ta = aktif(data);
@@ -151,12 +154,14 @@ test('23. Hasil sidang meliputi kedua judul, empat penguji, nilai, syarat dan ja
     await page.locator('summary').filter({ hasText: summary }).click();
   }
   const main = page.locator('main');
-  for (const text of [ta.title, ta.newTitle, ta.semester, ta.defenseSchedule.room, ta.defenseScore.grade,
+  for (const text of [ta.title, ta.newTitle, ta.semester, ta.defenseSchedule.room,
     ...[ta.advisor1Id, ta.advisor2Id].map(id => data.lecturers.find(l => l.id === id).name),
     ...ta.evaluations.flatMap(e => [e.notes, ...(e.requirements ?? [])])]) {
     await expect(main).toContainText(text);
   }
   await expect(main.locator('tbody tr')).toHaveCount(4);
+  await expect(main).not.toContainText('Nilai sidang');
+  await expect(main).not.toContainText(`${ta.defenseScore.totalScore.toFixed(1)} (${ta.defenseScore.grade})`);
 });
 
 test('24. Pratinjau dan unduh lampiran koreksi penguji', async ({ page }) => {
@@ -166,9 +171,27 @@ test('24. Pratinjau dan unduh lampiran koreksi penguji', async ({ page }) => {
   expect(result.name).toBe(aktif(await state(page)).evaluations.find(e => e.correctionFile).correctionFile.fileName);
 });
 
-test('25. Aksi hasil sidang sesuai status dan menampilkan maksimal empat penilai', async ({ page }) => {
+test('25. PDF proposal memuat lembar hasil tanpa TTD dan layar membatasi catatan hingga empat penguji', async ({ page }) => {
   await masuk(page);
+  const baseline = await state(page);
+  const thesis = aktif(baseline);
+  const proposalName = thesis.submissions.find(file => file.kind === 'proposal').fileName;
+  await buka(page, 'Download Proposal');
+  const sourceRow = page.getByRole('row').filter({ hasText: proposalName });
+  const source = await unduh(page, button(sourceRow, 'Unduh'));
+  const original = await PDFDocument.load(source.bytes);
   await buka(page, 'Hasil Sidang Proposal');
+  const download = button(page, 'Unduh Proposal dan Hasil Sidang');
+  const result = await unduh(page, download);
+  expect(result.name).toBe(proposalName.replace(/\.pdf$/i, '_Hasil_Sidang.pdf'));
+  const resultPdf = await PDFDocument.load(result.bytes);
+  expect(resultPdf.getPageCount()).toBe(original.getPageCount() + 1);
+  expect(resultPdf.getPage(0).node.Contents().getContents()).toEqual(original.getPage(0).node.Contents().getContents());
+  const sheet = resultPdf.getPages().at(-1).node.Contents().getContentsString().replace(/\\([()\\])/g, '$1');
+  expect(sheet).toContain('LEMBAR HASIL SIDANG PROPOSAL');
+  expect(sheet).toContain(`Hasil sidang: ${thesis.evaluations[0].status}`);
+  expect(sheet).not.toMatch(/TANDA TANGAN|Penanda TTD|Kaprodi:|Dekan:/i);
+  expect(sheet).not.toContain('82.7');
   await button(page, 'Unggah Revisi Sidang').click();
   await expect(page.locator('main h1')).toHaveText('Upload Revisi');
   await fixture(page, data => {
@@ -180,8 +203,46 @@ test('25. Aksi hasil sidang sesuai status dan menampilkan maksimal empat penilai
   }, 'hasil-sidang');
   await expect(page.locator('main tbody tr')).toHaveCount(4);
   await expect(page.locator('main')).not.toContainText(/Catatan uji Kaprodi|Catatan uji tambahan/);
-  await button(page, 'Unduh Berkas Proposal').click();
-  await expect(page.locator('main h1')).toHaveText('Download Proposal');
+  await expect(download).toBeVisible();
+});
+
+test('Permintaan TTD hasil sidang mengirim tepat satu notifikasi kepada tiap penerima portal', async ({ page }) => {
+  await masuk(page);
+  const baseline = await state(page);
+  const thesis = aktif(baseline);
+  const title = 'Permintaan TTD Hasil Sidang';
+  const requests = async () => (await state(page)).notifications.filter(n => n.title === title && n.targetThesisId === thesis.id);
+  await buka(page, 'Hasil Sidang Proposal');
+  expect(await requests()).toHaveLength(0);
+  await button(page, 'Minta TTD').dblclick();
+  const sent = button(page, 'Permintaan TTD terkirim');
+  await expect(sent).toBeDisabled();
+  await expect(page.getByRole('status').filter({ hasText: 'Notifikasi dikirim ke dosen, Kaprodi, dan Dekan.' })).toBeVisible();
+  expect(await requests()).toEqual(expect.arrayContaining([
+    expect.objectContaining({ targetRole: 'dosen', targetLecturerId: thesis.evaluations[0].evaluatorId, read: false }),
+    expect.objectContaining({ targetRole: 'kaprodi', read: false }),
+    expect.objectContaining({ targetRole: 'dekan', read: false }),
+  ]));
+  await page.reload();
+  await expect(sent).toBeDisabled();
+  expect(await requests()).toHaveLength(3);
+
+  for (const [role, loginName] of [
+    ['dosen', /^Dosen Pembimbing Ir\. Hendra Wijaya/],
+    ['kaprodi', /^Ketua Program Studi/],
+    ['dekan', /^Dekan Prof\. Budi Santoso/],
+  ]) {
+    await page.getByRole('button', { name: /^Menu profil/ }).click();
+    await button(page, 'Keluar').click();
+    await page.getByRole('button', { name: loginName }).click();
+    await button(page, 'Notifikasi').click();
+    const notification = page.getByRole('button', { name: new RegExp(title) });
+    await expect(notification).toHaveCount(1);
+    await expect(notification).toContainText(thesis.studentName);
+    await expect(notification).toContainText(thesis.newTitle);
+    await notification.click();
+    expect((await requests()).find(n => n.targetRole === role).read).toBe(true);
+  }
 });
 
 test('44. Mahasiswa tanpa pengajuan bisa memulai proposal perdana', async ({ page }) => {
@@ -195,13 +256,11 @@ test('44. Mahasiswa tanpa pengajuan bisa memulai proposal perdana', async ({ pag
     await expect(page.getByRole('heading', { name: 'Berkas proposal', exact: true })).toBeVisible();
   }
   await bukaDataProposal(page);
-  await page.locator('#prop-type').selectOption('Judul Baru');
+  await page.getByRole('radio', { name: 'Judul Baru', exact: true }).check();
   await page.locator('#prop-title').fill('Pengajuan pertama untuk pengujian');
-  await page.locator('#prop-abstract').fill('Uji pengajuan perdana mahasiswa.');
   await page.locator('#prop-field').selectOption({ index: 1 });
   const eligible = await page.locator('#prop-adv1 option:enabled').evaluateAll(options => options.find(o => o.value).value);
   await page.locator('#prop-adv1').selectOption(eligible);
-  await page.locator('#prop-adv2').selectOption('');
   await button(page, 'IoT').click();
   await page.getByRole('checkbox').check();
   await button(page, 'Kirim proposal').click();
@@ -239,6 +298,43 @@ test('50. Akses cepat mahasiswa membuka identitas yang benar', async ({ page }) 
   await masuk(page);
   await expect(page.locator('main')).toContainText('Kevin Hartanto');
   expect((await state(page)).currentRole).toBe('mahasiswa');
+});
+
+test('Akun Fajar langsung dapat mengunggah revisi dengan data portal lama', async ({ page }) => {
+  await masuk(page);
+  const kevin = aktif(await state(page));
+  await fixture(page, saved => {
+    saved.studentAccounts = saved.studentAccounts.filter(account => account.id !== 'usr-mhs-07');
+    const thesis = saved.theses.find(item => item.studentId === 'usr-mhs-07');
+    thesis.stage = 'Sidang Proposal';
+    delete thesis.revisionDeadline;
+    saved.period.revisionDeadline = '2000-01-01T00:00:00Z';
+  });
+
+  await page.getByRole('button', { name: /^Menu profil Kevin/ }).click();
+  await button(page, 'Keluar').click();
+  await expect(page.getByRole('button', { name: /Mahasiswa.*Siap Unggah Revisi Fajar Ramadhan/ })).toBeVisible();
+  await login(page, '221116872', 'istts2026');
+  const main = page.locator('main');
+  await expect(main).toContainText('Fajar Ramadhan');
+  const initial = aktif(await state(page));
+  expect(initial).toMatchObject({ id: 'ta-007', stage: 'Revisi Proposal', status: 'Perbaikan Bersyarat' });
+  expect(initial.submissions.map(item => item.kind)).toEqual(['proposal']);
+  expect(initial.revisionQrToken).toBeUndefined();
+
+  await buka(page, 'Hasil Sidang Proposal');
+  await expect(main).toContainText(initial.evaluations[0].notes);
+  await button(main, 'Unggah Revisi Sidang').click();
+  await expect(main.locator('form')).toBeVisible();
+  await page.locator('#rev-summary').fill('Menambahkan hasil uji konvergensi pada tiga node SCADA.');
+  await file(page, '221116872_Revisi.pdf');
+  await button(main, 'Unggah revisi').click();
+  await expect(main.getByRole('heading', { name: 'Revisi menunggu verifikasi' })).toBeVisible();
+  await page.reload();
+  const updated = await state(page);
+  expect(aktif(updated)).toMatchObject({ status: 'Menunggu Verifikasi', revisionQrToken: 'ISTTS-REV-221116872-V1' });
+  expect(aktif(updated).submissions.map(item => item.kind)).toEqual(['revisi', 'proposal']);
+  expect(updated.theses.find(item => item.id === kevin.id)).toEqual(kevin);
 });
 
 test('51. Kalender mahasiswa menampilkan sidang serta tenggat proposal dan revisi', async ({ page }) => {

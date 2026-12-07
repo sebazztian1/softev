@@ -29,14 +29,12 @@ test('34. Unggahan proposal tersimpan utuh setelah muat ulang dan riwayat lama t
   const name = 'pengajuan-mahasiswa.pdf';
   await buka(page, 'Upload Proposal');
   await bukaDataProposal(page, name, uploaded);
-  await page.getByLabel('Jenis Pengajuan').selectOption('Judul Baru');
+  await page.getByRole('radio', { name: 'Judul Baru', exact: true }).check();
   await page.getByLabel('Bidang Minat').selectOption({ index: 1 });
   await page.getByLabel('Judul Tugas Akhir').fill('Pengujian penyimpanan berkas proposal');
-  await page.getByLabel('Abstrak Singkat').fill('Pengujian membandingkan berkas asli dan salinan yang diunduh.');
   await action(page, 'Computer Vision').click();
   const advisor = page.locator('#prop-adv1 option:enabled:not([value=""])').first();
   await page.locator('#prop-adv1').selectOption(await advisor.getAttribute('value'));
-  await page.locator('#prop-adv2').selectOption('');
   await page.getByRole('checkbox').check();
   await action(page, 'Kirim proposal').click();
   await expect(page.getByRole('heading', { name: 'Proposal berhasil diunggah' })).toBeVisible();
@@ -116,6 +114,41 @@ test('37. Jumlah baris, lompat halaman dan batas nomor halaman konsisten', async
     await expect(rows(page)).toHaveCount(Math.min(size, archive.length));
     await expect(jump).toHaveValue('1');
   }
+});
+
+test('Kolom arsip mengurutkan seluruh hasil sebelum pembagian halaman', async ({ page }) => {
+  await fixture(page, data => {
+    [data.archive[0].studentNim, data.archive[1].studentNim] = ['10', '2'];
+  }, 'cari-proposal');
+  const { archive } = await state(page);
+  const columns = [
+    ['NRP', 'studentNim'], ['Nama', 'studentName'], ['Judul', 'title'],
+    ['Pembimbing', 'advisor1Name'], ['Co-Pembimbing', 'advisor2Name'], ['Periode', 'semester'],
+  ];
+  const periods = ['Gasal 2024/2025', 'Genap 2024/2025', 'Gasal 2025/2026', 'Genap 2025/2026'];
+  const compareText = new Intl.Collator('id-ID', { numeric: true, sensitivity: 'base' }).compare;
+  await page.getByLabel('Halaman', { exact: true }).fill('2');
+  for (const [label, key] of columns) {
+    const header = page.getByRole('columnheader', { name: label, exact: true });
+    const sortButton = header.getByRole('button');
+    const compare = (a, b) => key === 'semester'
+      ? periods.indexOf(a.semester) - periods.indexOf(b.semester)
+      : compareText(a[key], b[key]);
+    for (const direction of ['ascending', 'descending']) {
+      if (direction === 'ascending') await sortButton.click();
+      else await sortButton.press('Space');
+      await expect(header).toHaveAttribute('aria-sort', direction);
+      await expect(page.locator('th[aria-sort]')).toHaveCount(1);
+      await expect(page.getByLabel('Halaman', { exact: true })).toHaveValue('1');
+      const sorted = [...archive].sort((a, b) => direction === 'ascending' ? compare(a, b) : compare(b, a));
+      await expect(rows(page).locator('td:first-child')).toHaveText(sorted.slice(0, 5).map(entry => entry.studentNim));
+    }
+  }
+  const semester = periods[1];
+  await action(page, 'Filter lanjutan').click();
+  await page.getByLabel('Periode semester').selectOption(semester);
+  await expect(rows(page).locator('td:nth-child(6)')).toHaveText(archive.filter(entry => entry.semester === semester).map(() => semester));
+  await expect(page.getByRole('columnheader', { name: 'Periode', exact: true })).toHaveAttribute('aria-sort', 'descending');
 });
 
 test('38. Detail arsip memuat abstrak dan menawarkan PDF yang sama dengan unduhan langsung', async ({ page }) => {

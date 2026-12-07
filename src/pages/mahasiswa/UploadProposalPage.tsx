@@ -23,8 +23,8 @@ const panelClass = 'student-panel p-[var(--panel-inset)]';
 function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => void }) {
   const { currentUser, studentThesis, lecturers, theses, period, maxQuotas, topics, preselectedTopic, clearPreselectedTopic, uploadProposal } = usePortal();
   const [draft, setData] = useState<ProposalDraft>({
-    submissionType: '', title: '', field: '', proposedAdvisor1Id: '', proposedAdvisor2Id: '',
-    tags: [], abstract: '', summary: '',
+    submissionType: '', title: '', field: '', proposedAdvisor1Id: '',
+    tags: [], summary: '',
   });
   const [suggestionsApplied, setSuggestionsApplied] = useState(false);
   const [step, setStep] = useState<1 | 2>(1);
@@ -32,7 +32,7 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [errorField, setErrorField] = useState<'abstract' | 'tags' | 'advisors' | 'file' | 'confirmation' | null>(null);
+  const [errorField, setErrorField] = useState<'title' | 'tags' | 'advisors' | 'file' | 'confirmation' | null>(null);
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const moveFocus = useRef(false);
 
@@ -45,16 +45,19 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
   const closed = Date.now() >= Date.parse(period.proposalDeadline);
   const extension = draft.submissionType === 'Perpanjangan';
   const locked = extension && studentThesis?.submissionType === 'Perpanjangan';
-  const data = locked ? {
-    ...draft, title: studentThesis.title, proposedAdvisor1Id: studentThesis.advisor1Id,
-    proposedAdvisor2Id: studentThesis.advisor2Id,
-  } : draft;
+  const advisor2Id = extension ? studentThesis?.advisor2Id ?? '' : '';
+  const requestedAdvisorId = locked ? studentThesis.advisor1Id : draft.proposedAdvisor1Id;
+  const data = {
+    ...draft,
+    title: locked ? studentThesis.title : draft.title,
+    proposedAdvisor1Id: requestedAdvisorId === advisor2Id ? '' : requestedAdvisorId,
+  };
   const fields = [...new Set([...FIELDS, ...topics.map((topic) => topic.field), data.field].filter(Boolean))];
   const advisors = lecturers.map(lecturer => ({
     ...lecturer, quota: getAdvisorQuota(lecturer, theses, student, period, maxQuotas),
   }));
   const advisorOptions = advisors.map(({ id, name, quota }) => (
-    <option key={id} value={id} disabled={quota.full}>{name} · {formatAdvisorQuota(quota)}</option>
+    <option key={id} value={id} disabled={quota.full || id === advisor2Id}>{name} · {formatAdvisorQuota(quota)}</option>
   ));
   function update<K extends keyof ProposalDraft>(key: K, value: ProposalDraft[K]) {
     setData((previous) => ({ ...previous, [key]: value }));
@@ -97,7 +100,6 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
             title: sample?.title ?? studentThesis?.title ?? '',
             field: sample?.field ?? studentThesis?.field ?? '',
             proposedAdvisor1Id: advisorId,
-            proposedAdvisor2Id: available.find(lecturer => lecturer.id !== advisorId)?.id ?? '',
           }));
           setSuggestionsApplied(true);
         }
@@ -110,10 +112,10 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
       return;
     }
     if (!data.submissionType) return;
-    if (!data.title.trim() || !data.abstract.trim()) return fieldError('abstract', 'Isi judul dan abstrak proposal.');
+    if (!data.title.trim()) return fieldError('title', 'Isi judul proposal.');
     if (!data.tags.length) return fieldError('tags', 'Pilih minimal satu tag topik proposal.');
-    const retainedAdvisorIds = locked ? [studentThesis.advisor1Id, studentThesis.advisor2Id] : [];
-    const advisorError = getAdvisorQuotaError(data.proposedAdvisor1Id, data.proposedAdvisor2Id,
+    const retainedAdvisorIds = locked ? [studentThesis.advisor1Id, advisor2Id] : [advisor2Id];
+    const advisorError = getAdvisorQuotaError(data.proposedAdvisor1Id, advisor2Id,
       lecturers, theses, student, period, maxQuotas, retainedAdvisorIds);
     if (advisorError) return fieldError('advisors', advisorError);
     if (!confirmed) return fieldError('confirmation', 'Centang konfirmasi kebenaran berkas sebelum mengirim.');
@@ -121,7 +123,7 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
     setError('');
     try {
       const receipt = await uploadProposal({
-        ...data, submissionType: data.submissionType, title: data.title.trim(), abstract: data.abstract.trim(),
+        ...data, submissionType: data.submissionType, title: data.title.trim(),
         summary: data.summary.trim() || 'Pengajuan berkas proposal Tugas Akhir.',
       }, file);
       onSuccess(receipt);
@@ -188,19 +190,23 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
             <Sparkles size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-navy" />
             <div>
               <p className="body-semibold">Saran isi otomatis · Data demo</p>
-              <p className="mt-1 body-base text-ink-secondary">Cocokkan saran judul, bidang, pembimbing, dan co-pembimbing dengan PDF. Pilih jenis pengajuan, tulis abstrak, dan pilih tag sendiri.</p>
+              <p className="mt-1 body-base text-ink-secondary">Cocokkan saran judul, bidang minat, dan pembimbing dengan PDF. Pilih jenis pengajuan dan tag topik.</p>
               {preselectedTopic && <p className="mt-1 body-base text-ink-secondary">Jika data topik rekomendasi diubah, pengajuan akan dicatat sebagai pengajuan biasa.</p>}
             </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="prop-type" className={labelClass}>Jenis Pengajuan</label>
-              <select id="prop-type" className="input-field" required value={data.submissionType}
-                onChange={event => update('submissionType', event.target.value as ProposalDraft['submissionType'])}>
-                <option value="">Pilih jenis pengajuan</option>
-                <option>Judul Baru</option><option>Perpanjangan</option>
-              </select>
-            </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <fieldset className="min-w-0">
+              <legend className={labelClass}>Jenis Pengajuan</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {(['Judul Baru', 'Perpanjangan'] as const).map(type => (
+                  <label key={type} className="flex min-h-[2.625rem] cursor-pointer items-center gap-2 rounded-md border border-control-border bg-surface px-2 py-2 text-sm text-ink transition-colors hover:bg-surface-subtle has-checked:border-navy has-checked:bg-surface-sky sm:px-3">
+                    <input type="radio" name="prop-type" value={type} required checked={data.submissionType === type}
+                      onChange={() => update('submissionType', type)} className="size-4 shrink-0 cursor-pointer accent-navy" />
+                    <span className="min-w-0 wrap-anywhere">{type}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <div>
               <label htmlFor="prop-field" className={labelClass}>Bidang Minat</label>
               <select id="prop-field" className="input-field" required value={data.field}
@@ -215,14 +221,9 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
               'Periksa judul dan dosen pembimbing. Keduanya akan dikunci setelah perpanjangan dikirim.'} />}
           <div>
             <label htmlFor="prop-title" className={labelClass}>Judul Tugas Akhir</label>
-            <textarea id="prop-title" className="textarea-field min-h-16 [field-sizing:content]" rows={2} value={data.title} required aria-describedby={errorDescription('abstract')}
+            <textarea id="prop-title" className="textarea-field min-h-16 [field-sizing:content]" rows={2} value={data.title} required aria-describedby={errorDescription('title')}
               readOnly={locked} onChange={event => update('title', event.target.value.replace(/\n/g, ' '))} />
-          </div>
-          <div>
-            <label htmlFor="prop-abstract" className={labelClass}>Abstrak Singkat</label>
-            <textarea id="prop-abstract" className="textarea-field" rows={3} required value={data.abstract} aria-describedby={errorDescription('abstract')}
-              onChange={(event) => update('abstract', event.target.value)} />
-            {errorField === 'abstract' && errorNotice}
+            {errorField === 'title' && errorNotice}
           </div>
           <fieldset className="min-w-0" aria-describedby={errorDescription('tags')}>
             <legend className={labelClass}>Tag topik proposal (pilih minimal satu)</legend>
@@ -249,10 +250,11 @@ function ProposalForm({ onSuccess }: { onSuccess: (receipt: UploadReceipt) => vo
               </select>
             </div>
             <div>
-              <label htmlFor="prop-adv2" className={labelClass}>Co-Pembimbing (opsional)</label>
-              <select id="prop-adv2" className="input-field" value={data.proposedAdvisor2Id} disabled={locked} aria-describedby={errorDescription('advisors')}
-                onChange={(event) => update('proposedAdvisor2Id', event.target.value)}>
-                <option value="">Tanpa co-pembimbing</option>{advisorOptions}
+              <label htmlFor="prop-adv2" className={labelClass}>Co-pembimbing</label>
+              <select id="prop-adv2" className="input-field" disabled value={advisor2Id}>
+                <option value={advisor2Id}>
+                  {lecturers.find(lecturer => lecturer.id === advisor2Id)?.name ?? 'Belum ditetapkan'}
+                </option>
               </select>
             </div>
           </div>

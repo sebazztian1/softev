@@ -122,6 +122,19 @@ export const SEED_LATE_STUDENT: UserAccount = {
   proposalDeadline: '2026-11-24T23:59:00+07:00',
 };
 
+export const SEED_REVISION_STUDENT: UserAccount = {
+  id: 'usr-mhs-07',
+  role: 'mahasiswa',
+  username: 'fajar.ramadhan',
+  name: 'Fajar Ramadhan',
+  identifier: '221116872',
+  department: 'S2 Teknologi Informasi',
+  email: 'fajar.ramadhan@mhs.istts.ac.id',
+  phone: '',
+  initials: 'FR',
+  ipk: 3.79,
+};
+
 export const SEED_LATE_REVISION_STUDENT: UserAccount = {
   id: 'usr-mhs-late-revision-01',
   role: 'mahasiswa',
@@ -689,11 +702,11 @@ export const SEED_THESES: ThesisRecord[] = [
   },
   {
     id: 'ta-007',
-    studentId: 'usr-mhs-07',
-    studentName: 'Fajar Ramadhan',
-    studentNim: '221116872',
+    studentId: SEED_REVISION_STUDENT.id,
+    studentName: SEED_REVISION_STUDENT.name,
+    studentNim: SEED_REVISION_STUDENT.identifier,
     ipk: 3.79,
-    programStudi: 'S2 Teknologi Informasi',
+    programStudi: SEED_REVISION_STUDENT.department,
     semester: 'Genap 2025/2026',
     submissionType: 'Judul Baru',
     title:
@@ -703,13 +716,14 @@ export const SEED_THESES: ThesisRecord[] = [
     sksWeight: 6,
     abstract:
       'Pendekatan federated learning lintas fasilitas pembangkit untuk memprediksi anomali getaran tanpa memindahkan data telemetri mentah.',
-    stage: 'Sidang Proposal',
+    stage: 'Revisi Proposal',
     status: 'Perbaikan Bersyarat',
     advisor1Id: 'lec-01',
     advisor2Id: 'lec-03',
     proposalReviewers: ['lec-01', 'lec-03', 'lec-04'],
     taExaminers: ['lec-01', 'lec-04'],
     skIssued: false,
+    revisionDeadline: SEED_PERIOD.revisionDeadline,
     updatedAt: daysAgoIso(40),
     defenseSchedule: {
       date: '2026-05-19',

@@ -105,10 +105,14 @@ export async function resolvePdfPayload(payload: PreviewFilePayload, requireOrig
 
 export async function downloadPdfPayload(payload: PreviewFilePayload, requireOriginal = false): Promise<void> {
   const blob = await resolvePdfPayload(payload, requireOriginal);
+  downloadPdfBlob(blob, payload.fileName);
+}
+
+export function downloadPdfBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = payload.fileName;
+  anchor.download = fileName;
   anchor.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -4,6 +4,7 @@ import {
   SEED_NEW_STUDENT,
   SEED_QUOTA_STUDENT,
   SEED_LATE_STUDENT,
+  SEED_REVISION_STUDENT,
   SEED_LATE_REVISION_STUDENT,
   SEED_LATE_REVISION_THESIS,
   SEED_QUOTA_ALLOCATION,
@@ -53,6 +54,7 @@ import {
   isDosenPenguji,
 } from '../utils/lecturerScope';
 import {
+  getPublishedProposalResult,
   getRevisionDetails,
   isApprovedStatus,
   needsRevision,
@@ -105,7 +107,7 @@ function releaseDraftTopic(state: PersistedState): TopicRecommendation[] {
 function buildInitialState(): PersistedState {
   return {
     accounts: SEED_ACCOUNTS,
-    studentAccounts: [SEED_ACCOUNTS.mahasiswa, SEED_NEW_STUDENT, SEED_QUOTA_STUDENT, SEED_LATE_STUDENT, SEED_LATE_REVISION_STUDENT],
+    studentAccounts: [SEED_ACCOUNTS.mahasiswa, SEED_NEW_STUDENT, SEED_QUOTA_STUDENT, SEED_LATE_STUDENT, SEED_REVISION_STUDENT, SEED_LATE_REVISION_STUDENT],
     dosenAccounts: [SEED_ACCOUNTS.dosen, SEED_EXAMINER_DOSEN],
     currentRole: null,
     activeTab: 'dashboard',
@@ -151,6 +153,7 @@ function loadState(): PersistedState {
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
     const fallback = buildInitialState();
     const missingExaminer = !parsed.dosenAccounts?.some(account => account.id === SEED_EXAMINER_DOSEN.id);
+    const missingRevisionAccount = !parsed.studentAccounts?.some(account => account.id === SEED_REVISION_STUDENT.id);
     const mergedLecturers = parsed.lecturers
       ? Array.from(new Map([
           ...parsed.lecturers,
@@ -220,6 +223,14 @@ function loadState(): PersistedState {
       focusedThesisId: parsed.focusedThesisId ?? null,
       lecturers: mergedLecturers,
       theses: mergedThesesBase.map(thesis => {
+        if (missingRevisionAccount && thesis.studentId === SEED_REVISION_STUDENT.id &&
+            thesis.stage === 'Sidang Proposal' && needsRevision(thesis.status)) {
+          return {
+            ...thesis,
+            stage: 'Revisi Proposal',
+            revisionDeadline: thesis.revisionDeadline ?? fallback.period.revisionDeadline,
+          };
+        }
         if (thesis.id !== SEED_LATE_REVISION_THESIS.id) return thesis;
         const missingReviews = SEED_LATE_REVISION_THESIS.evaluations.filter(review =>
           !thesis.evaluations.some(saved => saved.stage === review.stage && saved.evaluatorId === review.evaluatorId),
@@ -253,9 +264,7 @@ export interface ProposalUploadPayload {
   title: string;
   field: string;
   tags: string[];
-  abstract: string;
   proposedAdvisor1Id: string;
-  proposedAdvisor2Id: string;
   summary: string;
 }
 
@@ -280,6 +289,8 @@ interface PortalContextValue {
   lecturers: LecturerProfile[];
   theses: ThesisRecord[];
   studentThesis: ThesisRecord | undefined;
+  hasRequestedProposalSignatures: (proposalId: string) => boolean;
+  requestProposalSignatures: (thesisId: string) => void;
   topics: TopicRecommendation[];
   archive: ArchiveEntry[];
   templates: OfficialTemplate[];
@@ -458,6 +469,35 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     },
     ...prev,
   ];
+
+  const signatureRequestId = (proposalId: string, role: UserRole) => `proposal-signature-${proposalId}-${role}`;
+  const hasRequestedProposalSignatures = (proposalId: string) =>
+    state.notifications.some(notification => notification.id === signatureRequestId(proposalId, 'dosen'));
+
+  const requestProposalSignatures = (thesisId: string) => {
+    const createdAt = new Date().toISOString();
+    setState(previous => {
+      if (previous.currentRole !== 'mahasiswa') return previous;
+      const student = previous.accounts.mahasiswa;
+      const thesis = previous.theses.find(item => item.id === thesisId && item.studentId === student.id);
+      if (!thesis) return previous;
+      const result = getPublishedProposalResult(thesis);
+      if (!result || previous.notifications.some(item => item.id === signatureRequestId(result.proposal.id, 'dosen'))) {
+        return previous;
+      }
+      const requests = (['dosen', 'kaprodi', 'dekan'] as const).map((role): NotificationItem => ({
+        id: signatureRequestId(result.proposal.id, role),
+        targetRole: role,
+        targetLecturerId: role === 'dosen' ? result.evaluation.evaluatorId : undefined,
+        targetThesisId: thesisId,
+        title: 'Permintaan TTD Hasil Sidang',
+        message: `${student.name} (NRP ${student.identifier}) meminta tanda tangan untuk lembar hasil sidang proposal "${thesis.newTitle ?? thesis.title}".`,
+        read: false,
+        createdAt,
+      }));
+      return { ...previous, notifications: [...requests, ...previous.notifications] };
+    });
+  };
 
   const setActiveTab = (tab: string) => {
     setState((prev) => ({
@@ -649,18 +689,18 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (Date.parse(getProposalDeadline(current.accounts.mahasiswa, current.period)) <= Date.now()) {
         throw new Error('Batas waktu pengajuan proposal telah berakhir.');
       }
-      if (!payload.title.trim() || !payload.field.trim() || !payload.abstract.trim() || !payload.tags.length) {
-        throw new Error('Lengkapi judul, bidang minat, abstrak dan minimal satu tag.');
+      if (!payload.title.trim() || !payload.field.trim() || !payload.tags.length) {
+        throw new Error('Lengkapi judul, bidang minat, dan minimal satu tag.');
       }
       const active = current.theses.find((item) => item.studentId === student.id && !item.isArchived);
       if (isExtension && active?.submissionType === 'Perpanjangan' &&
-          (active.title !== payload.title || active.advisor1Id !== payload.proposedAdvisor1Id ||
-           active.advisor2Id !== payload.proposedAdvisor2Id)) {
+          (active.title !== payload.title || active.advisor1Id !== payload.proposedAdvisor1Id)) {
         throw new Error('Judul dan pembimbing perpanjangan sudah dikunci.');
       }
+      const advisor2Id = isExtension ? active?.advisor2Id ?? '' : '';
       const retainedAdvisorIds = isExtension && active?.submissionType === 'Perpanjangan'
-        ? [active.advisor1Id, active.advisor2Id] : [];
-      const advisorError = getAdvisorQuotaError(payload.proposedAdvisor1Id, payload.proposedAdvisor2Id,
+        ? [active.advisor1Id, advisor2Id] : [advisor2Id];
+      const advisorError = getAdvisorQuotaError(payload.proposedAdvisor1Id, advisor2Id,
         current.lecturers, current.theses, student, current.period, current.maxQuotas, retainedAdvisorIds);
       if (advisorError) throw new Error(advisorError);
       if (draftTopicId !== (current.pendingTopic?.studentId === student.id ? current.pendingTopic.topicId : undefined)) {
@@ -689,6 +729,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const current = latestState.current;
       const active = validate(current);
       const extension = isExtension ? active : undefined;
+      const advisor2Id = extension?.advisor2Id ?? '';
       const thesisId = extension?.id ?? `ta-${crypto.randomUUID()}`;
       const uploadedAt = new Date().toISOString();
       const version = (extension?.submissions.filter((item) => item.kind === 'proposal').length ?? 0) + 1;
@@ -700,7 +741,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const receipt: UploadReceipt = {
         title: payload.title,
         advisor1Name: current.lecturers.find((item) => item.id === payload.proposedAdvisor1Id)!.name,
-        advisor2Name: current.lecturers.find((item) => item.id === payload.proposedAdvisor2Id)?.name ?? '',
+        advisor2Name: current.lecturers.find((item) => item.id === advisor2Id)?.name ?? '',
         semester: current.period.semesterLabel, uploadedAt, fileName: file.name, fileSize: file.size,
       };
       const updated: ThesisRecord = {
@@ -709,11 +750,11 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         proposalReviewers: [], taExaminers: [], evaluations: [], skIssued: false,
         ...extension,
         id: thesisId, semester: receipt.semester, submissionType: payload.submissionType,
-        title: payload.title, field: payload.field, tags: payload.tags, abstract: payload.abstract,
+        title: payload.title, field: payload.field, tags: payload.tags, abstract: extension?.abstract ?? '',
         newTitle: extension?.title === payload.title ? extension.newTitle : undefined,
         stage: 'Verifikasi Kaprodi', status: 'Menunggu Verifikasi', updatedAt: uploadedAt,
-        advisor1Id: payload.proposedAdvisor1Id, advisor2Id: payload.proposedAdvisor2Id,
-        proposedAdvisor1Id: payload.proposedAdvisor1Id, proposedAdvisor2Id: payload.proposedAdvisor2Id,
+        advisor1Id: payload.proposedAdvisor1Id, advisor2Id,
+        proposedAdvisor1Id: payload.proposedAdvisor1Id, proposedAdvisor2Id: advisor2Id,
         submissions: [submission, ...(extension?.submissions ?? [])],
       };
       setState((prev) => {
@@ -1622,6 +1663,8 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     lecturers: state.lecturers,
     theses: currentUser?.role === 'mahasiswa' ? state.theses : state.theses.filter(item => !item.isArchived),
     studentThesis,
+    hasRequestedProposalSignatures,
+    requestProposalSignatures,
     topics: state.topics,
     archive: state.archive,
     templates: state.templates,

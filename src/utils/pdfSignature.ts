@@ -1,7 +1,29 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import type { RevisionApprovalMethod } from '../types/portal';
+import type { EvaluationRecord, RevisionApprovalMethod, ThesisRecord } from '../types/portal';
 import { formatDateTimeId } from './format';
 import { generateAcademicPdfBlob } from './pdfGenerator';
+
+export async function createProposalResultPdf(
+  sourceBlob: Blob,
+  thesis: ThesisRecord,
+  result: EvaluationRecord,
+): Promise<Blob> {
+  const proposal = await PDFDocument.load(await sourceBlob.arrayBuffer());
+  const sheet = generateAcademicPdfBlob({
+    title: 'LEMBAR HASIL SIDANG PROPOSAL',
+    subtitle: `${thesis.studentName} (NRP ${thesis.studentNim})`,
+    lines: [
+      `Judul: ${thesis.newTitle ?? thesis.title}`,
+      `Periode: ${thesis.semester}`,
+      `Hasil sidang: ${result.status}`,
+      `Tanggal hasil: ${formatDateTimeId(result.evaluatedAt)}`,
+    ],
+  });
+  const resultPdf = await PDFDocument.load(await sheet.arrayBuffer());
+  const [resultPage] = await proposal.copyPages(resultPdf, [0]);
+  proposal.addPage(resultPage);
+  return new Blob([new Uint8Array(await proposal.save())], { type: 'application/pdf' });
+}
 
 function toPdfSafe(text: string): string {
   return text

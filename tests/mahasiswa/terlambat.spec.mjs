@@ -47,12 +47,10 @@ test('58. Pengajuan Dina dari formulir yang terbuka sebelum tenggat tetap ditola
   await page.clock.setFixedTime(new Date(deadline - 60_000));
   await buka(page, 'Upload Proposal');
   await bukaDataProposal(page);
-  await page.locator('#prop-type').selectOption('Judul Baru');
+  await page.getByRole('radio', { name: 'Judul Baru', exact: true }).check();
   await page.locator('#prop-title').fill('Pengujian tenggat Dina');
   await page.locator('#prop-field').selectOption('Rekayasa Perangkat Lunak');
-  await page.locator('#prop-abstract').fill('Uji pengiriman berkas setelah tenggat personal mahasiswa.');
   await page.locator('#prop-adv1').selectOption('lec-02');
-  await page.locator('#prop-adv2').selectOption('');
   await page.getByRole('button', { name: 'IoT', exact: true }).click();
   await page.getByRole('main').getByRole('checkbox').check();
   await page.clock.setFixedTime(new Date(deadline + 1000));

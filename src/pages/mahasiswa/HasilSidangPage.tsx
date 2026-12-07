@@ -1,14 +1,17 @@
 ﻿import React, { useState } from 'react';
-import { Eye } from 'lucide-react';
+import { Bell, Download, Eye } from 'lucide-react';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
-import { formatDateId, formatDateTimeId, getLecturerName } from '../../utils/format';
-import { needsRevision } from '../../utils/revision';
+import { downloadPdfBlob, formatDateId, formatDateTimeId, getLecturerName, resolvePdfPayload, submissionPdf } from '../../utils/format';
+import { createProposalResultPdf } from '../../utils/pdfSignature';
+import { getPublishedProposalResult, needsRevision } from '../../utils/revision';
 
 export const HasilSidangPage: React.FC = () => {
-  const { studentThesis: activeThesis, theses, currentUser, focusedThesisId, lecturers, setActiveTab, navigateWithContext, openFilePreview } = usePortal();
+  const { studentThesis: activeThesis, theses, currentUser, focusedThesisId, lecturers,
+    hasRequestedProposalSignatures, requestProposalSignatures, setActiveTab, openFilePreview, showToast } = usePortal();
   const [selectedId, setSelectedId] = useState(focusedThesisId ?? '');
+  const [downloading, setDownloading] = useState(false);
   const records = theses.filter(item => item.studentId === currentUser?.id);
   const studentThesis = records.find(item => item.id === selectedId) ?? activeThesis;
 
@@ -41,8 +44,23 @@ export const HasilSidangPage: React.FC = () => {
   const requirements = [...new Set(reviewerEvaluations.flatMap(ev => ev.requirements ?? []))];
   const canRevise = studentThesis.id === activeThesis?.id && needsRevision(studentThesis.status);
   const schedule = studentThesis.defenseSchedule;
-  const isBeforeDefense = studentThesis.stage === 'Pengajuan Proposal' || studentThesis.stage === 'Verifikasi Kaprodi';
-  const score = isBeforeDefense ? undefined : studentThesis.defenseScore;
+  const publishedResult = getPublishedProposalResult(studentThesis);
+  const signatureRequested = publishedResult && hasRequestedProposalSignatures(publishedResult.proposal.id);
+
+  const downloadProposal = async () => {
+    if (!publishedResult || downloading) return;
+    const { proposal, evaluation } = publishedResult;
+    setDownloading(true);
+    try {
+      const source = await resolvePdfPayload(submissionPdf(studentThesis, proposal));
+      const pdf = await createProposalResultPdf(source, studentThesis, evaluation);
+      downloadPdfBlob(pdf, proposal.fileName.replace(/\.pdf$/i, '') + '_Hasil_Sidang.pdf');
+    } catch {
+      showToast('PDF proposal dan hasil sidang gagal disiapkan. Coba unduh lagi.', 'error');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -57,7 +75,7 @@ export const HasilSidangPage: React.FC = () => {
           </select>
         </label>}
       </div>
-      <section className={`student-panel ${score ? 'grid md:grid-cols-[minmax(0,1fr)_12rem]' : ''}`}>
+      <section className="student-panel">
         <div className="min-w-0 p-[var(--panel-inset)]">
           <StatusBadge status={studentThesis.status} />
         <h2 className="headline-md text-ink mt-3 [overflow-wrap:anywhere]">{studentThesis.newTitle || studentThesis.title}</h2>
@@ -68,18 +86,27 @@ export const HasilSidangPage: React.FC = () => {
           <summary>Syarat perbaikan ({requirements.length})</summary>
           <ul className="list-disc pl-5 mt-2 space-y-1">{requirements.map(req => <li key={req}>{req}</li>)}</ul>
         </details>}
-        <button type="button" className="btn-primary mt-4" onClick={() => canRevise
-          ? setActiveTab('upload-revisi')
-          : navigateWithContext('download-proposal', undefined, studentThesis.id)}>
-          {canRevise ? 'Unggah Revisi Sidang' : 'Unduh Berkas Proposal'}
-        </button>
-        </div>
-        {score && (
-          <div className="flex items-baseline justify-between gap-2 border-t border-border p-[var(--panel-inset)] md:flex-col md:items-start md:justify-start md:border-t-0 md:border-l">
-            <span className="label-md text-ink-secondary">Nilai sidang</span>
-            <strong className="headline-md tabular-nums text-ink">{score.totalScore.toFixed(1)} ({score.grade})</strong>
+        {(canRevise || publishedResult) && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {canRevise && <button type="button" className="btn-primary" onClick={() => setActiveTab('upload-revisi')}>
+              Unggah Revisi Sidang
+            </button>}
+            {publishedResult && <button type="button" className={canRevise || signatureRequested ? 'btn-secondary' : 'btn-primary'}
+              disabled={Boolean(signatureRequested)}
+              onClick={() => requestProposalSignatures(studentThesis.id)}>
+              <Bell aria-hidden="true" className="size-4" />
+              {signatureRequested ? 'Permintaan TTD terkirim' : 'Minta TTD'}
+            </button>}
+            {publishedResult && <button type="button" className="btn-secondary" onClick={downloadProposal} disabled={downloading}>
+              <Download aria-hidden="true" className="size-4" />
+              {downloading ? 'Menyiapkan PDF…' : 'Unduh Proposal dan Hasil Sidang'}
+            </button>}
           </div>
         )}
+        {publishedResult && <p role="status" className={signatureRequested ? 'mt-2 body-base text-ink-secondary' : 'sr-only'}>
+          {signatureRequested && 'Notifikasi dikirim ke dosen, Kaprodi, dan Dekan.'}
+        </p>}
+        </div>
       </section>
 
       {/* Evaluation Detail Table (Max 4 Penguji, No Penguji ke-5, No Revisi Kaprodi) */}
