@@ -3,7 +3,6 @@ import { Calendar, Eye, QrCode, Search, Users } from 'lucide-react';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
-import { DosenStructuralRole } from '../../types/portal';
 import {
   formatDateId,
   formatDateTimeId,
@@ -23,28 +22,6 @@ import {
   toProposalDisplayStatus,
 } from '../../utils/revision';
 
-const STRUCTURAL_ROLE_OPTIONS: Array<{
-  key: DosenStructuralRole;
-  label: string;
-  description: string;
-}> = [
-  {
-    key: 'reviewer-proposal',
-    label: 'Reviewer & Penguji Proposal',
-    description: 'Menulis catatan review proposal, sidang, serta pengesahan revisi (TTD dosen atau QR opsional).',
-  },
-  {
-    key: 'promotor-s3',
-    label: 'Promotor & Ko-Promotor (S3)',
-    description: 'Membimbing kandidat doktoral melalui log book riset dan sidang bertingkat.',
-  },
-  {
-    key: 'koordinator-jadwal',
-    label: 'Koordinator Sinkronisasi Jadwal',
-    description: 'Memindai slot sidang bebas bentrok terhadap jadwal mengajar dan bimbingan.',
-  },
-];
-
 export const DosenDashboard: React.FC = () => {
   const {
     currentUser,
@@ -55,7 +32,6 @@ export const DosenDashboard: React.FC = () => {
     period,
     navigateWithContext,
     openFilePreview,
-    toggleDosenStructuralRole,
   } = usePortal();
 
   const [adviseeQuery, setAdviseeQuery] = useState('');
@@ -110,9 +86,6 @@ export const DosenDashboard: React.FC = () => {
 
   const roleLabel = getDosenRoleLabel(currentUser);
   const activeStructuralRoles = currentUser.structuralRoles ?? [];
-  const visibleStructuralOptions = isPenguji
-    ? STRUCTURAL_ROLE_OPTIONS.filter((opt) => opt.key !== 'promotor-s3')
-    : STRUCTURAL_ROLE_OPTIONS;
   const pendingReview = supervised.filter(
     (t) => t.status === 'Menunggu Verifikasi' || needsRevision(t.status),
   );
@@ -523,42 +496,8 @@ export const DosenDashboard: React.FC = () => {
           })()}
         </div>
 
-        {/* Right 4 Columns */}
+        {/* Aktivitas Akademik */}
         <aside className="contents">
-          {/* Dynamic Structural Roles Panel */}
-          <section className="min-w-0 rounded-lg border border-border bg-surface px-[var(--panel-inset)] py-4">
-            <div className="flex items-center gap-2 pb-4 border-b border-border">
-              <h2 className="headline-sm text-ink">Peran dosen</h2>
-            </div>
-
-            <div className="divide-y divide-border mt-2">
-              {visibleStructuralOptions.map((roleOpt) => {
-                const enabled = activeStructuralRoles.includes(roleOpt.key);
-                const isMandatory = roleOpt.key === 'reviewer-proposal';
-                return (
-                  <label
-                    key={roleOpt.key}
-                    className={`py-3 flex items-start justify-between gap-3 ${
-                      isMandatory ? 'cursor-default' : 'cursor-pointer'
-                    }`}
-                  >
-                    <div>
-                      <p className="body-semibold text-ink">{roleOpt.label}</p>
-                      <p className="code-meta text-ink-secondary mt-0.5">{roleOpt.description}</p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={enabled}
-                      disabled={isMandatory}
-                      onChange={() => toggleDosenStructuralRole(roleOpt.key)}
-                      className="mt-1 h-4 w-4 rounded border-border-strong accent-navy"
-                    />
-                  </label>
-                );
-              })}
-            </div>
-          </section>
-
           <section className="min-w-0 rounded-lg border border-border bg-surface px-[var(--panel-inset)] py-4 lg:col-span-2">
             <div className="flex items-center gap-2 pb-4 border-b border-border">
               <h2 className="headline-sm text-ink">Aktivitas akademik</h2>

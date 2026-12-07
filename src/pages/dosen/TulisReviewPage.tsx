@@ -1,11 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, CheckCircle2, Download, Eye, FileCheck2, PenLine, QrCode, Upload, XCircle } from 'lucide-react';
+import { Camera, CheckCircle2, Eye, FileCheck2, PenLine, QrCode, Upload, XCircle } from 'lucide-react';
 import { AlertBanner } from '../../components/ui/AlertBanner';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { FileDropzone } from '../../components/ui/FileDropzone';
-import { InlinePdfFrame, useResolvedPdfUrl } from '../../components/ui/InlinePdfViewer';
-import { Modal } from '../../components/ui/Modal';
-import { ProposalDecisionRadioGroup } from '../../components/ui/ProposalDecisionRadioGroup';
+import { ProposalReviewModal } from '../../components/ui/ProposalReviewModal';
 import { QrCodeSvg } from '../../components/ui/QrCodeSvg';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
@@ -14,12 +11,7 @@ import {
   RevisionApprovalMethod,
   ThesisRecord,
 } from '../../types/portal';
-import {
-  downloadPdfPayload,
-  formatDateId,
-  getLecturerName,
-  submissionPdf,
-} from '../../utils/format';
+import { formatDateId } from '../../utils/format';
 import { isThesisAdvisor } from '../../utils/lecturerScope';
 import { decodeQrFromImageFile, decodeQrFromVideo, findThesisByQrScan } from '../../utils/qrScanner';
 import {
@@ -146,16 +138,6 @@ export const TulisReviewPage: React.FC = () => {
           )
         : [],
     [theses, currentUser],
-  );
-
-  const latestSubmission = selected?.submissions[0] ?? null;
-  const reviewPdfPayload = useMemo(
-    () => (selected && latestSubmission ? submissionPdf(selected, latestSubmission) : null),
-    [selected, latestSubmission],
-  );
-  const { objectUrl: reviewPdfUrl, error: reviewPdfError } = useResolvedPdfUrl(
-    reviewPdfPayload,
-    false,
   );
 
   const openEvaluationModal = (record: ThesisRecord) => {
@@ -790,149 +772,35 @@ export const TulisReviewPage: React.FC = () => {
       </section>
 
       {/* Evaluation Modal */}
-      <Modal
-        open={Boolean(selected)}
+      <ProposalReviewModal
+        thesis={selected}
+        lecturers={lecturers}
         onClose={() => setSelected(null)}
         title="Tulis Review Proposal Mahasiswa"
-        maxWidthClass="max-w-[min(96vw,1380px)]"
-      >
-        {selected && (
-          <form onSubmit={handleSaveEvaluation} className="space-y-4">
-            <div className="pb-3 border-b border-border">
-              <p className="code-meta text-ink-secondary">
-                {selected.studentName} ({selected.studentNim}) — {selected.semester} —{' '}
-                {selected.stage}
-              </p>
-              <h3 className="headline-sm text-ink mt-1">{selected.title}</h3>
-              <p className="code-meta text-ink-secondary mt-1">
-                Pembimbing 1: {getLecturerName(lecturers, selected.advisor1Id)} | Pembimbing 2:{' '}
-                {getLecturerName(lecturers, selected.advisor2Id)}
-              </p>
-            </div>
-
-            {selected.stage === 'Revisi Proposal' && (
-              <AlertBanner
-                variant="info"
-                title="Persetujuan Langsung (TTD Dosen)"
-                description="Menyetujui naskah melalui formulir ini dicatat sebagai pengesahan langsung (TTD dosen). Persetujuan melalui QR Code pada tab Approve Revisi bersifat opsional sebagai pengganti TTD dosen."
-              />
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              {/* Row/Kolom 1 (Kiri): Pratinjau PDF Mahasiswa */}
-              <div className="lg:col-span-5 min-w-0 space-y-3 rounded-lg border border-border bg-canvas p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <span className="block label-md text-ink">PDF Proposal Mahasiswa</span>
-                    {latestSubmission ? (
-                      <>
-                        <p className="body-semibold text-ink truncate mt-1">
-                          {latestSubmission.fileName}
-                        </p>
-                        <p className="code-meta text-ink-secondary mt-0.5">
-                          {latestSubmission.versionLabel} — {latestSubmission.summary}
-                        </p>
-                      </>
-                    ) : (
-                      <p className="code-meta text-ink-secondary mt-1">
-                        Belum ada berkas PDF yang diunggah.
-                      </p>
-                    )}
-                  </div>
-                  {reviewPdfPayload && (
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => openFilePreview(reviewPdfPayload)}
-                        className="btn-secondary"
-                        title="Buka pratinjau layar penuh"
-                      >
-                        <Eye className="w-4 h-4 stroke-[1.5]" />
-                        Perbesar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void downloadPdfPayload(reviewPdfPayload);
-                        }}
-                        className="btn-secondary"
-                      >
-                        <Download className="w-4 h-4 stroke-[1.5]" />
-                        Unduh
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {reviewPdfPayload ? (
-                  <InlinePdfFrame
-                    objectUrl={reviewPdfUrl}
-                    error={reviewPdfError}
-                    title={reviewPdfPayload.fileName}
-                    heightClass="h-[420px] lg:h-[520px]"
-                  />
-                ) : (
-                  <EmptyState message="Berkas PDF proposal mahasiswa belum tersedia." />
-                )}
-              </div>
-
-              {/* Row/Kolom 2 (Tengah): Keputusan */}
-              <div className="lg:col-span-3 min-w-0 rounded-lg border border-border bg-canvas p-4">
-                <ProposalDecisionRadioGroup
-                  name="eval-decision"
-                  legend="Keputusan"
-                  value={decision}
-                  onChange={setDecision}
-                  columns={1}
-                />
-              </div>
-
-              {/* Row/Kolom 3 (Kanan): Catatan Evaluasi & Upload PDF Opsional */}
-              <div className="lg:col-span-4 min-w-0 space-y-4 rounded-lg border border-border bg-canvas p-4">
-                <div>
-                  <label htmlFor="eval-notes" className="block label-md text-ink mb-1.5">
-                    Catatan Evaluasi Proposal
-                  </label>
-                  <textarea
-                    id="eval-notes"
-                    rows={7}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Tuliskan catatan review, kekuatan metodologi, dan poin perbaikan yang diperlukan."
-                    className="textarea-field"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <span className="block label-md text-ink mb-1.5">
-                    Upload PDF Koreksi Opsional (.PDF)
-                  </span>
-                  <FileDropzone
-                    file={correctionFile}
-                    onFileSelect={setCorrectionFile}
-                    headline="Tarik & lepaskan file koreksi bertanda di sini, atau klik untuk memilih"
-                    helperText="Format yang didukung: .PDF (Maksimal 20 MB)"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-4 border-t border-border">
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                className="btn-secondary"
-              >
-                Batal
-              </button>
-              <button type="submit" disabled={saving} className="btn-primary">
-                {saving ? 'Menyimpan...' : 'Simpan Catatan Review'}
-              </button>
-            </div>
-          </form>
-        )}
-      </Modal>
+        decisionName="eval-decision"
+        decision={decision}
+        onDecisionChange={setDecision}
+        notesId="eval-notes"
+        notesLabel="Catatan Evaluasi Proposal"
+        notesPlaceholder="Tuliskan catatan review, kekuatan metodologi, dan poin perbaikan yang diperlukan."
+        notes={notes}
+        onNotesChange={setNotes}
+        correctionFile={correctionFile}
+        onCorrectionFileSelect={setCorrectionFile}
+        saving={saving}
+        submitLabel="Simpan Catatan Review"
+        onSubmit={handleSaveEvaluation}
+        onOpenPreview={openFilePreview}
+        topNotice={
+          selected?.stage === 'Revisi Proposal' ? (
+            <AlertBanner
+              variant="info"
+              title="Persetujuan Langsung (TTD Dosen)"
+              description="Menyetujui naskah melalui formulir ini dicatat sebagai pengesahan langsung (TTD dosen). Persetujuan melalui QR Code pada tab Approve Revisi bersifat opsional sebagai pengganti TTD dosen."
+            />
+          ) : undefined
+        }
+      />
     </div>
   );
 };
