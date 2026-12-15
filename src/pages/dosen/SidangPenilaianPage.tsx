@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ClipboardEdit, Download, Eye } from 'lucide-react';
+import { ClipboardEdit, Download, Eye, PenLine, Plus, Sparkles } from 'lucide-react';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ProposalReviewModal } from '../../components/ui/ProposalReviewModal';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
-import { ProposalDecisionStatus, ThesisRecord } from '../../types/portal';
+import { EvaluationRecord, ProposalDecisionStatus, ThesisRecord } from '../../types/portal';
 import {
   downloadPdfPayload,
   exportThesesToCsv,
@@ -12,15 +12,60 @@ import {
   formatDateTimeId,
   submissionPdf,
 } from '../../utils/format';
-import { isDosenPenguji, isThesisAdvisor, isThesisExaminer } from '../../utils/lecturerScope';
+import {
+  ExaminerRole,
+  isDosenPenguji,
+  isExaminerRole,
+  isThesisAdvisor,
+  isThesisExaminer,
+} from '../../utils/lecturerScope';
 import {
   isApprovedStatus,
   isMajorRevisionStatus,
   isMinorRevisionStatus,
   isRejectedStatus,
   toProposalDecision,
+  toProposalDisplayLabel,
   toProposalDisplayStatus,
 } from '../../utils/revision';
+
+function buildDummyAdvisorSummary(thesis: ThesisRecord, decision: ProposalDecisionStatus): string {
+  const activeTitle = thesis.newTitle ?? thesis.title;
+  const decisionLabel = toProposalDisplayLabel(decision);
+  const closing =
+    decision === 'Approved'
+      ? `Rekomendasi akhir (${decisionLabel}): naskah proposal dinyatakan layak dilanjutkan ke tahap penyelesaian tugas akhir.`
+      : decision === 'Rejected'
+        ? `Rekomendasi akhir (${decisionLabel}): mahasiswa perlu menyusun ulang topik dan metodologi bersama pembimbing sebelum mengajukan kembali.`
+        : `Rekomendasi akhir (${decisionLabel}): mahasiswa wajib menindaklanjuti poin perbaikan di atas pada dokumen revisi sebelum pengesahan akhir.`;
+
+  if (thesis.evaluations.length > 0) {
+    const bulletPoints = thesis.evaluations
+      .slice(0, 4)
+      .map(
+        (ev) =>
+          `- ${ev.evaluatorRole} (${ev.evaluatorName}) [${toProposalDisplayLabel(ev.status)}]: ${ev.notes}`,
+      )
+      .join('\n');
+    return [
+      `Ringkasan Hasil Sidang Proposal "${activeTitle}" (${thesis.studentName} / ${thesis.studentNim}):`,
+      '',
+      bulletPoints,
+      '',
+      closing,
+    ].join('\n');
+  }
+
+  return [
+    `Ringkasan Hasil Sidang Proposal "${activeTitle}" (${thesis.studentName} / ${thesis.studentNim}):`,
+    '',
+    `- Perumusan masalah dan tujuan penelitian di bidang ${thesis.field} telah dipaparkan secara terstruktur.`,
+    '- Perlu penyelarasan tinjauan pustaka mutakhir serta ketajaman batasan sistem pada dokumen proposal.',
+    '- Metodologi evaluasi dan skenario pengujian perlu dipastikan terukur terhadap target penelitian.',
+    '',
+    closing,
+  ].join('\n');
+}
 
 export const SidangPenilaianPage: React.FC = () => {
   const {
@@ -32,6 +77,8 @@ export const SidangPenilaianPage: React.FC = () => {
     clearFocus,
     openFilePreview,
     submitDefenseScore,
+    addManualExaminerEvaluation,
+    updateManualExaminerEvaluation,
     showToast,
   } = usePortal();
 
@@ -41,6 +88,15 @@ export const SidangPenilaianPage: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [correctionFile, setCorrectionFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // Manual examiner defense note input / edit (for Dosen Pembimbing, max 4)
+  const [showManualExaminerForm, setShowManualExaminerForm] = useState(false);
+  const [editingExaminerEvalId, setEditingExaminerEvalId] = useState<string | null>(null);
+  const [manualRole, setManualRole] = useState<ExaminerRole>('Penguji 1');
+  const [manualLecturerId, setManualLecturerId] = useState('');
+  const [manualCustomName, setManualCustomName] = useState('');
+  const [manualStatus, setManualStatus] = useState<ProposalDecisionStatus>('Minor');
+  const [manualNotes, setManualNotes] = useState('');
 
   // Recap filters
   const [recapPeriod, setRecapPeriod] = useState('Semua');
@@ -116,6 +172,111 @@ export const SidangPenilaianPage: React.FC = () => {
     setDecision(toProposalDecision(record.status));
     setNotes('');
     setCorrectionFile(null);
+    const defaultExaminer =
+      record.defenseSchedule?.examiner1Id ??
+      record.defenseSchedule?.examiner2Id ??
+      lecturers.find((l) => l.id !== record.advisor1Id && l.id !== record.advisor2Id)?.id ??
+      lecturers[0]?.id ??
+      'custom';
+    setShowManualExaminerForm(false);
+    setEditingExaminerEvalId(null);
+    setManualRole('Penguji 1');
+    setManualLecturerId(defaultExaminer);
+    setManualCustomName('');
+    setManualStatus(toProposalDecision(record.status));
+    setManualNotes('');
+  };
+
+  const activeSelected = useMemo(
+    () => (selected ? theses.find((t) => t.id === selected.id) ?? selected : null),
+    [theses, selected],
+  );
+
+  const examinerEvaluations = useMemo(
+    () =>
+      activeSelected
+        ? activeSelected.evaluations.filter((ev) => isExaminerRole(ev.evaluatorRole))
+        : [],
+    [activeSelected],
+  );
+  const examinerLimitReached = examinerEvaluations.length >= 4;
+
+  const openAddManualExaminerForm = () => {
+    if (!activeSelected || examinerLimitReached) return;
+    const firstUnusedRole =
+      (['Penguji 1', 'Penguji 2', 'Penguji 3', 'Penguji 4'] as const).find(
+        (role) => !examinerEvaluations.some((ev) => ev.evaluatorRole === role),
+      ) ?? 'Penguji 1';
+    const defaultExaminer =
+      activeSelected.defenseSchedule?.examiner1Id ??
+      activeSelected.defenseSchedule?.examiner2Id ??
+      lecturers.find((l) => l.id !== activeSelected.advisor1Id && l.id !== activeSelected.advisor2Id)?.id ??
+      lecturers[0]?.id ??
+      'custom';
+    setEditingExaminerEvalId(null);
+    setManualRole(firstUnusedRole);
+    setManualLecturerId(defaultExaminer);
+    setManualCustomName('');
+    setManualStatus(toProposalDecision(activeSelected.status));
+    setManualNotes('');
+    setShowManualExaminerForm(true);
+  };
+
+  const openEditManualExaminerForm = (ev: EvaluationRecord) => {
+    const matchedLecturer = lecturers.some((l) => l.id === ev.evaluatorId);
+    setEditingExaminerEvalId(ev.id);
+    setManualRole(isExaminerRole(ev.evaluatorRole) ? ev.evaluatorRole : 'Penguji 1');
+    setManualLecturerId(matchedLecturer ? ev.evaluatorId : 'custom');
+    setManualCustomName(matchedLecturer ? '' : ev.evaluatorName);
+    setManualStatus(toProposalDecision(ev.status));
+    setManualNotes(ev.notes);
+    setShowManualExaminerForm(true);
+  };
+
+  const handleSaveManualExaminerNote = () => {
+    if (!activeSelected) return;
+    const isCustom = manualLecturerId === 'custom';
+    const pickedLecturer = lecturers.find((l) => l.id === manualLecturerId);
+    const evaluatorName = isCustom ? manualCustomName.trim() : pickedLecturer?.name ?? '';
+    const evaluatorId = isCustom ? `ext-${Date.now()}` : manualLecturerId;
+
+    if (!evaluatorName) {
+      showToast('Pilih dosen penguji atau isi nama penguji terlebih dahulu.', 'error');
+      return;
+    }
+    if (!manualNotes.trim()) {
+      showToast('Catatan penguji wajib diisi.', 'error');
+      return;
+    }
+
+    if (editingExaminerEvalId) {
+      updateManualExaminerEvaluation(activeSelected.id, editingExaminerEvalId, {
+        evaluatorId,
+        evaluatorName,
+        evaluatorRole: manualRole,
+        status: manualStatus,
+        notes: manualNotes.trim(),
+      });
+      setEditingExaminerEvalId(null);
+      setManualNotes('');
+      setManualCustomName('');
+      setShowManualExaminerForm(false);
+      return;
+    }
+
+    const ok = addManualExaminerEvaluation(activeSelected.id, {
+      evaluatorId,
+      evaluatorName,
+      evaluatorRole: manualRole,
+      status: manualStatus,
+      notes: manualNotes.trim(),
+    });
+    if (ok) {
+      setEditingExaminerEvalId(null);
+      setManualNotes('');
+      setManualCustomName('');
+      setShowManualExaminerForm(false);
+    }
   };
 
   const handleDownloadProposal = (record: ThesisRecord) => {
@@ -130,14 +291,14 @@ export const SidangPenilaianPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selected) return;
+    if (!activeSelected) return;
     if (!notes.trim()) {
       showToast('Catatan berita acara sidang wajib diisi.', 'error');
       return;
     }
     setSaving(true);
     try {
-      await submitDefenseScore(selected.id, decision, notes.trim(), correctionFile);
+      await submitDefenseScore(activeSelected.id, decision, notes.trim(), correctionFile);
       setSelected(null);
     } finally {
       setSaving(false);
@@ -332,10 +493,10 @@ export const SidangPenilaianPage: React.FC = () => {
                           Approved
                         </th>
                         <th className="py-2.5 px-4 label-md text-warning text-right">
-                          Minor
+                          Minor Revision
                         </th>
                         <th className="py-2.5 px-4 label-md text-warning text-right">
-                          Major
+                          Major Revision
                         </th>
                         <th className="py-2.5 px-4 label-md text-danger text-right">
                           Rejected
@@ -410,70 +571,286 @@ export const SidangPenilaianPage: React.FC = () => {
       </section>
 
       {/* Modal Review Proposal & Hasil Sidang */}
-      <ProposalReviewModal
-        thesis={selected}
-        lecturers={lecturers}
-        onClose={() => setSelected(null)}
-        title={isPenguji ? 'Tulis Review & Hasil Sidang Proposal' : 'Tulis Hasil Sidang Proposal'}
-        decisionName="def-decision"
-        decision={decision}
-        onDecisionChange={setDecision}
-        notesId="def-notes"
-        notesLabel={isPenguji ? 'Catatan Evaluasi Penguji' : 'Catatan Berita Acara Sidang'}
-        notesPlaceholder="Tuliskan catatan review, kekuatan metodologi, dan poin perbaikan yang diperlukan."
-        notes={notes}
-        onNotesChange={setNotes}
-        correctionFile={correctionFile}
-        onCorrectionFileSelect={setCorrectionFile}
-        saving={saving}
-        submitLabel="Simpan Hasil Sidang"
-        onSubmit={handleSubmit}
-        onOpenPreview={openFilePreview}
-        showDefenseMeta
-        bottomSection={
-          selected ? (
-            <details className="rounded-lg border border-border bg-canvas px-4 py-3">
-              <summary className="cursor-pointer label-md text-navy">
-                Catatan Penguji &amp; Pembimbing Lain ({selected.evaluations.length})
-              </summary>
-              {selected.evaluations.length === 0 ? (
-                <p className="body-base text-ink-secondary pt-3">
-                  Belum ada catatan dari penguji atau pembimbing lain.
+      {(() => {
+        const selectedIndex = activeSelected
+          ? assignedDefenses.findIndex((item) => item.id === activeSelected.id)
+          : -1;
+        const canStep = assignedDefenses.length > 1 && selectedIndex >= 0;
+        const evaluationsSection = activeSelected ? (
+          <details open={!isPenguji} className="rounded-lg border border-border bg-canvas px-4 py-3">
+            <summary className="cursor-pointer label-md text-navy">
+              Catatan Penguji &amp; Pembimbing Lain ({activeSelected.evaluations.length})
+            </summary>
+
+            {!isPenguji && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                <p className="code-meta text-ink-secondary">
+                  Catatan penguji tercatat:{' '}
+                  <span className="font-semibold text-ink">
+                    {examinerEvaluations.length}/4
+                  </span>{' '}
+                  {examinerLimitReached
+                    ? '— batas maksimal 4 catatan tercapai, silakan edit catatan yang ada.'
+                    : '— tambahkan atau edit catatan penguji sidang.'}
                 </p>
-              ) : (
-                <div className="mt-3 divide-y divide-border border-t border-border">
-                  {selected.evaluations.map((ev) => (
-                    <div key={ev.id} className="py-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="body-semibold text-ink">
-                          {ev.evaluatorRole} — {ev.evaluatorName}
-                        </p>
+                <button
+                  type="button"
+                  disabled={examinerLimitReached && !showManualExaminerForm}
+                  onClick={() => {
+                    if (showManualExaminerForm) {
+                      setShowManualExaminerForm(false);
+                      setEditingExaminerEvalId(null);
+                    } else {
+                      openAddManualExaminerForm();
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 label-sm text-navy hover:bg-surface-subtle cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                >
+                  <Plus className="w-3.5 h-3.5 stroke-[1.75]" aria-hidden="true" />
+                  {showManualExaminerForm ? 'Tutup Form Penguji' : 'Input Catatan Penguji'}
+                </button>
+              </div>
+            )}
+
+            {!isPenguji && showManualExaminerForm && (
+              <div className="mt-3 rounded-lg border border-border bg-surface p-3.5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="label-md text-navy">
+                    {editingExaminerEvalId ? 'Edit Catatan Penguji' : 'Tambah Catatan Penguji Baru'}
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label htmlFor="manual-examiner-role" className="block label-sm text-ink mb-1">
+                      Peran Penguji
+                    </label>
+                    <select
+                      id="manual-examiner-role"
+                      value={manualRole}
+                      onChange={(e) => setManualRole(e.target.value as ExaminerRole)}
+                      className="input-field"
+                    >
+                      <option value="Penguji 1">Penguji 1</option>
+                      <option value="Penguji 2">Penguji 2</option>
+                      <option value="Penguji 3">Penguji 3</option>
+                      <option value="Penguji 4">Penguji 4</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="manual-examiner-lecturer"
+                      className="block label-sm text-ink mb-1"
+                    >
+                      Nama Penguji
+                    </label>
+                    <select
+                      id="manual-examiner-lecturer"
+                      value={manualLecturerId}
+                      onChange={(e) => setManualLecturerId(e.target.value)}
+                      className="input-field"
+                    >
+                      {lecturers.map((lec) => (
+                        <option key={lec.id} value={lec.id}>
+                          {lec.name}
+                        </option>
+                      ))}
+                      <option value="custom">Penguji Eksternal / Ketik Manual</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="manual-examiner-status" className="block label-sm text-ink mb-1">
+                      Keputusan Penguji
+                    </label>
+                    <select
+                      id="manual-examiner-status"
+                      value={manualStatus}
+                      onChange={(e) => setManualStatus(e.target.value as ProposalDecisionStatus)}
+                      className="input-field"
+                    >
+                      <option value="Approved">Approved</option>
+                      <option value="Minor">Minor Revision</option>
+                      <option value="Major">Major Revision</option>
+                      <option value="Rejected">Rejected</option>
+                    </select>
+                  </div>
+                </div>
+
+                {manualLecturerId === 'custom' && (
+                  <div>
+                    <label
+                      htmlFor="manual-examiner-custom-name"
+                      className="block label-sm text-ink mb-1"
+                    >
+                      Nama Lengkap Penguji Eksternal
+                    </label>
+                    <input
+                      id="manual-examiner-custom-name"
+                      type="text"
+                      value={manualCustomName}
+                      onChange={(e) => setManualCustomName(e.target.value)}
+                      placeholder="Contoh: Dr. Budi Santoso, M.T."
+                      className="input-field"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label htmlFor="manual-examiner-notes" className="block label-sm text-ink mb-1">
+                    Catatan Penguji
+                  </label>
+                  <textarea
+                    id="manual-examiner-notes"
+                    rows={2}
+                    value={manualNotes}
+                    onChange={(e) => setManualNotes(e.target.value)}
+                    placeholder="Tuliskan masukan atau revisi dari dosen penguji sidang."
+                    className="textarea-field"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowManualExaminerForm(false);
+                      setEditingExaminerEvalId(null);
+                    }}
+                    className="btn-secondary"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveManualExaminerNote}
+                    className="inline-flex items-center rounded-lg border border-navy bg-surface px-3.5 py-2 label-md text-navy hover:bg-surface-subtle cursor-pointer"
+                  >
+                    {editingExaminerEvalId ? 'Perbarui Catatan Penguji' : 'Simpan Catatan Penguji'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {activeSelected.evaluations.length === 0 ? (
+              <p className="body-base text-ink-secondary pt-3">
+                Belum ada catatan dari penguji atau pembimbing lain.
+              </p>
+            ) : (
+              <div className="mt-3 divide-y divide-border border-t border-border">
+                {activeSelected.evaluations.map((ev) => (
+                  <div key={ev.id} className="py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="body-semibold text-ink">
+                        {ev.evaluatorRole} — {ev.evaluatorName}
+                      </p>
+                      <div className="flex items-center gap-2">
                         <StatusBadge status={toProposalDisplayStatus(ev.status)} />
-                      </div>
-                      <p className="body-base text-ink mt-1">{ev.notes}</p>
-                      <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                        <p className="code-meta text-ink-muted">
-                          {formatDateTimeId(ev.evaluatedAt)}
-                        </p>
-                        {ev.correctionFile && (
+                        {!isPenguji && isExaminerRole(ev.evaluatorRole) && (
                           <button
                             type="button"
-                            onClick={() => openFilePreview(submissionPdf(selected, ev.correctionFile!))}
-                            className="inline-flex items-center gap-1 label-sm text-navy hover:underline cursor-pointer"
+                            onClick={() => openEditManualExaminerForm(ev)}
+                            className="inline-flex items-center gap-1 rounded-md border border-border-strong bg-surface px-2 py-1 label-sm text-navy hover:bg-surface-subtle cursor-pointer"
                           >
-                            <Eye className="w-3.5 h-3.5 stroke-[1.5]" />
-                            Lihat Koreksi
+                            <PenLine className="w-3 h-3 stroke-[1.5]" aria-hidden="true" />
+                            Edit
                           </button>
                         )}
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
-            </details>
-          ) : undefined
-        }
-      />
+                    <p className="body-base text-ink mt-1">{ev.notes}</p>
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                      <p className="code-meta text-ink-muted">
+                        {formatDateTimeId(ev.evaluatedAt)}
+                      </p>
+                      {ev.correctionFile && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openFilePreview(submissionPdf(activeSelected, ev.correctionFile!))
+                          }
+                          className="inline-flex items-center gap-1 label-sm text-navy hover:underline cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5 stroke-[1.5]" />
+                          Lihat Koreksi
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </details>
+        ) : undefined;
+
+        return (
+          <ProposalReviewModal
+            thesis={activeSelected}
+            lecturers={lecturers}
+            onClose={() => setSelected(null)}
+            title={
+              isPenguji ? 'Tulis Review & Hasil Sidang Proposal' : 'Tulis Hasil Sidang Proposal'
+            }
+            decisionName="def-decision"
+            decision={decision}
+            onDecisionChange={setDecision}
+            notesId="def-notes"
+            notesLabel={isPenguji ? 'Catatan Evaluasi Penguji' : 'Summary Hasil Sidang'}
+            notesPlaceholder={
+              isPenguji
+                ? 'Tuliskan catatan review, kekuatan metodologi, dan poin perbaikan yang diperlukan.'
+                : 'Tuliskan summary hasil sidang secara manual atau gunakan Auto-fill Ringkasan AI.'
+            }
+            notes={notes}
+            onNotesChange={setNotes}
+            notesAction={
+              !isPenguji && activeSelected ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotes(buildDummyAdvisorSummary(activeSelected, decision));
+                    showToast('Ringkasan hasil sidang diisi otomatis dari simulasi AI');
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-2.5 py-1 label-sm text-navy hover:bg-surface-subtle cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
+                  Auto-fill Ringkasan AI
+                </button>
+              ) : undefined
+            }
+            correctionFile={correctionFile}
+            onCorrectionFileSelect={setCorrectionFile}
+            saving={saving}
+            submitLabel="Simpan Hasil Sidang"
+            onSubmit={handleSubmit}
+            onOpenPreview={openFilePreview}
+            showDefenseMeta
+            positionLabel={
+              canStep ? `${selectedIndex + 1} / ${assignedDefenses.length}` : undefined
+            }
+            hasPrev={selectedIndex > 0}
+            hasNext={selectedIndex >= 0 && selectedIndex < assignedDefenses.length - 1}
+            onPrev={
+              canStep
+                ? () => {
+                    if (selectedIndex > 0) openModal(assignedDefenses[selectedIndex - 1]);
+                  }
+                : undefined
+            }
+            onNext={
+              canStep
+                ? () => {
+                    if (selectedIndex < assignedDefenses.length - 1) {
+                      openModal(assignedDefenses[selectedIndex + 1]);
+                    }
+                  }
+                : undefined
+            }
+            topNotice={!isPenguji ? evaluationsSection : undefined}
+            bottomSection={isPenguji ? evaluationsSection : undefined}
+          />
+        );
+      })()}
     </div>
   );
 };

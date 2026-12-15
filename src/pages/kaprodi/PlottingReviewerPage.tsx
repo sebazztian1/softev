@@ -9,6 +9,7 @@ import { usePortal } from '../../context/PortalContext';
 import { ThesisRecord } from '../../types/portal';
 import { getLecturerName } from '../../utils/format';
 import { decodeQrFromImageFile, findThesisByQrScan } from '../../utils/qrScanner';
+import { toProposalDisplayStatus } from '../../utils/revision';
 
 export const PlottingReviewerPage: React.FC = () => {
   const {
@@ -438,7 +439,7 @@ export const PlottingReviewerPage: React.FC = () => {
                           {qrTarget.studentName} ({qrTarget.studentNim})
                         </p>
                       </div>
-                      <StatusBadge status={qrTarget.status} />
+                      <StatusBadge status={toProposalDisplayStatus(qrTarget.status)} />
                     </div>
 
                     <div>

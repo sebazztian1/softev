@@ -4,31 +4,26 @@ import type { ProposalDecisionStatus } from '../../types/portal';
 const DECISION_OPTIONS: ReadonlyArray<{
   value: ProposalDecisionStatus;
   label: string;
-  description: string;
   activeClass: string;
 }> = [
   {
     value: 'Approved',
     label: 'Approved',
-    description: 'Naskah proposal disetujui tanpa revisi lanjutan.',
     activeClass: 'border-success-border bg-success-soft/70',
   },
   {
     value: 'Minor',
-    label: 'Minor',
-    description: 'Perbaikan ringan pada redaksi atau detail minor proposal.',
+    label: 'Minor Revision',
     activeClass: 'border-warning-border bg-warning-soft/70',
   },
   {
     value: 'Major',
-    label: 'Major',
-    description: 'Perbaikan substantif pada metodologi atau bagian utama.',
+    label: 'Major Revision',
     activeClass: 'border-warning-border bg-warning-soft/70',
   },
   {
     value: 'Rejected',
     label: 'Rejected',
-    description: 'Proposal ditolak dan mahasiswa perlu mengajukan ulang.',
     activeClass: 'border-danger-border bg-danger-soft/70',
   },
 ];
@@ -57,7 +52,7 @@ export const ProposalDecisionRadioGroup: React.FC<ProposalDecisionRadioGroupProp
         return (
           <label
             key={option.value}
-            className={`flex items-start gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
+            className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
               checked
                 ? option.activeClass
                 : 'border-border bg-surface hover:bg-canvas'
@@ -69,14 +64,9 @@ export const ProposalDecisionRadioGroup: React.FC<ProposalDecisionRadioGroupProp
               value={option.value}
               checked={checked}
               onChange={() => onChange(option.value)}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-navy cursor-pointer"
+              className="h-4 w-4 shrink-0 accent-navy cursor-pointer"
             />
-            <span className="min-w-0">
-              <span className="block body-semibold text-ink">{option.label}</span>
-              <span className="block code-meta text-ink-secondary mt-0.5">
-                {option.description}
-              </span>
-            </span>
+            <span className="min-w-0 body-semibold text-ink">{option.label}</span>
           </label>
         );
       })}

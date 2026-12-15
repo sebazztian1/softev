@@ -1379,6 +1379,52 @@ export const SEED_PENGUJI_THESES: ThesisRecord[] = [
       },
     ],
   },
+  {
+    id: 'ta-penguji-04',
+    studentId: 'usr-mhs-penguji-04',
+    studentName: 'Evelyn Hartono',
+    studentNim: '222117118',
+    ipk: 3.84,
+    programStudi: 'S1 Sistem Informasi Bisnis',
+    semester: 'Gasal 2026/2027',
+    submissionType: 'Judul Baru',
+    title:
+      'Rancang Bangun Sistem Audit Kepatuhan API Berbasis OpenAPI dan Pengujian Kontrak Otomatis',
+    field: 'Rekayasa Perangkat Lunak',
+    tags: ['Rekayasa Perangkat Lunak', 'Sistem Terdistribusi'],
+    sksWeight: 6,
+    abstract:
+      'Penelitian ini merancang mesin validasi kontrak API otomatis terhadap spesifikasi OpenAPI guna mendeteksi regresi skema layanan sebelum rilis produksi.',
+    stage: 'Verifikasi Kaprodi',
+    status: 'Menunggu Verifikasi',
+    advisor1Id: 'lec-03',
+    advisor2Id: 'lec-02',
+    proposalReviewers: ['lec-05', 'lec-02', 'lec-03'],
+    taExaminers: [],
+    skIssued: false,
+    updatedAt: daysAgoIso(1),
+    submissions: [
+      {
+        id: 'sub-penguji-04-v1',
+        kind: 'proposal',
+        versionLabel: 'Proposal v1.0',
+        fileName: '222117118_Evelyn_Hartono_Proposal.pdf',
+        fileSize: 1984000,
+        uploadedAt: daysAgoIso(2),
+        uploadedBy: 'Evelyn Hartono',
+        summary: 'Naskah proposal siap direview oleh tim reviewer yang ditetapkan Kaprodi.',
+        hasRealBlob: false,
+        pdfTitle: 'PROPOSAL TUGAS AKHIR - EVELYN HARTONO',
+        pdfLines: [
+          'Mahasiswa: Evelyn Hartono (222117118)',
+          'Program Studi: S1 Sistem Informasi Bisnis',
+          'Judul: Rancang Bangun Sistem Audit Kepatuhan API Berbasis OpenAPI dan Pengujian Kontrak Otomatis',
+          'Penugasan Kaprodi: Dr. Rina Kusuma, S.Kom., M.T. (Tim Reviewer Proposal)',
+        ],
+      },
+    ],
+    evaluations: [],
+  },
 ];
 
 export const SEED_DOCTORAL_STUDENTS: DoctoralStudentRecord[] = [
@@ -1670,6 +1716,20 @@ export const SEED_NOTIFICATIONS: NotificationItem[] = [
     targetTab: 'sidang-proposal',
     targetSubTab: 'input-hasil',
     targetThesisId: 'ta-penguji-01',
+  },
+  {
+    id: 'notif-03d',
+    targetRole: 'dosen',
+    targetLecturerId: 'lec-05',
+    targetDosenScenario: 'penguji',
+    title: 'Penugasan Review Proposal: Evelyn Hartono',
+    message:
+      'Kaprodi menugaskan Anda untuk mereview dan menilai proposal Evelyn Hartono (222117118) pada tahap Verifikasi Kaprodi.',
+    createdAt: daysAgoIso(1),
+    read: false,
+    targetTab: 'review-proposal-penguji',
+    targetSubTab: 'assigned-proposals',
+    targetThesisId: 'ta-penguji-04',
   },
   {
     id: 'notif-04',

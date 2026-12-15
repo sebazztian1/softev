@@ -1,6 +1,7 @@
 import { LecturerProfile, PreviewFilePayload, SubmissionFile, ThesisRecord } from '../types/portal';
 import { getFileBlob } from './fileStorage';
 import { generateAcademicPdfBlob } from './pdfGenerator';
+import { toProposalDisplayLabel } from './revision';
 
 const BULAN_ID = [
   'Januari',
@@ -150,7 +151,7 @@ export function exportThesesToCsv(
     item.title,
     item.field,
     item.stage,
-    item.status,
+    toProposalDisplayLabel(item.status),
     getLecturerName(lecturers, item.advisor1Id),
     getLecturerName(lecturers, item.advisor2Id),
     ...(includeScore

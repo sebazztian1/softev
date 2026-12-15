@@ -7,7 +7,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
 import { BaaRoomSlot, ThesisRecord } from '../../types/portal';
 import { formatDateId, getLecturerName } from '../../utils/format';
-import { isRejectedStatus } from '../../utils/revision';
+import { isRejectedStatus, toProposalDisplayStatus } from '../../utils/revision';
 
 function toMinutes(hhmm: string): number {
   const [hh, mm] = hhmm.split(':').map(Number);
@@ -196,7 +196,7 @@ export const PenjadwalanSidangPage: React.FC = () => {
                     </td>
                     <td className="py-4 px-4">
                       {!item.defenseSchedule ? (
-                        <StatusBadge status={item.status} />
+                        <StatusBadge status={toProposalDisplayStatus(item.status)} />
                       ) : (
                         <div>
                           <p className="body-semibold text-ink">

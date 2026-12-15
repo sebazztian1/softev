@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Calendar, Eye, QrCode, Search, Users } from 'lucide-react';
+import { Calendar, ClipboardEdit, Eye, QrCode, Search, Users } from 'lucide-react';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
@@ -14,6 +14,7 @@ import {
   isDosenPenguji,
   isThesisAdvisor,
   isThesisExaminer,
+  isThesisProposalReviewer,
 } from '../../utils/lecturerScope';
 import {
   isApprovedStatus,
@@ -103,6 +104,25 @@ export const DosenDashboard: React.FC = () => {
   const pendingDefenseResults = assignedDefenses.filter(
     (t) => t.stage === 'Sidang Proposal',
   );
+  const assignedReviewProposals = isPenguji
+    ? theses.filter((t) => isThesisProposalReviewer(t, currentUser.id))
+    : [];
+  const pendingProposalReviews = assignedReviewProposals.filter(
+    (t) =>
+      !t.evaluations.some(
+        (ev) => ev.evaluatorId === currentUser.id && ev.stage !== 'Revisi Proposal',
+      ),
+  );
+  const sortedReviewProposals = [...assignedReviewProposals].sort((a, b) => {
+    const aDone = a.evaluations.some(
+      (ev) => ev.evaluatorId === currentUser.id && ev.stage !== 'Revisi Proposal',
+    );
+    const bDone = b.evaluations.some(
+      (ev) => ev.evaluatorId === currentUser.id && ev.stage !== 'Revisi Proposal',
+    );
+    if (aDone !== bDone) return aDone ? 1 : -1;
+    return Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
+  });
   const myDoctoralStudents = isPenguji
     ? []
     : doctoralStudents.filter((s) => !s.promoterId || s.promoterId === currentUser.id);
@@ -120,13 +140,22 @@ export const DosenDashboard: React.FC = () => {
           </p>
         </div>
         {isPenguji ? (
-          <button
-            type="button"
-            onClick={() => navigateWithContext('sidang-proposal', 'input-hasil')}
-            className="btn-primary shrink-0"
-          >
-            Tulis Hasil Sidang
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigateWithContext('review-proposal-penguji', 'assigned-proposals')}
+              className="btn-secondary"
+            >
+              Review Proposal
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateWithContext('sidang-proposal', 'input-hasil')}
+              className="btn-primary"
+            >
+              Tulis Hasil Sidang
+            </button>
+          </div>
         ) : (
           <button
             type="button"
@@ -139,12 +168,17 @@ export const DosenDashboard: React.FC = () => {
       </div>
 
       {(isPenguji
-        ? pendingDefenseResults.length > 0 || assignedDefenses.length > 0
+        ? pendingProposalReviews.length > 0 ||
+          assignedReviewProposals.length > 0 ||
+          pendingDefenseResults.length > 0 ||
+          assignedDefenses.length > 0
         : pendingReview.length > 0 || pendingRevisions.length > 0 || supervised.length > 0) && (
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-y border-border py-4">
           <dl aria-label="Tugas dosen" className="flex flex-wrap gap-x-8 gap-y-3">
             {(isPenguji
               ? [
+                  ['Proposal belum direview', pendingProposalReviews.length],
+                  ['Proposal ditugaskan Kaprodi', assignedReviewProposals.length],
                   ['Sidang perlu hasil', pendingDefenseResults.length],
                   ['Total sidang ditugaskan', assignedDefenses.length],
                 ]
@@ -403,6 +437,131 @@ export const DosenDashboard: React.FC = () => {
             </>
           )}
 
+          {isPenguji && (
+            <section
+              aria-labelledby="heading-proposal-kaprodi"
+              className="min-w-0 overflow-hidden rounded-lg border border-border bg-surface lg:col-span-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-[var(--panel-inset)] py-4">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <ClipboardEdit
+                      className="w-4 h-4 text-navy stroke-[1.75]"
+                      aria-hidden="true"
+                    />
+                    <h2 id="heading-proposal-kaprodi" className="headline-md text-ink">
+                      Proposal Ditugaskan oleh Kaprodi
+                    </h2>
+                  </div>
+                  <p className="code-meta text-ink-secondary mt-1">
+                    {assignedReviewProposals.length} proposal ({pendingProposalReviews.length} belum
+                    direview)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigateWithContext('review-proposal-penguji', 'assigned-proposals')}
+                  className="body-semibold text-navy hover:underline cursor-pointer"
+                >
+                  Lihat Semua Review
+                </button>
+              </div>
+
+              {sortedReviewProposals.length === 0 ? (
+                <EmptyState
+                  icon={ClipboardEdit}
+                  message="Belum ada proposal yang ditugaskan oleh Kaprodi kepada Anda."
+                />
+              ) : (
+                <div className="max-w-full overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-surface-subtle border-b border-border">
+                        <th className="py-2.5 px-4 label-md text-ink-secondary">Mahasiswa</th>
+                        <th className="py-2.5 px-4 label-md text-ink-secondary">
+                          Proposal &amp; Tahap
+                        </th>
+                        <th className="py-2.5 px-4 label-md text-ink-secondary">
+                          Penilaian Saya
+                        </th>
+                        <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
+                          Aksi
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {sortedReviewProposals.slice(0, 5).map((item, idx) => {
+                        const myReview = item.evaluations.find(
+                          (ev) =>
+                            ev.evaluatorId === currentUser.id && ev.stage !== 'Revisi Proposal',
+                        );
+                        const latestFile = item.submissions[0];
+
+                        return (
+                          <tr
+                            key={item.id}
+                            className={`align-top ${idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'} hover:bg-surface-subtle`}
+                          >
+                            <td className="py-3 px-4 whitespace-nowrap">
+                              <p className="body-semibold text-ink">{item.studentName}</p>
+                              <p className="font-mono code-meta text-ink-secondary">
+                                {item.studentNim}
+                              </p>
+                            </td>
+                            <td className="py-3 px-4 max-w-md">
+                              <p className="body-medium text-ink">
+                                {item.newTitle ?? item.title}
+                              </p>
+                              <p className="code-meta text-ink-secondary mt-0.5">
+                                {item.semester} · {item.programStudi} · {item.stage}
+                              </p>
+                            </td>
+                            <td className="py-3 px-4 whitespace-nowrap">
+                              {myReview ? (
+                                <StatusBadge status={toProposalDisplayStatus(myReview.status)} />
+                              ) : (
+                                <span className="inline-flex items-center rounded-full border border-border-strong bg-canvas px-2.5 py-0.5 label-sm text-ink-secondary">
+                                  Belum Direview
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 text-right whitespace-nowrap">
+                              <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                                {latestFile && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openFilePreview(submissionPdf(item, latestFile))}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 label-sm text-ink hover:bg-surface-subtle cursor-pointer"
+                                  >
+                                    <Eye className="w-3.5 h-3.5 stroke-[1.5]" aria-hidden="true" />
+                                    PDF
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    navigateWithContext(
+                                      'review-proposal-penguji',
+                                      'assigned-proposals',
+                                      item.id,
+                                    )
+                                  }
+                                  className="inline-flex items-center rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 label-sm text-navy hover:bg-surface-subtle cursor-pointer"
+                                >
+                                  {myReview ? 'Ubah Review' : 'Review & Nilai'}
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          )}
+
           {(() => {
             const defenseRows = isPenguji ? assignedDefenses : supervised;
             const sectionTitle = isPenguji
@@ -514,6 +673,14 @@ export const DosenDashboard: React.FC = () => {
                     : `${activelyAdvised.length} aktif (${supervised.length} total)`}
                 </dd>
               </div>
+              {isPenguji && (
+                <div className="py-3 flex items-center justify-between">
+                  <dt className="body-base text-ink-secondary">Proposal Ditugaskan Kaprodi</dt>
+                  <dd className="body-semibold text-ink">
+                    {assignedReviewProposals.length} proposal ({pendingProposalReviews.length} belum direview)
+                  </dd>
+                </div>
+              )}
               {!isPenguji && activeStructuralRoles.includes('promotor-s3') && (
                 <div className="py-3 flex items-center justify-between">
                   <dt className="body-base text-ink-secondary">Kandidat Doktor (S3)</dt>

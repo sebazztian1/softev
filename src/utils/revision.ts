@@ -53,6 +53,18 @@ export function toProposalDisplayStatus(
   return toProposalDecision(status);
 }
 
+/** Formats proposal decision/display statuses for user-facing labels across UI, notifications, and exports. */
+export function formatProposalStatusLabel(status: AcademicStatus): string {
+  if (status === 'Minor') return 'Minor Revision';
+  if (status === 'Major') return 'Major Revision';
+  return status;
+}
+
+/** Maps any academic status (including legacy variants) into the standardized UI label. */
+export function toProposalDisplayLabel(status: AcademicStatus): string {
+  return formatProposalStatusLabel(toProposalDisplayStatus(status));
+}
+
 export function getRevisionDetails(thesis: ThesisRecord): RevisionDetails {
   return {
     submissionType: thesis.submissionType,

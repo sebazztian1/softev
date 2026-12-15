@@ -40,6 +40,7 @@ import {
   NotificationItem,
   OfficialTemplate,
   PreviewFilePayload,
+  ProposalDecisionStatus,
   RevisionApprovalMethod,
   SubmissionFile,
   ThesisRecord,
@@ -50,10 +51,14 @@ import {
 import { deleteFileBlob, saveFileBlob } from '../utils/fileStorage';
 import { flushSync } from 'react-dom';
 import {
+  ExaminerRole,
   getDosenScenario,
+  getProposalReviewerRole,
   isDosenPenguji,
+  isExaminerRole,
 } from '../utils/lecturerScope';
 import {
+  formatProposalStatusLabel,
   getPublishedProposalResult,
   getRevisionDetails,
   isApprovedStatus,
@@ -153,6 +158,7 @@ function loadState(): PersistedState {
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
     const fallback = buildInitialState();
     const missingExaminer = !parsed.dosenAccounts?.some(account => account.id === SEED_EXAMINER_DOSEN.id);
+    const hasExistingPengujiSeed = parsed.theses?.some(t => t.id === 'ta-penguji-01') ?? false;
     const missingRevisionAccount = !parsed.studentAccounts?.some(account => account.id === SEED_REVISION_STUDENT.id);
     const mergedLecturers = parsed.lecturers
       ? Array.from(new Map([
@@ -166,7 +172,7 @@ function loadState(): PersistedState {
           ...(!parsed.studentAccounts?.some(account => account.id === SEED_LATE_REVISION_STUDENT.id) &&
           !parsed.theses.some(thesis => thesis.studentId === SEED_LATE_REVISION_STUDENT.id)
             ? [SEED_LATE_REVISION_THESIS] : []),
-          ...(missingExaminer
+          ...((missingExaminer || hasExistingPengujiSeed)
             ? SEED_PENGUJI_THESES.filter(pt => !parsed.theses?.some(t => t.id === pt.id))
             : [])]
       : fallback.theses;
@@ -185,7 +191,7 @@ function loadState(): PersistedState {
               ? { ...n, targetLecturerId: seededMatch.targetLecturerId, targetDosenScenario: seededMatch.targetDosenScenario }
               : n;
           }),
-          ...(missingExaminer
+          ...((missingExaminer || hasExistingPengujiSeed)
             ? fallback.notifications.filter(fn => fn.targetLecturerId === SEED_EXAMINER_DOSEN.id && !parsed.notifications?.some(n => n.id === fn.id))
             : []),
         ]
@@ -340,6 +346,27 @@ interface PortalContextValue {
     notes: string,
     correctionFile?: File | null,
   ) => Promise<void>;
+  addManualExaminerEvaluation: (
+    thesisId: string,
+    payload: {
+      evaluatorId: string;
+      evaluatorName: string;
+      evaluatorRole: ExaminerRole;
+      status: ProposalDecisionStatus;
+      notes: string;
+    },
+  ) => boolean;
+  updateManualExaminerEvaluation: (
+    thesisId: string,
+    evaluationId: string,
+    payload: {
+      evaluatorId: string;
+      evaluatorName: string;
+      evaluatorRole: ExaminerRole;
+      status: ProposalDecisionStatus;
+      notes: string;
+    },
+  ) => void;
   saveProposalReviewers: (thesisId: string, reviewerIds: string[]) => void;
   saveTaExaminers: (thesisId: string, examinerIds: string[]) => boolean;
   issueSkForThesis: (thesisId: string) => void;
@@ -902,19 +929,14 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       correctionFile,
       notes,
       dosen.name,
-      'Catatan Koreksi Dosen',
+      isDosenPenguji(dosen) ? 'Catatan Koreksi Penguji' : 'Catatan Koreksi Dosen',
     );
 
     setState((prev) => {
       const target = prev.theses.find((t) => t.id === thesisId);
       if (!target) return prev;
 
-      const evaluatorRole =
-        target.advisor1Id === dosen.id
-          ? 'Pembimbing 1'
-          : target.advisor2Id === dosen.id
-            ? 'Pembimbing 2'
-            : 'Penguji 1';
+      const evaluatorRole = getProposalReviewerRole(target, dosen.id);
 
       const newEval: EvaluationRecord = {
         id: `eval-${Date.now()}`,
@@ -957,11 +979,12 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           : item,
       );
 
+      const decisionLabel = formatProposalStatusLabel(decision);
       const notifs = pushNotification(
         prev.notifications,
         'mahasiswa',
-        `Pembaruan Evaluasi: ${decision}`,
-        `${dosen.name} memberikan status "${decision}" pada berkas Anda.`,
+        `Pembaruan Evaluasi: ${decisionLabel}`,
+        `${dosen.name} memberikan status "${decisionLabel}" pada berkas Anda.`,
         needsRevision(decision) ? 'upload-revisi' : 'hasil-sidang',
       );
 
@@ -1208,11 +1231,12 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           : item,
       );
 
+      const decisionLabel = formatProposalStatusLabel(decision);
       const notifs = pushNotification(
         prev.notifications,
         'mahasiswa',
         'Hasil Sidang Proposal Telah Dirilis',
-        `${dosen.name} menetapkan keputusan "${decision}" pada hasil sidang proposal Anda.`,
+        `${dosen.name} menetapkan keputusan "${decisionLabel}" pada hasil sidang proposal Anda.`,
         'hasil-sidang',
       );
 
@@ -1223,7 +1247,102 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       };
     });
 
-    showToast(`Hasil sidang proposal (${decision}) berhasil disimpan`);
+    showToast(`Hasil sidang proposal (${formatProposalStatusLabel(decision)}) berhasil disimpan`);
+  };
+
+  const addManualExaminerEvaluation = (
+    thesisId: string,
+    payload: {
+      evaluatorId: string;
+      evaluatorName: string;
+      evaluatorRole: ExaminerRole;
+      status: ProposalDecisionStatus;
+      notes: string;
+    },
+  ): boolean => {
+    const existing = latestState.current.theses.find((t) => t.id === thesisId);
+    if (!existing) return false;
+    const examinerCount = existing.evaluations.filter((ev) => isExaminerRole(ev.evaluatorRole)).length;
+    if (examinerCount >= 4) {
+      showToast('Maksimal 4 catatan penguji untuk setiap sidang proposal.', 'error');
+      return false;
+    }
+
+    const evaluatedAt = new Date().toISOString();
+    setState((prev) => {
+      const target = prev.theses.find((t) => t.id === thesisId);
+      if (!target) return prev;
+      if (target.evaluations.filter((ev) => isExaminerRole(ev.evaluatorRole)).length >= 4) {
+        return prev;
+      }
+      const evalRecord: EvaluationRecord = {
+        id: `eval-manual-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        evaluatorId: payload.evaluatorId,
+        evaluatorName: payload.evaluatorName,
+        evaluatorRole: payload.evaluatorRole,
+        stage: 'Sidang Proposal',
+        status: payload.status,
+        notes: payload.notes,
+        evaluatedAt,
+      };
+      return {
+        ...prev,
+        theses: prev.theses.map((item) =>
+          item.id === thesisId
+            ? {
+                ...item,
+                updatedAt: evaluatedAt,
+                evaluations: [evalRecord, ...item.evaluations],
+              }
+            : item,
+        ),
+      };
+    });
+    showToast(`Catatan ${payload.evaluatorRole} (${payload.evaluatorName}) berhasil ditambahkan`);
+    return true;
+  };
+
+  const updateManualExaminerEvaluation = (
+    thesisId: string,
+    evaluationId: string,
+    payload: {
+      evaluatorId: string;
+      evaluatorName: string;
+      evaluatorRole: ExaminerRole;
+      status: ProposalDecisionStatus;
+      notes: string;
+    },
+  ) => {
+    const evaluatedAt = new Date().toISOString();
+    setState((prev) => {
+      const target = prev.theses.find((t) => t.id === thesisId);
+      if (!target) return prev;
+      return {
+        ...prev,
+        theses: prev.theses.map((item) =>
+          item.id === thesisId
+            ? {
+                ...item,
+                updatedAt: evaluatedAt,
+                evaluations: item.evaluations.map((ev) =>
+                  ev.id === evaluationId
+                    ? {
+                        ...ev,
+                        evaluatorId: payload.evaluatorId,
+                        evaluatorName: payload.evaluatorName,
+                        evaluatorRole: payload.evaluatorRole,
+                        status: payload.status,
+                        notes: payload.notes,
+                        evaluatedAt,
+                      }
+                    : ev,
+                ),
+              }
+            : item,
+        ),
+      };
+    });
+    showToast(`Catatan ${payload.evaluatorRole} (${payload.evaluatorName}) berhasil diperbarui`);
   };
 
   const saveProposalReviewers = (thesisId: string, reviewerIds: string[]) => {
@@ -1253,6 +1372,21 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         target.advisor1Id || capped[0],
         'pembimbing',
       );
+      for (const pengujiAcc of prev.dosenAccounts.filter(
+        (acc) => isDosenPenguji(acc) && capped.includes(acc.id),
+      )) {
+        notifs = pushNotification(
+          notifs,
+          'dosen',
+          `Penugasan Review Proposal: ${target.studentName}`,
+          `Kaprodi menugaskan Anda pada tim reviewer (${capped.length} dosen) untuk mereview dan menilai proposal "${target.newTitle ?? target.title}".`,
+          'review-proposal-penguji',
+          'assigned-proposals',
+          thesisId,
+          pengujiAcc.id,
+          'penguji',
+        );
+      }
       notifs = pushNotification(
         notifs,
         'mahasiswa',
@@ -1720,6 +1854,8 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     approveRevision,
     approveRevisionByQr,
     submitDefenseScore,
+    addManualExaminerEvaluation,
+    updateManualExaminerEvaluation,
     saveProposalReviewers,
     saveTaExaminers,
     issueSkForThesis,

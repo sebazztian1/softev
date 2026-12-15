@@ -9,6 +9,7 @@ import { isDosenPenguji } from './utils/lecturerScope';
 import { LoginPage } from './pages/LoginPage';
 import { DosenDashboard } from './pages/dosen/DosenDashboard';
 import { DosenRekomendasiPage } from './pages/dosen/DosenRekomendasiPage';
+import { PengujiReviewProposalPage } from './pages/dosen/PengujiReviewProposalPage';
 import { PromotorS3Page } from './pages/dosen/PromotorS3Page';
 import { SidangPenilaianPage } from './pages/dosen/SidangPenilaianPage';
 import { SinkronisasiJadwalPage } from './pages/dosen/SinkronisasiJadwalPage';
@@ -83,6 +84,8 @@ const PortalShell: React.FC = () => {
       switch (activeTab) {
         case 'tulis-review':
           return penguji ? <DosenDashboard /> : <TulisReviewPage />;
+        case 'review-proposal-penguji':
+          return penguji ? <PengujiReviewProposalPage /> : <DosenDashboard />;
         case 'sidang-proposal':
           return <SidangPenilaianPage />;
         case 'rekomendasi-judul':

@@ -8,6 +8,7 @@ import {
   isMajorRevisionStatus,
   isMinorRevisionStatus,
   isRejectedStatus,
+  toProposalDisplayStatus,
 } from '../../utils/revision';
 
 export const LaporanKaprodiPage: React.FC = () => {
@@ -223,7 +224,7 @@ export const LaporanKaprodiPage: React.FC = () => {
                       <p className="code-meta text-ink-secondary">{evaluation.evaluatorRole}</p>
                     </td>
                     <td className="py-4 px-4">
-                      <StatusBadge status={evaluation.status} />
+                      <StatusBadge status={toProposalDisplayStatus(evaluation.status)} />
                     </td>
                     <td className="py-4 px-4 body-base text-ink max-w-md">
                       {evaluation.notes}
@@ -249,16 +250,16 @@ export const LaporanKaprodiPage: React.FC = () => {
                       Diunggah
                     </th>
                     <th className="py-2.5 px-4 label-md text-success text-right">
-                      Diterima
+                      Approved
                     </th>
                     <th className="py-2.5 px-4 label-md text-warning text-right">
-                      Diperbaiki
+                      Minor Revision
                     </th>
                     <th className="py-2.5 px-4 label-md text-warning text-right">
-                      Bersyarat
+                      Major Revision
                     </th>
                     <th className="py-2.5 px-4 label-md text-danger text-right">
-                      Ditolak
+                      Rejected
                     </th>
                     <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
                       File PDF
@@ -316,7 +317,7 @@ export const LaporanKaprodiPage: React.FC = () => {
                           <p className="font-mono code-meta text-ink-secondary">{item.studentNim}</p>
                         </td>
                         <td className="py-3 px-4">
-                          <StatusBadge status={item.status} />
+                          <StatusBadge status={toProposalDisplayStatus(item.status)} />
                         </td>
                         <td className="py-3 px-4 code-meta text-ink">
                           {item.skIssued ? 'SK Sudah Diterbitkan' : 'Belum Diterbitkan'}
