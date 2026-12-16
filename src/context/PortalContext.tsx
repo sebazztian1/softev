@@ -339,6 +339,7 @@ interface PortalContextValue {
     decision: 'Diterima' | 'Ditolak',
     notes: string,
     method?: RevisionApprovalMethod,
+    options?: { signaturePngDataUrl?: string; useAiAutoPlacement?: boolean },
   ) => Promise<boolean>;
   approveRevisionByQr: (
     qrTokenOrThesisId: string,
@@ -1008,6 +1009,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     decision: 'Diterima' | 'Ditolak',
     notes: string,
     method: RevisionApprovalMethod = 'qr-opsional',
+    options?: { signaturePngDataUrl?: string; useAiAutoPlacement?: boolean },
   ): Promise<boolean> => {
     const target = findThesisByQrScan(state.theses, thesisIdOrQrToken);
     if (!target) {
@@ -1066,6 +1068,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             submissionPdf(target, sourceSubmission),
             false,
           );
+          const useAiAutoPlacement = options?.useAiAutoPlacement ?? method === 'qr-opsional';
           const signedBlob = await createSignedRevisionPdf({
             sourceBlob,
             proposalTitle: target.newTitle ?? target.title,
@@ -1078,6 +1081,8 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             signedAtIso,
             notes,
             approvalMethod: method,
+            signaturePngDataUrl: options?.signaturePngDataUrl,
+            useAiAutoPlacement,
           });
           const signedFileId = `ttd-${Date.now()}`;
           await saveFileBlob(signedFileId, signedBlob);
@@ -1089,8 +1094,9 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             fileSize: signedBlob.size,
             uploadedAt: signedAtIso,
             uploadedBy: actor.name,
-            summary:
-              method === 'qr-opsional'
+            summary: options?.signaturePngDataUrl
+              ? `Dokumen disahkan melalui QR dan TTD PNG ${actor.name} disematkan otomatis oleh AI (simulasi).`
+              : method === 'qr-opsional'
                 ? `Dokumen disahkan dan dibubuhi TTD elektronik otomatis melalui pemindaian QR oleh ${actor.name}.`
                 : `Dokumen disahkan dan dibubuhi TTD elektronik oleh ${actor.name}.`,
             hasRealBlob: true,

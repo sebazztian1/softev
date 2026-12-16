@@ -1,5 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Camera, CheckCircle2, Eye, FileCheck2, PenLine, QrCode, Upload, XCircle } from 'lucide-react';
+import {
+  Camera,
+  CheckCircle2,
+  Download,
+  Eye,
+  FileCheck2,
+  ImageUp,
+  PenLine,
+  QrCode,
+  Sparkles,
+  Trash2,
+  Upload,
+  XCircle,
+} from 'lucide-react';
 import { AlertBanner } from '../../components/ui/AlertBanner';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ProposalReviewModal } from '../../components/ui/ProposalReviewModal';
@@ -11,7 +24,7 @@ import {
   RevisionApprovalMethod,
   ThesisRecord,
 } from '../../types/portal';
-import { formatDateId } from '../../utils/format';
+import { downloadPdfPayload, formatDateId, submissionPdf } from '../../utils/format';
 import { isThesisAdvisor } from '../../utils/lecturerScope';
 import { decodeQrFromImageFile, decodeQrFromVideo, findThesisByQrScan } from '../../utils/qrScanner';
 import {
@@ -20,6 +33,13 @@ import {
   toProposalDisplayLabel,
   toProposalDisplayStatus,
 } from '../../utils/revision';
+import {
+  loadLecturerSignaturePng,
+  readAndValidatePngSignature,
+  removeLecturerSignaturePng,
+  saveLecturerSignaturePng,
+  SavedSignaturePng,
+} from '../../utils/signatureStorage';
 
 export const TulisReviewPage: React.FC = () => {
   const {
@@ -55,9 +75,19 @@ export const TulisReviewPage: React.FC = () => {
   const [approvingRevision, setApprovingRevision] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraMessage, setCameraMessage] = useState<string | null>(null);
+  const [signaturePng, setSignaturePng] = useState<SavedSignaturePng | null>(() =>
+    currentUser ? loadLecturerSignaturePng(currentUser.id) : null,
+  );
+  const [aiPlacementStatus, setAiPlacementStatus] = useState<string | null>(null);
+  const [lastAiStampedId, setLastAiStampedId] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const scanTimerRef = useRef<number | null>(null);
   const qrFileInputRef = useRef<HTMLInputElement | null>(null);
+  const signatureInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setSignaturePng(currentUser ? loadLecturerSignaturePng(currentUser.id) : null);
+  }, [currentUser?.id]);
 
   const revisionTarget = useMemo(
     () => theses.find((t) => t.id === selectedRevisionId) ?? null,
@@ -172,6 +202,59 @@ export const TulisReviewPage: React.FC = () => {
     }
   };
 
+  const handleSignaturePngSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !currentUser) return;
+    try {
+      const saved = await readAndValidatePngSignature(file);
+      saveLecturerSignaturePng(currentUser.id, saved);
+      setSignaturePng(saved);
+      showToast('Gambar TTD PNG berhasil diunggah dan siap disematkan otomatis oleh AI');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Gambar TTD PNG gagal diproses.',
+        'error',
+      );
+    }
+  };
+
+  const handleRemoveSignaturePng = () => {
+    if (!currentUser) return;
+    removeLecturerSignaturePng(currentUser.id);
+    setSignaturePng(null);
+    showToast('Gambar TTD PNG dihapus');
+  };
+
+  const runQrApproveWithAiPlaceholder = async (targetId: string) => {
+    setApprovingRevision(true);
+    setAiPlacementStatus(
+      signaturePng
+        ? 'AI Auto-Placement (Simulasi): Memindai QR proposal dan menempelkan TTD PNG dosen ke PDF secara otomatis...'
+        : 'AI Auto-Placement (Simulasi): Memindai QR proposal dan menempelkan TTD elektronik ke PDF secara otomatis...',
+    );
+    try {
+      await new Promise((resolve) => window.setTimeout(resolve, 350));
+      const approved = await approveRevision(
+        targetId,
+        'Diterima',
+        revisionNotes.trim() ||
+          'Revisi disetujui otomatis melalui pemindaian QR proposal dengan penempatan TTD AI (simulasi).',
+        'qr-opsional',
+        {
+          signaturePngDataUrl: signaturePng?.dataUrl,
+          useAiAutoPlacement: true,
+        },
+      );
+      if (approved) {
+        setLastAiStampedId(targetId);
+      }
+    } finally {
+      setAiPlacementStatus(null);
+      setApprovingRevision(false);
+    }
+  };
+
   const handleScannedQrValue = async (scannedValue: string, autoStamp = true) => {
     const found = findThesisByQrScan(revisionCandidates, scannedValue);
     if (!found) {
@@ -183,19 +266,34 @@ export const TulisReviewPage: React.FC = () => {
     handleStopCamera();
 
     if (autoStamp) {
-      setApprovingRevision(true);
-      try {
-        await approveRevision(
-          found.id,
-          'Diterima',
-          revisionNotes.trim() ||
-            'Revisi disetujui otomatis dan dibubuhi TTD digital melalui pemindaian QR proposal.',
-          'qr-opsional',
-        );
-      } finally {
-        setApprovingRevision(false);
-      }
+      await runQrApproveWithAiPlaceholder(found.id);
     }
+  };
+
+  const handleSimulateQrScan = async (explicitTarget?: ThesisRecord) => {
+    const candidate =
+      explicitTarget ??
+      (revisionTarget?.revisionQrToken ? revisionTarget : null) ??
+      revisionCandidates.find((c) => Boolean(c.revisionQrToken) && !isApprovedStatus(c.status)) ??
+      revisionCandidates.find((c) => Boolean(c.revisionQrToken));
+    if (!candidate) {
+      showToast('Belum ada proposal revisi dengan QR untuk disimulasikan.', 'error');
+      return;
+    }
+    setApprovalMethod('qr-opsional');
+    setSelectedRevisionId(candidate.id);
+    handleStopCamera();
+    await runQrApproveWithAiPlaceholder(candidate.id);
+  };
+
+  const handleDownloadSignedPdf = (thesis: ThesisRecord) => {
+    const latest = thesis.submissions[0];
+    if (!latest) {
+      showToast('Berkas proposal belum tersedia untuk diunduh.', 'error');
+      return;
+    }
+    void downloadPdfPayload(submissionPdf(thesis, latest), false);
+    showToast(`Mengunduh ${latest.fileName}`);
   };
 
   const handleQrImageSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -259,12 +357,19 @@ export const TulisReviewPage: React.FC = () => {
 
     setApprovingRevision(true);
     try {
-      await approveRevision(
+      const ok = await approveRevision(
         revisionTarget.id,
         choice,
         revisionNotes.trim() || defaultNote,
         approvalMethod,
+        {
+          signaturePngDataUrl: signaturePng?.dataUrl,
+          useAiAutoPlacement: approvalMethod === 'qr-opsional',
+        },
       );
+      if (ok && choice === 'Diterima' && approvalMethod === 'qr-opsional') {
+        setLastAiStampedId(revisionTarget.id);
+      }
     } finally {
       setApprovingRevision(false);
     }
@@ -424,7 +529,106 @@ export const TulisReviewPage: React.FC = () => {
             />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Method Selector, Verification Panel & Target Detail (7 cols) */}
+              {/* Revision Candidate List (5 cols - Left) */}
+              <div className="lg:col-span-5">
+                <div className="rounded-lg border border-border bg-surface overflow-hidden">
+                  <div className="px-[var(--panel-inset)] py-4 border-b border-border bg-canvas">
+                    <h3 className="headline-sm text-ink">Daftar QR Revisi per Proposal</h3>
+                  </div>
+                  {revisionCandidates.length === 0 ? (
+                    <EmptyState message="Belum ada pengajuan revisi proposal mahasiswa." />
+                  ) : (
+                    <div className="divide-y divide-border">
+                      {revisionCandidates.map((cand) => {
+                        const proposalTitle = cand.newTitle ?? cand.title;
+                        const latestRevLabel =
+                          cand.submissions.find((s) => s.kind === 'revisi')?.versionLabel ??
+                          'Revisi';
+                        return (
+                          <div key={cand.id} className="p-4 flex items-start gap-4">
+                            {cand.revisionQrToken ? (
+                              <QrCodeSvg
+                                value={cand.revisionQrToken}
+                                size={68}
+                                label={`QR Pengesahan Proposal ${proposalTitle}`}
+                              />
+                            ) : (
+                              <div className="w-[68px] h-[68px] shrink-0 rounded-lg border border-border bg-canvas flex items-center justify-center">
+                                <PenLine className="w-5 h-5 text-ink-muted stroke-[1.5]" />
+                              </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="body-semibold text-ink line-clamp-2">
+                                  {proposalTitle}
+                                </p>
+                                <StatusBadge status={toProposalDisplayStatus(cand.status)} />
+                              </div>
+                              <p className="code-meta text-ink-secondary mt-0.5">
+                                {cand.studentName} ({cand.studentNim}) · {latestRevLabel}
+                              </p>
+                              {isApprovedStatus(cand.status) && cand.revisionApprovalMethod && (
+                                <p className="code-meta text-success mt-0.5">
+                                  Disahkan:{' '}
+                                  {cand.revisionApprovalMethod === 'qr-opsional'
+                                    ? 'QR Proposal (TTD PDF)'
+                                    : 'TTD Dosen (TTD PDF)'}
+                                </p>
+                              )}
+                              <div className="flex flex-wrap items-center gap-3 mt-2">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    handleSelectMethod('ttd-dosen');
+                                    setSelectedRevisionId(cand.id);
+                                  }}
+                                  className="label-md text-navy hover:underline cursor-pointer"
+                                >
+                                  Pilih (TTD Dosen)
+                                </button>
+                                {cand.revisionQrToken && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        handleSelectMethod('qr-opsional');
+                                        setSelectedRevisionId(cand.id);
+                                      }}
+                                      className="label-md text-navy hover:underline cursor-pointer"
+                                    >
+                                      Pilih untuk QR
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={approvingRevision}
+                                      onClick={() => void handleSimulateQrScan(cand)}
+                                      className="label-md text-navy hover:underline cursor-pointer disabled:opacity-50"
+                                    >
+                                      Simulasikan Scan QR
+                                    </button>
+                                  </>
+                                )}
+                                {cand.submissions[0]?.fileName.includes('_TTD_Disahkan') && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDownloadSignedPdf(cand)}
+                                    className="inline-flex items-center gap-1 label-md text-success hover:underline cursor-pointer"
+                                  >
+                                    <Download className="w-3.5 h-3.5 stroke-[1.5]" />
+                                    Unduh PDF TTD
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Method Selector, Verification Panel & Target Detail (7 cols - Right) */}
               <div className="lg:col-span-7 space-y-5">
                 <div
                   role="radiogroup"
@@ -510,6 +714,73 @@ export const TulisReviewPage: React.FC = () => {
                   </div>
                 ) : (
                   <div className="rounded-lg border border-border bg-canvas p-5 space-y-4">
+                    {/* Lecturer PNG Signature Upload Box */}
+                    <div className="rounded-lg border border-border bg-surface p-4 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <ImageUp className="w-4 h-4 text-navy stroke-[1.5]" />
+                            <h3 className="label-md text-ink">Tanda Tangan Dosen (.PNG)</h3>
+                            <span className="label-sm rounded-full border border-border-strong bg-canvas px-2 py-0.5 text-ink-secondary">
+                              AI Auto-Placement (Placeholder)
+                            </span>
+                          </div>
+                          <p className="code-meta text-ink-secondary mt-1">
+                            Unggah gambar tanda tangan berformat PNG. Saat QR disimulasikan atau dipindai, AI menempatkan gambar TTD ini otomatis pada dokumen proposal mahasiswa.
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <input
+                            ref={signatureInputRef}
+                            id="dosen-signature-png"
+                            type="file"
+                            accept="image/png"
+                            onChange={(e) => void handleSignaturePngSelected(e)}
+                            className="sr-only"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => signatureInputRef.current?.click()}
+                            disabled={approvingRevision}
+                            className="btn-secondary"
+                          >
+                            <Upload className="w-4 h-4 stroke-[1.5]" />
+                            {signaturePng ? 'Ganti PNG TTD' : 'Unggah PNG TTD'}
+                          </button>
+                          {signaturePng && (
+                            <button
+                              type="button"
+                              onClick={handleRemoveSignaturePng}
+                              disabled={approvingRevision}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-danger-border bg-surface px-3 py-2 label-md text-danger hover:bg-danger-soft cursor-pointer disabled:opacity-50"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 stroke-[1.5]" />
+                              Hapus TTD
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {signaturePng && (
+                        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-canvas p-3">
+                          <div className="rounded-md border border-border bg-white px-3 py-2 shrink-0">
+                            <img
+                              src={signaturePng.dataUrl}
+                              alt="Pratinjau TTD PNG dosen"
+                              className="h-12 w-auto max-w-[180px] object-contain"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="body-semibold text-ink truncate">{signaturePng.fileName}</p>
+                            <p className="code-meta text-success mt-0.5">
+                              TTD PNG siap ditempel otomatis ke PDF proposal saat scan QR disimulasikan.
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex flex-wrap items-center gap-2">
                         <QrCode className="w-5 h-5 text-navy stroke-[1.5]" />
@@ -541,7 +812,7 @@ export const TulisReviewPage: React.FC = () => {
                             type="button"
                             onClick={() => void handleStartCamera()}
                             disabled={approvingRevision}
-                            className="btn-primary"
+                            className="btn-secondary"
                           >
                             <Camera className="w-4 h-4 stroke-[1.5]" />
                             Aktifkan Kamera Scanner
@@ -555,8 +826,26 @@ export const TulisReviewPage: React.FC = () => {
                             Matikan Kamera
                           </button>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => void handleSimulateQrScan()}
+                          disabled={approvingRevision}
+                          className="btn-primary"
+                        >
+                          <Sparkles className="w-4 h-4 stroke-[1.5]" />
+                          {approvingRevision ? 'AI Memproses TTD...' : 'Simulasikan Scan QR'}
+                        </button>
                       </div>
                     </div>
+
+                    {aiPlacementStatus && (
+                      <div
+                        role="status"
+                        className="rounded-lg border border-info-border bg-info-soft/70 px-4 py-3 text-sm text-navy font-medium"
+                      >
+                        {aiPlacementStatus}
+                      </div>
+                    )}
 
                     {cameraActive && (
                       <div className="rounded-lg border border-border-strong bg-black overflow-hidden">
@@ -575,7 +864,7 @@ export const TulisReviewPage: React.FC = () => {
                     )}
 
                     <p className="code-meta text-ink-secondary">
-                      Pindai kode QR pada halaman revisi mahasiswa lewat kamera atau unggah gambar QR. Setelah QR proposal terbaca, persetujuan langsung memproses TTD elektronik pada berkas PDF proposal terkait.
+                      Pindai kode QR pada halaman revisi mahasiswa lewat kamera, unggah gambar QR, atau klik Simulasikan Scan QR. AI simulasi akan menempatkan TTD PNG dosen pada dokumen proposal sehingga berkas ber-TTD dapat langsung diunduh.
                     </p>
                   </div>
                 )}
@@ -609,33 +898,66 @@ export const TulisReviewPage: React.FC = () => {
                     </div>
 
                     {revisionTarget.submissions[0] && (
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-border bg-canvas p-4">
-                        <div className="min-w-0">
-                          <p className="body-semibold text-ink truncate">
-                            {revisionTarget.submissions[0].fileName}
-                          </p>
-                          <p className="code-meta text-ink-secondary mt-0.5">
-                            {revisionTarget.submissions[0].summary}
-                          </p>
+                      <div className="space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-border bg-canvas p-4">
+                          <div className="min-w-0">
+                            <p className="body-semibold text-ink truncate">
+                              {revisionTarget.submissions[0].fileName}
+                            </p>
+                            <p className="code-meta text-ink-secondary mt-0.5">
+                              {revisionTarget.submissions[0].summary}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const latest = revisionTarget.submissions[0];
+                                openFilePreview({
+                                  id: latest.id,
+                                  fileName: latest.fileName,
+                                  title: latest.pdfTitle ?? latest.versionLabel,
+                                  subtitle: `${revisionTarget.studentName} (${revisionTarget.studentNim})`,
+                                  lines: latest.pdfLines ?? [`Ringkasan: ${latest.summary}`],
+                                  hasRealBlob: latest.hasRealBlob,
+                                });
+                              }}
+                              className="btn-secondary"
+                            >
+                              <Eye className="w-4 h-4 stroke-[1.5]" />
+                              Pratinjau Revisi
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadSignedPdf(revisionTarget)}
+                              className="btn-secondary"
+                            >
+                              <Download className="w-4 h-4 stroke-[1.5]" />
+                              {revisionTarget.submissions[0].fileName.includes('_TTD_Disahkan')
+                                ? 'Unduh Proposal Ber-TTD'
+                                : 'Unduh PDF'}
+                            </button>
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const latest = revisionTarget.submissions[0];
-                            openFilePreview({
-                              id: latest.id,
-                              fileName: latest.fileName,
-                              title: latest.pdfTitle ?? latest.versionLabel,
-                              subtitle: `${revisionTarget.studentName} (${revisionTarget.studentNim})`,
-                              lines: latest.pdfLines ?? [`Ringkasan: ${latest.summary}`],
-                              hasRealBlob: latest.hasRealBlob,
-                            });
-                          }}
-                          className="btn-secondary shrink-0"
-                        >
-                          <Eye className="w-4 h-4 stroke-[1.5]" />
-                          Pratinjau Revisi
-                        </button>
+
+                        {(lastAiStampedId === revisionTarget.id ||
+                          revisionTarget.submissions[0].fileName.includes('_TTD_Disahkan')) && (
+                          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-success-border bg-success-soft/60 px-4 py-3">
+                            <p className="code-meta text-success font-medium">
+                              {signaturePng
+                                ? 'AI Auto-Placement (Simulasi) telah menambahkan gambar TTD PNG dosen dan lembar pengesahan ke PDF proposal.'
+                                : 'AI Auto-Placement (Simulasi) telah menambahkan TTD elektronik ke PDF proposal.'}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadSignedPdf(revisionTarget)}
+                              className="inline-flex items-center gap-1.5 rounded-md border border-success-border bg-surface px-3 py-1.5 label-md text-success hover:bg-success-soft cursor-pointer shrink-0"
+                            >
+                              <Download className="w-3.5 h-3.5 stroke-[1.5]" />
+                              Download File Ber-TTD
+                            </button>
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -682,90 +1004,11 @@ export const TulisReviewPage: React.FC = () => {
                     icon={approvalMethod === 'qr-opsional' ? QrCode : PenLine}
                     message={
                       approvalMethod === 'qr-opsional'
-                        ? 'Aktifkan kamera scanner, unggah gambar QR, atau pilih QR proposal di sebelah kanan untuk mengesahkan revisi dan membubuhkan TTD ke PDF.'
+                        ? 'Aktifkan kamera scanner, unggah gambar QR, atau pilih QR proposal di sebelah kiri untuk mengesahkan revisi dan membubuhkan TTD ke PDF.'
                         : 'Pilih proposal revisi dari daftar untuk memberikan persetujuan langsung dan membubuhkan TTD dosen ke PDF.'
                     }
                   />
                 )}
-              </div>
-
-              {/* Revision Candidate List (5 cols) */}
-              <div className="lg:col-span-5">
-                <div className="rounded-lg border border-border bg-surface overflow-hidden">
-                  <div className="px-[var(--panel-inset)] py-4 border-b border-border bg-canvas">
-                    <h3 className="headline-sm text-ink">Daftar QR Revisi per Proposal</h3>
-                  </div>
-                  {revisionCandidates.length === 0 ? (
-                    <EmptyState message="Belum ada pengajuan revisi proposal mahasiswa." />
-                  ) : (
-                    <div className="divide-y divide-border">
-                      {revisionCandidates.map((cand) => {
-                        const proposalTitle = cand.newTitle ?? cand.title;
-                        const latestRevLabel =
-                          cand.submissions.find((s) => s.kind === 'revisi')?.versionLabel ??
-                          'Revisi';
-                        return (
-                          <div key={cand.id} className="p-4 flex items-start gap-4">
-                            {cand.revisionQrToken ? (
-                              <QrCodeSvg
-                                value={cand.revisionQrToken}
-                                size={68}
-                                label={`QR Pengesahan Proposal ${proposalTitle}`}
-                              />
-                            ) : (
-                              <div className="w-[68px] h-[68px] shrink-0 rounded-lg border border-border bg-canvas flex items-center justify-center">
-                                <PenLine className="w-5 h-5 text-ink-muted stroke-[1.5]" />
-                              </div>
-                            )}
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="body-semibold text-ink line-clamp-2">
-                                  {proposalTitle}
-                                </p>
-                                <StatusBadge status={toProposalDisplayStatus(cand.status)} />
-                              </div>
-                              <p className="code-meta text-ink-secondary mt-0.5">
-                                {cand.studentName} ({cand.studentNim}) · {latestRevLabel}
-                              </p>
-                              {isApprovedStatus(cand.status) && cand.revisionApprovalMethod && (
-                                <p className="code-meta text-success mt-0.5">
-                                  Disahkan:{' '}
-                                  {cand.revisionApprovalMethod === 'qr-opsional'
-                                    ? 'QR Proposal (TTD PDF)'
-                                    : 'TTD Dosen (TTD PDF)'}
-                                </p>
-                              )}
-                              <div className="flex flex-wrap items-center gap-3 mt-2">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    handleSelectMethod('ttd-dosen');
-                                    setSelectedRevisionId(cand.id);
-                                  }}
-                                  className="label-md text-navy hover:underline cursor-pointer"
-                                >
-                                  Pilih (TTD Dosen)
-                                </button>
-                                {cand.revisionQrToken && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      handleSelectMethod('qr-opsional');
-                                      setSelectedRevisionId(cand.id);
-                                    }}
-                                    className="label-md text-navy hover:underline cursor-pointer"
-                                  >
-                                    Pilih untuk QR
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
               </div>
             </div>
           </div>

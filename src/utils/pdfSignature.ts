@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, PDFImage, StandardFonts, rgb } from 'pdf-lib';
 import type { EvaluationRecord, RevisionApprovalMethod, ThesisRecord } from '../types/portal';
 import { formatDateTimeId } from './format';
 import { generateAcademicPdfBlob } from './pdfGenerator';
@@ -65,11 +65,42 @@ export interface SignedRevisionPdfParams {
   signedAtIso: string;
   notes: string;
   approvalMethod: RevisionApprovalMethod;
+  signaturePngDataUrl?: string;
+  useAiAutoPlacement?: boolean;
+}
+
+function dataUrlToUint8Array(dataUrl: string): Uint8Array | null {
+  const commaIdx = dataUrl.indexOf(',');
+  if (commaIdx < 0) return null;
+  const header = dataUrl.slice(0, commaIdx).toLowerCase();
+  if (!header.startsWith('data:image/png')) return null;
+  try {
+    const binary = atob(dataUrl.slice(commaIdx + 1));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+function fitInsideBox(
+  imgW: number,
+  imgH: number,
+  maxW: number,
+  maxH: number,
+): { width: number; height: number } {
+  if (imgW <= 0 || imgH <= 0) return { width: maxW, height: maxH };
+  const scale = Math.min(maxW / imgW, maxH / imgH);
+  return { width: imgW * scale, height: imgH * scale };
 }
 
 /**
- * Loads the student's proposal/revision PDF and appends an electronic approval
- * and signature sheet stamped with signer metadata (without exposing raw QR tokens).
+ * Loads the student's proposal/revision PDF, optionally stamps the lecturer's PNG
+ * signature via local AI auto-placement onto the last proposal page, and appends
+ * an electronic endorsement sheet.
  */
 export async function createSignedRevisionPdf(
   params: SignedRevisionPdfParams,
@@ -87,10 +118,21 @@ export async function createSignedRevisionPdf(
     pdfDoc = await PDFDocument.load(await fallbackBlob.arrayBuffer());
   }
 
-  const page = pdfDoc.addPage([595, 842]);
   const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
   const fontSignature = await pdfDoc.embedFont(StandardFonts.TimesRomanBoldItalic);
+
+  let embeddedPng: PDFImage | null = null;
+  if (params.signaturePngDataUrl) {
+    const pngBytes = dataUrlToUint8Array(params.signaturePngDataUrl);
+    if (pngBytes) {
+      try {
+        embeddedPng = await pdfDoc.embedPng(pngBytes);
+      } catch {
+        embeddedPng = null;
+      }
+    }
+  }
 
   const navy = rgb(0.06, 0.16, 0.4);
   const ink = rgb(0.05, 0.11, 0.19);
@@ -98,6 +140,68 @@ export async function createSignedRevisionPdf(
   const border = rgb(0.75, 0.82, 0.92);
   const softBg = rgb(0.95, 0.97, 1);
   const successGreen = rgb(0.09, 0.4, 0.2);
+
+  // Stamp lecturer signature directly on the last page of the proposal PDF (AI Auto-Placement placeholder)
+  if (pdfDoc.getPageCount() > 0 && (embeddedPng || params.useAiAutoPlacement)) {
+    const lastProposalPage = pdfDoc.getPage(pdfDoc.getPageCount() - 1);
+    const { width: lastWidth } = lastProposalPage.getSize();
+    const stampW = 196;
+    const stampH = 90;
+    const stampX = Math.max(36, lastWidth - stampW - 36);
+    const stampY = 34;
+
+    lastProposalPage.drawRectangle({
+      x: stampX,
+      y: stampY,
+      width: stampW,
+      height: stampH,
+      color: rgb(1, 1, 1),
+      borderColor: navy,
+      borderWidth: 1,
+    });
+    lastProposalPage.drawText(toPdfSafe('TTD DOSEN (AI AUTO-PLACEMENT)'), {
+      x: stampX + 10,
+      y: stampY + stampH - 14,
+      size: 7,
+      font: fontBold,
+      color: navy,
+    });
+
+    if (embeddedPng) {
+      const dims = fitInsideBox(embeddedPng.width, embeddedPng.height, stampW - 20, 40);
+      lastProposalPage.drawImage(embeddedPng, {
+        x: stampX + (stampW - dims.width) / 2,
+        y: stampY + 30 + (40 - dims.height) / 2,
+        width: dims.width,
+        height: dims.height,
+      });
+    } else {
+      lastProposalPage.drawText(toPdfSafe(params.signerName.slice(0, 28)), {
+        x: stampX + 12,
+        y: stampY + 46,
+        size: 11,
+        font: fontSignature,
+        color: navy,
+      });
+    }
+
+    lastProposalPage.drawText(toPdfSafe(params.signerName.slice(0, 36)), {
+      x: stampX + 10,
+      y: stampY + 18,
+      size: 7.5,
+      font: fontBold,
+      color: ink,
+    });
+    lastProposalPage.drawText(toPdfSafe(formatDateTimeId(params.signedAtIso)), {
+      x: stampX + 10,
+      y: stampY + 8,
+      size: 6.5,
+      font: fontRegular,
+      color: muted,
+    });
+  }
+
+  const page = pdfDoc.addPage([595, 842]);
 
   // Header band
   page.drawRectangle({ x: 48, y: 734, width: 499, height: 64, color: navy });
@@ -184,32 +288,56 @@ export async function createSignedRevisionPdf(
     color: muted,
   });
 
+  const sigBoxX = 66;
+  const sigBoxY = boxTop - 138;
+  const sigBoxW = 280;
+  const sigBoxH = 56;
+
   page.drawRectangle({
-    x: 66,
-    y: boxTop - 134,
-    width: 280,
-    height: 50,
+    x: sigBoxX,
+    y: sigBoxY,
+    width: sigBoxW,
+    height: sigBoxH,
     color: rgb(1, 1, 1),
     borderColor: border,
     borderWidth: 1,
   });
 
-  page.drawText(toPdfSafe(params.signerName), {
-    x: 78,
-    y: boxTop - 114,
-    size: 13,
-    font: fontSignature,
-    color: navy,
-  });
+  if (embeddedPng) {
+    const dims = fitInsideBox(embeddedPng.width, embeddedPng.height, sigBoxW - 24, sigBoxH - 12);
+    page.drawImage(embeddedPng, {
+      x: sigBoxX + (sigBoxW - dims.width) / 2,
+      y: sigBoxY + (sigBoxH - dims.height) / 2,
+      width: dims.width,
+      height: dims.height,
+    });
+  } else {
+    page.drawText(toPdfSafe(params.signerName), {
+      x: 78,
+      y: boxTop - 114,
+      size: 13,
+      font: fontSignature,
+      color: navy,
+    });
+  }
 
   page.drawText(
     toPdfSafe(`${params.signerRole} - NIDN ${params.signerIdentifier}`),
-    { x: 66, y: boxTop - 150, size: 10, font: fontBold, color: ink },
+    { x: 66, y: boxTop - 154, size: 10, font: fontBold, color: ink },
   );
   page.drawText(
     toPdfSafe(`Disahkan pada: ${formatDateTimeId(params.signedAtIso)}`),
-    { x: 66, y: boxTop - 166, size: 9.5, font: fontRegular, color: muted },
+    { x: 66, y: boxTop - 170, size: 9.5, font: fontRegular, color: muted },
   );
+  if (params.useAiAutoPlacement) {
+    page.drawText(toPdfSafe('Penempatan TTD: AI Auto-Placement (Simulasi Lokal)'), {
+      x: 360,
+      y: boxTop - 114,
+      size: 8.5,
+      font: fontBold,
+      color: navy,
+    });
+  }
 
   page.drawText(toPdfSafe('CATATAN PENGESAHAN:'), {
     x: 66,
