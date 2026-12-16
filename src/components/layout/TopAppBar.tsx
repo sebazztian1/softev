@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, ChevronDown, LogOut, Menu, User, Users, X } from 'lucide-react';
+import { Bell, ChevronDown, LogOut, Menu, Users, X } from 'lucide-react';
 import { usePortal } from '../../context/PortalContext';
 import { UserRole } from '../../types/portal';
 import { formatDateTimeId } from '../../utils/format';
@@ -48,11 +48,7 @@ const ROLE_LABEL: Record<UserRole, string> = {
   dekan: 'Dekan',
 };
 
-interface TopAppBarProps {
-  onOpenProfile: () => void;
-}
-
-export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
+export const TopAppBar: React.FC = () => {
   const {
     currentUser,
     activeTab,
@@ -278,20 +274,6 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
                   <p className="code-meta text-ink-secondary truncate">
                     @{currentUser.username} — {currentUser.identifier}
                   </p>
-                </div>
-
-                <div className="py-1.5 border-b border-border">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setProfileOpen(false);
-                      onOpenProfile();
-                    }}
-                    className="w-full flex items-center gap-2.5 px-4 py-2 body-medium text-ink hover:bg-surface-subtle cursor-pointer"
-                  >
-                    <User className="w-4 h-4 text-ink-secondary stroke-[1.5]" />
-                    Ubah Profil
-                  </button>
                 </div>
 
                 <div className="py-1.5 border-b border-border">

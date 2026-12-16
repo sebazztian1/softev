@@ -324,7 +324,6 @@ interface PortalContextValue {
   loginAsRole: (role: UserRole, accountId?: string) => void;
   switchRole: (role: UserRole) => void;
   logout: () => void;
-  updateProfile: (updates: Pick<UserAccount, 'name' | 'email'>) => void;
   toggleDosenStructuralRole: (roleKey: DosenStructuralRole) => void;
   uploadProposal: (payload: ProposalUploadPayload, file: File) => Promise<UploadReceipt>;
   uploadRevision: (thesisId: string, summary: string, file: File, details?: RevisionDetails) => Promise<void>;
@@ -642,35 +641,6 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       activeSubTab: null,
       focusedThesisId: null,
     }));
-  };
-
-  const updateProfile = (updates: Pick<UserAccount, 'name' | 'email'>) => {
-    if (!state.currentRole) return;
-    const role = state.currentRole;
-    const nextName = role === 'mahasiswa' ? state.accounts[role].name : updates.name.trim();
-    const parts = nextName.split(/\s+/);
-    const initials =
-      parts.length >= 2
-        ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-        : nextName.slice(0, 2).toUpperCase();
-
-    setState((prev) => ({
-      ...prev,
-      studentAccounts: role === 'mahasiswa' ? prev.studentAccounts.map(account =>
-        account.id === prev.accounts.mahasiswa.id ? { ...account, email: updates.email.trim() } : account) : prev.studentAccounts,
-      dosenAccounts: role === 'dosen' ? prev.dosenAccounts.map(account =>
-        account.id === prev.accounts.dosen.id ? { ...account, name: nextName, email: updates.email.trim(), initials } : account) : prev.dosenAccounts,
-      accounts: {
-        ...prev.accounts,
-        [role]: {
-          ...prev.accounts[role],
-          name: nextName,
-          email: updates.email.trim(),
-          initials,
-        },
-      },
-    }));
-    showToast('Perubahan profil berhasil disimpan');
   };
 
   const toggleDosenStructuralRole = (roleKey: DosenStructuralRole) => {
@@ -1929,7 +1899,6 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     loginAsRole,
     switchRole,
     logout,
-    updateProfile,
     toggleDosenStructuralRole,
     uploadProposal,
     uploadRevision,

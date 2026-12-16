@@ -25,7 +25,6 @@ Akun `dosen.nonaktif` digunakan untuk menyimulasikan penolakan masuk bagi akun d
 
 - **Login**: Masuk menggunakan username, NIDN, atau surel institusi. Tersedia fitur tampilkan/sembunyikan kata sandi, validasi input, dan akses cepat simulasi peran pada halaman login.
 - **Sesi & Reset**: Sesi tersimpan setelah memuat ulang halaman. Tombol **Reset Data** pada halaman login mengembalikan seluruh data simulasi ke kondisi awal.
-- **Ubah Profil (Dosen & Kaprodi)**: Menampilkan username/NIDN (tetap, tidak dapat diubah) serta formulir untuk memperbarui nama lengkap dan alamat email institusi. Bagian *Informasi Tugas Akhir* dihapus sesuai *Alteration* karena data tersebut dikelola otomatis oleh sistem.
 - **Navigasi Gabungan (Top App Bar)**:
   - **Menu Dosen Pembimbing**: `Dashboard`, `Tulis Review`, `Sidang Proposal`, `Rekomendasi Judul`, `Cari Dokumen`, serta menu kontekstual `Promotor S3` dan `Kalender Jadwal` sesuai peran struktural dosen.
   - **Menu Dosen Penguji**: `Dashboard`, `Sidang Proposal`, `Cari Dokumen`, serta `Kalender Jadwal` bila memiliki peran koordinator jadwal.
