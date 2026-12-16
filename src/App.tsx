@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Footer } from './components/layout/Footer';
-import { ProfileModal } from './components/layout/ProfileModal';
 import { TopAppBar } from './components/layout/TopAppBar';
 import { PdfPreviewModal } from './components/ui/PdfPreviewModal';
 import { Toast } from './components/ui/Toast';
@@ -48,7 +47,6 @@ const LoadingForm = ({ label }: { label: string }) => (
 
 const PortalShell: React.FC = () => {
   const { currentUser, activeTab, focusedThesisId } = usePortal();
-  const [profileOpen, setProfileOpen] = useState(false);
 
   if (!currentUser) {
     return (
@@ -143,12 +141,11 @@ const PortalShell: React.FC = () => {
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
       <a href="#portal-main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:p-3">Langsung ke konten</a>
-      <TopAppBar onOpenProfile={() => setProfileOpen(true)} />
+      <TopAppBar />
       <main id="portal-main" tabIndex={-1} className="w-full min-w-0 flex-1 workspace-gutter pt-6 pb-10 sm:pt-8 sm:pb-12">
         {renderPage()}
       </main>
       <Footer />
-      <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
       <PdfPreviewModal />
       <Toast />
     </div>
