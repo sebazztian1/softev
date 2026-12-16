@@ -4,6 +4,17 @@ export type RevisionDetails = Pick<ThesisRecord, 'submissionType' | 'advisor1Id'
   title: string;
 };
 
+export function getPublishedProposalResult(thesis: ThesisRecord) {
+  if (thesis.stage === 'Pengajuan Proposal' || thesis.stage === 'Verifikasi Kaprodi') return null;
+  const proposal = thesis.submissions.find(file => file.kind === 'proposal');
+  if (!proposal) return null;
+  const uploadedAt = Date.parse(proposal.uploadedAt);
+  const evaluation = thesis.evaluations.find(item => item.stage === 'Sidang Proposal' &&
+    item.evaluatorRole !== 'Kaprodi' && item.status !== 'Menunggu Verifikasi' &&
+    Date.parse(item.evaluatedAt) >= uploadedAt);
+  return evaluation ? { proposal, evaluation } : null;
+}
+
 export function isApprovedStatus(status: AcademicStatus): boolean {
   return status === 'Diterima' || status === 'Approved';
 }
@@ -40,6 +51,18 @@ export function toProposalDisplayStatus(
 ): ProposalDecisionStatus | 'Menunggu Verifikasi' {
   if (status === 'Menunggu Verifikasi') return 'Menunggu Verifikasi';
   return toProposalDecision(status);
+}
+
+/** Formats proposal decision/display statuses for user-facing labels across UI, notifications, and exports. */
+export function formatProposalStatusLabel(status: AcademicStatus): string {
+  if (status === 'Minor') return 'Minor Revision';
+  if (status === 'Major') return 'Major Revision';
+  return status;
+}
+
+/** Maps any academic status (including legacy variants) into the standardized UI label. */
+export function toProposalDisplayLabel(status: AcademicStatus): string {
+  return formatProposalStatusLabel(toProposalDisplayStatus(status));
 }
 
 export function getRevisionDetails(thesis: ThesisRecord): RevisionDetails {

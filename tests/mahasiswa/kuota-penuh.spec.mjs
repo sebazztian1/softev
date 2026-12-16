@@ -24,9 +24,7 @@ test('55. Akun skenario tersedia pada data lama dan Hendra mempunyai empat mahas
   await bukaDataProposal(page);
   await expect(page.locator('#prop-adv1 option[value="lec-01"]')).toHaveJSProperty('disabled', true);
   await expect(page.locator('#prop-adv1 option[value="lec-01"]')).toContainText('4/4 · kuota penuh');
-  await expect(page.locator('#prop-adv2 option[value="lec-01"]')).toBeDisabled();
   await expect(page.locator('#prop-adv1')).not.toHaveValue('lec-01');
-  await expect(page.locator('#prop-adv2')).not.toHaveValue('lec-01');
 });
 
 test('Usulan otomatis mengabaikan dosen penuh walau sudah membimbing mahasiswa atau topiknya tersimpan', async ({ page }) => {
@@ -40,10 +38,8 @@ test('Usulan otomatis mengabaikan dosen penuh walau sudah membimbing mahasiswa a
     saved.pendingTopic = { topicId: topic.id, studentId: student.id };
   }, 'upload-proposal');
   await bukaDataProposal(page);
-  for (const id of ['prop-adv1', 'prop-adv2']) {
-    await expect(page.locator(`#${id} option[value="lec-01"]`)).toBeDisabled();
-    await expect(page.locator(`#${id}`)).not.toHaveValue('lec-01');
-  }
+  await expect(page.locator('#prop-adv1 option[value="lec-01"]')).toBeDisabled();
+  await expect(page.locator('#prop-adv1')).not.toHaveValue('lec-01');
 });
 
 test('56. Kuota penuh menolak pengajuan Raka dan pembimbing lain tetap bisa dipilih', async ({ page }) => {
@@ -52,15 +48,13 @@ test('56. Kuota penuh menolak pengajuan Raka dan pembimbing lain tetap bisa dipi
   await buka(page, 'Upload Proposal');
   const before = await state(page);
   await bukaDataProposal(page);
-  await page.locator('#prop-type').selectOption('Judul Baru');
+  await page.getByRole('radio', { name: 'Judul Baru', exact: true }).check();
   await page.locator('#prop-title').fill('Pengajuan uji kuota Raka');
   await page.locator('#prop-field').selectOption('Rekayasa Perangkat Lunak');
-  await page.locator('#prop-abstract').fill('Pengujian validasi kuota pembimbing pada pengajuan mahasiswa.');
   await page.getByRole('button', { name: 'IoT', exact: true }).click();
   // Exercise validation when a stale form or DOM manipulation selects a full option.
   await page.locator('#prop-adv1 option[value="lec-01"]').evaluate(option => { option.disabled = false; });
   await page.locator('#prop-adv1').selectOption('lec-01');
-  await page.locator('#prop-adv2').selectOption('');
   await page.getByRole('main').getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Kirim proposal', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Kuota bimbingan Ir. Hendra Wijaya');

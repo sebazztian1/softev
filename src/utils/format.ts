@@ -1,6 +1,7 @@
 import { LecturerProfile, PreviewFilePayload, SubmissionFile, ThesisRecord } from '../types/portal';
 import { getFileBlob } from './fileStorage';
 import { generateAcademicPdfBlob } from './pdfGenerator';
+import { toProposalDisplayLabel } from './revision';
 
 const BULAN_ID = [
   'Januari',
@@ -105,10 +106,14 @@ export async function resolvePdfPayload(payload: PreviewFilePayload, requireOrig
 
 export async function downloadPdfPayload(payload: PreviewFilePayload, requireOriginal = false): Promise<void> {
   const blob = await resolvePdfPayload(payload, requireOriginal);
+  downloadPdfBlob(blob, payload.fileName);
+}
+
+export function downloadPdfBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = payload.fileName;
+  anchor.download = fileName;
   anchor.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -146,7 +151,7 @@ export function exportThesesToCsv(
     item.title,
     item.field,
     item.stage,
-    item.status,
+    toProposalDisplayLabel(item.status),
     getLecturerName(lecturers, item.advisor1Id),
     getLecturerName(lecturers, item.advisor2Id),
     ...(includeScore

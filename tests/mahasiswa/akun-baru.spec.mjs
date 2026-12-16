@@ -14,6 +14,7 @@ async function loginBudi(page, identifier = '221116950') {
 
 test('52. Akun baru tersedia pada penyimpanan lama dan masuk dengan NRP atau username', async ({ page }) => {
   await masuk(page);
+  const accountIds = (await state(page)).studentAccounts.map(account => account.id).sort();
   await fixture(page, data => { delete data.studentAccounts; });
   await keluar(page, 'Kevin');
   await loginBudi(page);
@@ -23,7 +24,7 @@ test('52. Akun baru tersedia pada penyimpanan lama dan masuk dengan NRP atau use
   await expect(page.locator('main')).toContainText('Budi Santoso');
   await keluar(page, 'Budi');
   await loginBudi(page, 'budi.santoso');
-  expect((await state(page)).studentAccounts).toHaveLength(5);
+  expect((await state(page)).studentAccounts.map(account => account.id).sort()).toEqual(accountIds);
 });
 
 test('53. Akses cepat akun baru menampilkan keadaan kosong di seluruh halaman pribadinya', async ({ page }) => {
@@ -51,12 +52,10 @@ test('54. Pengajuan perdana dan email akun baru tersimpan terpisah dari data Kev
   await page.getByRole('dialog').getByRole('button', { name: 'Submit', exact: true }).click();
   await buka(page, 'Upload Proposal');
   await bukaDataProposal(page);
-  await page.locator('#prop-type').selectOption('Judul Baru');
+  await page.getByRole('radio', { name: 'Judul Baru', exact: true }).check();
   await page.locator('#prop-title').fill('Pengajuan perdana Budi');
   await page.locator('#prop-field').selectOption('Rekayasa Perangkat Lunak');
-  await page.locator('#prop-abstract').fill('Pengujian pengajuan pertama akun mahasiswa baru.');
   await page.locator('#prop-adv1').selectOption('lec-02');
-  await page.locator('#prop-adv2').selectOption('');
   await page.getByRole('button', { name: 'IoT', exact: true }).click();
   await page.getByRole('main').getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Kirim proposal', exact: true }).click();

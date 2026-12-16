@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, Download, Eye, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronsUpDown, Download, Eye, Search } from 'lucide-react';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Modal } from '../../components/ui/Modal';
 import { usePortal } from '../../context/PortalContext';
@@ -12,6 +12,23 @@ interface CariProposalPageProps {
 }
 
 const unknownProgram = 'Belum tercatat';
+const sortableColumns = [
+  { key: 'studentNim', label: 'NRP' },
+  { key: 'studentName', label: 'Nama' },
+  { key: 'title', label: 'Judul' },
+  { key: 'advisor1Name', label: 'Pembimbing' },
+  { key: 'advisor2Name', label: 'Co-Pembimbing' },
+  { key: 'semester', label: 'Periode' },
+] as const;
+const archiveCollator = new Intl.Collator('id-ID', { numeric: true, sensitivity: 'base' });
+type ArchiveSortKey = (typeof sortableColumns)[number]['key'];
+type ArchiveSort = { key: ArchiveSortKey; direction: 'ascending' | 'descending' };
+
+function getSemesterOrder(entry: ArchiveEntry): number {
+  const academicYear = Number(entry.semester.match(/\b\d{4}\b/)?.[0] ?? entry.year);
+  const term = /\bGenap\b/i.test(entry.semester) ? 1 : /\bPendek\b/i.test(entry.semester) ? 2 : 0;
+  return academicYear * 3 + term;
+}
 
 export const CariProposalPage: React.FC<CariProposalPageProps> = ({
   pageTitle = 'Cari Proposal & TA',
@@ -28,6 +45,7 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
   const [showEntries, setShowEntries] = useState(5);
   const [pageInput, setPageInput] = useState(1);
   const [selectedEntry, setSelectedEntry] = useState<ArchiveEntry | null>(null);
+  const [sort, setSort] = useState<ArchiveSort | null>(null);
 
   const programs = useMemo(() => {
     const result = new Map<string, string>();
@@ -74,9 +92,26 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
     });
   }, [archive, query, advisorFilter, typeFilter, selectedTags, programs, isStudent, semesterFilter, programFilter]);
 
+  const ordered = useMemo(() => {
+    if (!sort) return filtered;
+    const { key, direction } = sort;
+    const multiplier = direction === 'ascending' ? 1 : -1;
+    return [...filtered].sort((a, b) => multiplier * (key === 'semester'
+      ? getSemesterOrder(a) - getSemesterOrder(b)
+      : archiveCollator.compare(a[key], b[key])));
+  }, [filtered, sort]);
+
+  const sortBy = (key: ArchiveSortKey) => {
+    setSort(previous => ({
+      key,
+      direction: previous?.key === key && previous.direction === 'ascending' ? 'descending' : 'ascending',
+    }));
+    setPageInput(1);
+  };
+
   const totalPages = Math.max(1, Math.ceil(filtered.length / showEntries));
   const currentPage = Math.min(Math.max(1, Math.trunc(pageInput)), totalPages);
-  const pagedItems = filtered.slice(
+  const pagedItems = ordered.slice(
     (currentPage - 1) * showEntries,
     currentPage * showEntries,
   );
@@ -285,12 +320,21 @@ export const CariProposalPage: React.FC<CariProposalPageProps> = ({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-surface-subtle border-b border-border">
-                  <th className="py-3 px-4 label-md uppercase text-ink-secondary">NRP</th>
-                  <th className="py-3 px-4 label-md uppercase text-ink-secondary">Nama</th>
-                  <th className="py-3 px-4 label-md uppercase text-ink-secondary">Judul</th>
-                  <th className="py-3 px-4 label-md uppercase text-ink-secondary">Pembimbing</th>
-                  <th className="py-3 px-4 label-md uppercase text-ink-secondary">Co-Pembimbing</th>
-                  <th className="py-3 px-4 label-md uppercase text-ink-secondary">Periode</th>
+                  {sortableColumns.map(({ key, label }) => {
+                    const direction = sort?.key === key ? sort.direction : undefined;
+                    const SortIcon = direction === 'ascending' ? ArrowUp : direction === 'descending' ? ArrowDown : ChevronsUpDown;
+                    return (
+                      <th key={key} scope="col" aria-sort={direction} className="px-4 py-3 label-md uppercase text-ink-secondary">
+                        {isStudent ? (
+                          <button type="button" onClick={() => sortBy(key)}
+                            className={`-m-1.5 inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md p-1.5 uppercase transition-colors hover:bg-surface hover:text-navy ${direction ? 'text-navy' : ''}`}>
+                            {label}
+                            <SortIcon size={13} aria-hidden="true" />
+                          </button>
+                        ) : label}
+                      </th>
+                    );
+                  })}
                   {!isStudent && <th className="py-3 px-3 label-md uppercase text-ink-secondary">Perpanjangan</th>}
                   <th className="py-3 px-4 label-md uppercase text-ink-secondary text-right">
                     Download

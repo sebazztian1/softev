@@ -5,6 +5,7 @@ import { IsttsLogo } from '../components/ui/IsttsLogo';
 import { Footer } from '../components/layout/Footer';
 import { Modal } from '../components/ui/Modal';
 import { UserRole } from '../types/portal';
+import { SEED_REVISION_STUDENT } from '../data/seedData';
 
 const SIMULATION_ROLES: Array<{
   role: UserRole;
@@ -52,6 +53,14 @@ const SIMULATION_ROLES: Array<{
     identifier: 'NRP 221116953 — S1 Informatika',
     username: 'fira.anindya',
     accountId: 'usr-mhs-late-revision-01',
+  },
+  {
+    role: 'mahasiswa',
+    title: 'Mahasiswa — Siap Unggah Revisi',
+    name: SEED_REVISION_STUDENT.name,
+    identifier: `NRP ${SEED_REVISION_STUDENT.identifier} — ${SEED_REVISION_STUDENT.department}`,
+    username: SEED_REVISION_STUDENT.username,
+    accountId: SEED_REVISION_STUDENT.id,
   },
   {
     role: 'dosen',

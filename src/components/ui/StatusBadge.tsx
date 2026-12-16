@@ -93,12 +93,18 @@ const STYLE_MAP: Record<
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ status }) => {
   const config = STYLE_MAP[status];
   const Icon = config.icon;
+  const label =
+    status === 'Minor'
+      ? 'Minor Revision'
+      : status === 'Major'
+        ? 'Major Revision'
+        : status;
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 label-md whitespace-nowrap ${config.container}`}
     >
       <Icon aria-hidden="true" className="size-3.5 shrink-0" />
-      {status}
+      {label}
     </span>
   );
 };

@@ -102,6 +102,7 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
     if (isDosenPenguji(currentUser)) {
       const pengujiItems: NavItem[] = [
         { id: 'dashboard', label: 'Dashboard' },
+        { id: 'review-proposal-penguji', label: 'Review Proposal' },
         { id: 'sidang-proposal', label: 'Sidang Proposal' },
         { id: 'cari-dokumen', label: 'Cari Dokumen' },
       ];

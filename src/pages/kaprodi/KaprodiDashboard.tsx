@@ -4,7 +4,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
 import { formatDateId } from '../../utils/format';
 import { isThesisAdvisor, isThesisExaminer } from '../../utils/lecturerScope';
-import { isRejectedStatus, needsRevision } from '../../utils/revision';
+import { isRejectedStatus, needsRevision, toProposalDisplayStatus } from '../../utils/revision';
 import { getAdvisorActiveCount, getAdvisorQuotaLimit } from '../../utils/studentSubmission';
 
 export const KaprodiDashboard: React.FC = () => {
@@ -142,7 +142,7 @@ export const KaprodiDashboard: React.FC = () => {
                           </p>
                         </td>
                         <td className="py-4 px-4">
-                          <StatusBadge status={item.status} />
+                          <StatusBadge status={toProposalDisplayStatus(item.status)} />
                         </td>
                         <td className="py-3 px-4 code-meta text-ink-secondary text-right whitespace-nowrap">
                           {formatDateId(item.updatedAt)}

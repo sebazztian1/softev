@@ -14,7 +14,7 @@ import {
   getAdvisorQuotaLimit,
   getExaminerActiveCount,
 } from '../../utils/studentSubmission';
-import { isRejectedStatus } from '../../utils/revision';
+import { isRejectedStatus, toProposalDisplayStatus } from '../../utils/revision';
 
 export const PlottingReviewerPage: React.FC = () => {
   const {
@@ -511,7 +511,7 @@ export const PlottingReviewerPage: React.FC = () => {
                           {qrTarget.studentName} ({qrTarget.studentNim})
                         </p>
                       </div>
-                      <StatusBadge status={qrTarget.status} />
+                      <StatusBadge status={toProposalDisplayStatus(qrTarget.status)} />
                     </div>
 
                     <div>

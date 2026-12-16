@@ -17,6 +17,7 @@ import { decodeQrFromImageFile, decodeQrFromVideo, findThesisByQrScan } from '..
 import {
   isApprovedStatus,
   toProposalDecision,
+  toProposalDisplayLabel,
   toProposalDisplayStatus,
 } from '../../utils/revision';
 
@@ -349,8 +350,8 @@ export const TulisReviewPage: React.FC = () => {
                 >
                   <option value="Semua">Semua Status</option>
                   <option value="Approved">Approved</option>
-                  <option value="Minor">Minor</option>
-                  <option value="Major">Major</option>
+                  <option value="Minor">Minor Revision</option>
+                  <option value="Major">Major Revision</option>
                   <option value="Rejected">Rejected</option>
                   <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
                 </select>
@@ -501,7 +502,7 @@ export const TulisReviewPage: React.FC = () => {
                         {revisionCandidates.map((cand) => (
                           <option key={cand.id} value={cand.id}>
                             {cand.studentName} — {(cand.newTitle ?? cand.title).slice(0, 60)} (
-                            {toProposalDisplayStatus(cand.status)})
+                            {toProposalDisplayLabel(cand.status)})
                           </option>
                         ))}
                       </select>
@@ -772,35 +773,62 @@ export const TulisReviewPage: React.FC = () => {
       </section>
 
       {/* Evaluation Modal */}
-      <ProposalReviewModal
-        thesis={selected}
-        lecturers={lecturers}
-        onClose={() => setSelected(null)}
-        title="Tulis Review Proposal Mahasiswa"
-        decisionName="eval-decision"
-        decision={decision}
-        onDecisionChange={setDecision}
-        notesId="eval-notes"
-        notesLabel="Catatan Evaluasi Proposal"
-        notesPlaceholder="Tuliskan catatan review, kekuatan metodologi, dan poin perbaikan yang diperlukan."
-        notes={notes}
-        onNotesChange={setNotes}
-        correctionFile={correctionFile}
-        onCorrectionFileSelect={setCorrectionFile}
-        saving={saving}
-        submitLabel="Simpan Catatan Review"
-        onSubmit={handleSaveEvaluation}
-        onOpenPreview={openFilePreview}
-        topNotice={
-          selected?.stage === 'Revisi Proposal' ? (
-            <AlertBanner
-              variant="info"
-              title="Persetujuan Langsung (TTD Dosen)"
-              description="Menyetujui naskah melalui formulir ini dicatat sebagai pengesahan langsung (TTD dosen). Persetujuan melalui QR Code pada tab Approve Revisi bersifat opsional sebagai pengganti TTD dosen."
-            />
-          ) : undefined
-        }
-      />
+      {(() => {
+        const selectedIndex = selected
+          ? supervised.findIndex((item) => item.id === selected.id)
+          : -1;
+        const canStep = supervised.length > 1 && selectedIndex >= 0;
+        return (
+          <ProposalReviewModal
+            thesis={selected}
+            lecturers={lecturers}
+            onClose={() => setSelected(null)}
+            title="Tulis Review Proposal Mahasiswa"
+            decisionName="eval-decision"
+            decision={decision}
+            onDecisionChange={setDecision}
+            notesId="eval-notes"
+            notesLabel="Catatan Evaluasi Proposal"
+            notesPlaceholder="Tuliskan catatan review, kekuatan metodologi, dan poin perbaikan yang diperlukan."
+            notes={notes}
+            onNotesChange={setNotes}
+            correctionFile={correctionFile}
+            onCorrectionFileSelect={setCorrectionFile}
+            saving={saving}
+            submitLabel="Simpan Catatan Review"
+            onSubmit={handleSaveEvaluation}
+            onOpenPreview={openFilePreview}
+            positionLabel={canStep ? `${selectedIndex + 1} / ${supervised.length}` : undefined}
+            hasPrev={selectedIndex > 0}
+            hasNext={selectedIndex >= 0 && selectedIndex < supervised.length - 1}
+            onPrev={
+              canStep
+                ? () => {
+                    if (selectedIndex > 0) openEvaluationModal(supervised[selectedIndex - 1]);
+                  }
+                : undefined
+            }
+            onNext={
+              canStep
+                ? () => {
+                    if (selectedIndex < supervised.length - 1) {
+                      openEvaluationModal(supervised[selectedIndex + 1]);
+                    }
+                  }
+                : undefined
+            }
+            topNotice={
+              selected?.stage === 'Revisi Proposal' ? (
+                <AlertBanner
+                  variant="info"
+                  title="Persetujuan Langsung (TTD Dosen)"
+                  description="Menyetujui naskah melalui formulir ini dicatat sebagai pengesahan langsung (TTD dosen). Persetujuan melalui QR Code pada tab Approve Revisi bersifat opsional sebagai pengganti TTD dosen."
+                />
+              ) : undefined
+            }
+          />
+        );
+      })()}
     </div>
   );
 };

@@ -8,12 +8,10 @@ const bukti = (page) => page.getByRole('heading', { name: 'Proposal berhasil diu
 const formulir = (page) => tombol(page, 'Download Formulir Proposal TA');
 
 async function dataBaru(page, title = 'Pengajuan uji mahasiswa') {
-  await page.locator('#prop-type').selectOption('Judul Baru');
+  await page.getByRole('radio', { name: 'Judul Baru', exact: true }).check();
   await page.locator('#prop-title').fill(title);
   await page.locator('#prop-field').selectOption('Rekayasa Perangkat Lunak');
-  await page.locator('#prop-abstract').fill('Pengujian proses pengajuan tugas akhir.');
   await page.locator('#prop-adv1').selectOption('lec-02');
-  await page.locator('#prop-adv2').selectOption('');
   await tombol(page, 'IoT').click();
 }
 
@@ -56,7 +54,7 @@ test('14. Formulir F-048 cocok dengan ukuran dan sidik berkas resmi', async ({ p
   expect(createHash('sha256').update(bytes).digest('hex')).toBe('9b72f9e2d5c4e561e674071b75de187bc6f5f9333c3908c81e96e800498f2501');
 });
 
-test('15. PDF dipilih dahulu dan empat saran tetap dapat diedit saat mengganti berkas', async ({ page }) => {
+test('15. PDF dipilih dahulu dan tiga saran tetap dapat diedit saat mengganti berkas', async ({ page }) => {
   await buka(page, 'Upload Proposal');
   await expect(page.locator('#prop-title')).toHaveCount(0);
   await lanjut(page);
@@ -64,12 +62,18 @@ test('15. PDF dipilih dahulu dan empat saran tetap dapat diedit saat mengganti b
   await bukaDataProposal(page);
   await expect(page.getByRole('heading', { name: 'Data proposal', exact: true })).toBeFocused();
   await expect(page.getByText('Saran isi otomatis · Data demo')).toBeVisible();
-  for (const id of ['title', 'field', 'adv1', 'adv2']) await expect(page.locator('#prop-' + id)).not.toHaveValue('');
-  for (const id of ['type', 'abstract']) await expect(page.locator('#prop-' + id)).toHaveValue('');
+  for (const id of ['title', 'field', 'adv1']) await expect(page.locator('#prop-' + id)).not.toHaveValue('');
+  await expect(page.locator('input[name="prop-type"]:checked')).toHaveCount(0);
+  await expect(page.getByLabel('Abstrak Singkat')).toHaveCount(0);
+  const jenisPengajuan = page.getByRole('group', { name: 'Jenis Pengajuan' });
+  const judulBaru = jenisPengajuan.getByRole('radio', { name: 'Judul Baru' });
+  await judulBaru.focus();
+  await judulBaru.press('Space');
+  await judulBaru.press('ArrowRight');
+  await expect(jenisPengajuan.getByRole('radio', { name: 'Perpanjangan' })).toBeChecked();
   await expect(page.locator('main button[aria-pressed="true"]')).toHaveCount(0);
   await dataBaru(page, 'Judul setelah dikoreksi');
   await page.locator('#prop-adv1').selectOption('lec-02');
-  await page.locator('#prop-adv2').selectOption('lec-03');
   await tombol(page, 'Kembali ke berkas').click();
   await expect(page.getByRole('heading', { name: 'Berkas proposal', exact: true })).toBeFocused();
   await expect(page.getByText('uji.pdf', { exact: true })).toBeVisible();
@@ -80,32 +84,28 @@ test('15. PDF dipilih dahulu dan empat saran tetap dapat diedit saat mengganti b
   await expect(tombol(page, 'IoT')).toHaveAttribute('aria-pressed', 'true');
   await unggah(page);
   const proposal = aktif(await state(page));
-  expect(proposal).toMatchObject({ title: 'Judul setelah dikoreksi', field: 'Rekayasa Perangkat Lunak', advisor1Id: 'lec-02', advisor2Id: 'lec-03' });
+  expect(proposal).toMatchObject({ title: 'Judul setelah dikoreksi', field: 'Rekayasa Perangkat Lunak', advisor1Id: 'lec-02', advisor2Id: '' });
   expect(proposal.submissions[0].fileName).toBe('pengganti.pdf');
 });
 
-test('16. Form memerlukan jenis, metadata, tag, pembimbing berbeda, PDF, dan konfirmasi', async ({ page }) => {
+test('16. Form memerlukan jenis, metadata, tag, pembimbing utama, PDF, dan konfirmasi', async ({ page }) => {
   await buka(page, 'Upload Proposal');
   await bukaDataProposal(page);
   await kirim(page);
-  expect(await page.locator('#prop-type').evaluate(input => input.validity.valueMissing)).toBe(true);
+  expect(await page.getByRole('radio', { name: 'Judul Baru', exact: true }).evaluate(input => input.validity.valueMissing)).toBe(true);
   await dataBaru(page);
   await page.locator('#prop-title').fill('');
   await kirim(page);
   expect(await page.locator('#prop-title').evaluate(input => input.validity.valueMissing)).toBe(true);
   await page.locator('#prop-title').fill('Judul uji validasi');
-  await page.locator('#prop-abstract').fill('');
-  await kirim(page);
-  expect(await page.locator('#prop-abstract').evaluate(input => input.validity.valueMissing)).toBe(true);
-  await page.locator('#prop-abstract').fill('Abstrak.');
   await tombol(page, 'IoT').click();
   await kirim(page);
   await expect(page.getByRole('alert')).toContainText('minimal satu tag');
   await tombol(page, 'IoT').click();
-  await page.locator('#prop-adv2').selectOption('lec-02');
+  await page.locator('#prop-adv1').selectOption('');
   await kirim(page);
-  await expect(page.getByRole('alert')).toContainText('harus berbeda');
-  await page.locator('#prop-adv2').selectOption('');
+  expect(await page.locator('#prop-adv1').evaluate(input => input.validity.valueMissing)).toBe(true);
+  await page.locator('#prop-adv1').selectOption('lec-02');
   await kirim(page);
   await expect(page.getByRole('alert')).toContainText('Centang');
 });
@@ -135,11 +135,14 @@ test('17. Format PDF, batas tepat 20 MiB, penghapusan dan deteksi isi palsu', as
   expect((await state(page)).theses).toEqual(original.theses);
 });
 
-test('18. Mahasiswa dapat mengirim proposal tanpa co-pembimbing', async ({ page }) => {
+test('18. Co-pembimbing tampil nonaktif dan proposal baru dapat dikirim', async ({ page }) => {
   await buka(page, 'Upload Proposal');
   await bukaDataProposal(page);
   await dataBaru(page);
-  await expect(page.locator('#prop-adv2')).toHaveValue('');
+  const coPembimbing = page.getByRole('combobox', { name: 'Co-pembimbing' });
+  await expect(coPembimbing).toBeDisabled();
+  await expect(coPembimbing).toHaveValue('');
+  await expect(coPembimbing.locator('option:checked')).toHaveText('Belum ditetapkan');
   await unggah(page);
   expect(aktif(await state(page)).advisor2Id).toBe('');
 });
@@ -149,11 +152,10 @@ test('19. Identitas, pembimbing, berkas, waktu dan riwayat tercantum sesudah pen
   await buka(page, 'Upload Proposal');
   await bukaDataProposal(page);
   await dataBaru(page, 'Proposal bukti akademik');
-  await page.locator('#prop-adv2').selectOption('lec-03');
   await unggah(page);
   const receipt = page.locator('main section').filter({ has: bukti(page) });
   for (const value of [original.accounts.mahasiswa.name, original.accounts.mahasiswa.identifier,
-    'Proposal bukti akademik', original.lecturers[1].name, original.lecturers[2].name, original.period.semesterLabel, 'Waktu unggah', 'uji.pdf']) {
+    'Proposal bukti akademik', original.lecturers[1].name, original.period.semesterLabel, 'Waktu unggah', 'uji.pdf']) {
     await expect(receipt).toContainText(value);
   }
   await expect(bukti(page)).toBeFocused();
@@ -169,43 +171,52 @@ test('20. Judul baru mempunyai hasil kosong dan hasil lama tetap dapat dibuka', 
   const saved = await state(page);
   const latest = aktif(saved);
   expect(latest.id).not.toBe(previous.id);
+  expect(latest.abstract).toBe('');
   expect(latest.evaluations).toEqual([]);
   expect(latest.defenseScore).toBeUndefined();
   expect(latest.revisionQrToken).toBeUndefined();
   expect(saved.theses.find((item) => item.id === previous.id)).toEqual({ ...previous, isArchived: true });
   await buka(page, 'Hasil Sidang Proposal');
   await expect(page.locator('main')).not.toContainText(/Nilai sidang|Belum dinilai|Belum ada rincian penilaian/);
+  await expect(tombol(page, 'Unduh Proposal dan Hasil Sidang')).toHaveCount(0);
+  await expect(tombol(page, 'Minta TTD')).toHaveCount(0);
   await page.locator('#hasil-pengajuan').selectOption(previous.id);
   await expect(page.getByText(previous.evaluations[0].notes, { exact: true })).toBeVisible();
-  await expect(page.getByText(`${previous.defenseScore.totalScore.toFixed(1)} (${previous.defenseScore.grade})`, { exact: true })).toBeVisible();
+  await expect(tombol(page, 'Unduh Proposal dan Hasil Sidang')).toBeVisible();
 });
 
 test('21. Perpanjangan terkunci sesudah dikirim termasuk sesudah masuk kembali ke formulir', async ({ page }) => {
-  const previousScore = aktif(await state(page)).defenseScore;
+  const previous = aktif(await state(page));
   await buka(page, 'Upload Proposal');
   await bukaDataProposal(page);
-  await page.locator('#prop-type').selectOption('Perpanjangan');
+  await page.getByRole('radio', { name: 'Perpanjangan', exact: true }).check();
   await expect(page.getByText('Peringatan Pengajuan Perpanjangan')).toBeVisible();
   await page.locator('#prop-title').fill('Perpanjangan pertama');
-  await page.locator('#prop-adv2').selectOption('');
-  await page.locator('#prop-abstract').fill('Usulan perpanjangan.');
+  const coPembimbing = page.getByRole('combobox', { name: 'Co-pembimbing' });
+  await expect(coPembimbing).toBeDisabled();
+  await expect(coPembimbing).toHaveValue(previous.advisor2Id);
+  await expect(page.locator('#prop-adv1 option[value="lec-02"]')).toBeDisabled();
+  await page.locator('#prop-adv1').selectOption('lec-03');
   await tombol(page, 'IoT').click();
   await unggah(page);
+  expect(aktif(await state(page))).toMatchObject({ abstract: previous.abstract, advisor2Id: previous.advisor2Id, proposedAdvisor2Id: previous.advisor2Id });
   await buka(page, 'Hasil Sidang Proposal');
   await expect(page.locator('main')).not.toContainText(/Nilai sidang|Belum dinilai|Belum ada rincian penilaian/);
-  expect(aktif(await state(page)).defenseScore).toEqual(previousScore);
+  await expect(tombol(page, 'Unduh Proposal dan Hasil Sidang')).toHaveCount(0);
+  expect(aktif(await state(page)).defenseScore).toEqual(previous.defenseScore);
   await buka(page, 'Dashboard');
   await buka(page, 'Upload Proposal');
   await page.reload();
   await bukaDataProposal(page);
-  await expect(page.locator('#prop-type')).toHaveValue('');
-  await page.locator('#prop-type').selectOption('Perpanjangan');
+  await expect(page.locator('input[name="prop-type"]:checked')).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Perpanjangan', exact: true }).check();
   await expect(page.locator('#prop-title')).toHaveValue('Perpanjangan pertama');
   await expect(page.locator('#prop-title')).not.toBeEditable();
   await expect(page.locator('#prop-adv1')).toBeDisabled();
-  await expect(page.locator('#prop-adv2')).toBeDisabled();
-  await page.locator('#prop-type').selectOption('Judul Baru');
-  await page.locator('#prop-type').selectOption('Perpanjangan');
+  await expect(coPembimbing).toBeDisabled();
+  await expect(coPembimbing).toHaveValue(previous.advisor2Id);
+  await page.getByRole('radio', { name: 'Judul Baru', exact: true }).check();
+  await page.getByRole('radio', { name: 'Perpanjangan', exact: true }).check();
   await expect(page.locator('#prop-title')).not.toBeEditable();
   expect(aktif(await state(page)).title).toBe('Perpanjangan pertama');
 });
@@ -220,7 +231,7 @@ test('22. Kuota empat mahasiswa unik memperhitungkan pembimbing dan co-pembimbin
   await fixture(page, penuh, 'upload-proposal');
   await bukaDataProposal(page);
   await expect(option('lec-03')).toBeDisabled();
-  await expect(page.locator('#prop-adv2 option[value="lec-04"]')).toBeDisabled();
+  await expect(option('lec-04')).toBeDisabled();
   await fixture(page, (s) => {
     penuh(s);
     const removed = s.theses.pop();
@@ -263,15 +274,14 @@ test('41. Pilihan topik terisi, bertahan setelah refresh dan jatah dihitung seka
   await page.reload();
   await bukaDataProposal(page);
   await expect(page.locator('#prop-adv1')).toHaveValue(topic.lecturerId);
-  await expect(page.locator('#prop-abstract')).toHaveValue('');
+  await expect(page.getByLabel('Abstrak Singkat')).toHaveCount(0);
   const withDraft = await state(page);
   expect(withDraft.pendingTopic.topicId).toBe(topic.id);
   expect(withDraft.topics.find((item) => item.id === topic.id)).toMatchObject({ status: 'Reserved', takenCount: topic.takenCount + 1 });
   await buka(page, 'Rekomendasi Judul');
   await tombol(page, 'Lanjutkan pengajuan').click();
   await bukaDataProposal(page);
-  await page.locator('#prop-type').selectOption('Judul Baru');
-  await page.locator('#prop-abstract').fill('Abstrak ditulis sendiri.');
+  await page.getByRole('radio', { name: 'Judul Baru', exact: true }).check();
   await tombol(page, 'IoT').click();
   await unggah(page);
   const committed = await state(page);
@@ -339,9 +349,8 @@ test('63. Mengubah data rekomendasi menghasilkan pengajuan biasa dan melepas kuo
   const topic = topics.find(item => item.lecturerId === 'lec-02' && item.status === 'Tersedia');
   await pilihTopik(page, topic.field);
   await expect(page.locator('#prop-title')).toHaveValue(topic.title);
-  await page.locator('#prop-type').selectOption('Judul Baru');
+  await page.getByRole('radio', { name: 'Judul Baru', exact: true }).check();
   await page.locator('#prop-title').fill('Judul yang diedit dari rekomendasi');
-  await page.locator('#prop-abstract').fill('Abstrak pengajuan biasa.');
   await tombol(page, 'IoT').click();
   await unggah(page);
   const saved = await state(page);

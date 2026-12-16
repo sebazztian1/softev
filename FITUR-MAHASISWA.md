@@ -17,6 +17,9 @@ Dokumentasi implementasi dan pengujian per 25 November 2026. Portal berjalan seb
 | Raka Pratama | raka.pratama | 221116951 | istts2026 | Belum mengunggah proposal, mencoba pembimbing yang kuotanya penuh |
 | Dina Putri | dina.putri | 221116952 | istts2026 | Terlambat mengunggah proposal, tenggat 24 November 2026 pukul 23.59 WIB |
 | Fira Anindya | fira.anindya | 221116953 | istts2026 | Proposal periode Genap 2025/2026 membutuhkan revisi, tenggat revisi sudah berakhir |
+| Fajar Ramadhan | fajar.ramadhan | 221116872 | istts2026 | Proposal dan hasil sidang sudah tersedia. Tenggat terbuka untuk unggah revisi pertama |
+
+Akun **Mahasiswa — Siap Unggah Revisi** memakai proposal Fajar yang sudah ada. Mahasiswa dapat membuka hasil sidang dan langsung mengirim revisi pertama dengan PDF dan ringkasan perubahan.
 
 Akun Fira memakai proposal periode lama dari materi dummy dengan identitas serta ID berkas tersendiri. Hasil sidang memuat empat penguji. Satu menerima dan tiga memberi catatan perbaikan. Tenggat revisinya **24 November 2026 pukul 23.59 WIB**. Halaman Upload Revisi menampilkan batas waktu berakhir dan catatan penilai, sementara berkas proposal serta hasil sidang tetap dapat dibaca. Akun tersedia pada akses cepat **Mahasiswa — Terlambat Upload Revisi**.
 
@@ -53,8 +56,8 @@ Setelah Budi mengirim proposal, akun tersebut menyimpan pengajuannya saat halama
 
 1. Unduh formulir pengajuan langsung dari halaman.
 2. Pilih PDF melalui pemilih berkas atau seret-lepas. Tombol **Hapus File** meminta konfirmasi. Pilih **Batal** untuk mempertahankan PDF, atau **Hapus berkas** untuk memilih ulang.
-3. Pilih **Lanjut ke data proposal**. Simulasi isi otomatis menyarankan judul, bidang minat, pembimbing utama, dan co-pembimbing dari data demo. Semua saran dapat diperiksa dan diedit.
-4. Pilih **Judul Baru** atau **Perpanjangan**, tulis abstrak, dan pilih minimal satu tag. Isian bertahan saat kembali ke langkah berkas atau mengganti PDF selama formulir masih terbuka.
+3. Pilih **Lanjut ke data proposal**. Simulasi isi otomatis menyarankan judul, bidang minat, dan pembimbing utama dari data demo. Semua saran dapat diperiksa dan diedit. Kolom **Co-pembimbing** nonaktif dan menampilkan nama yang sudah tercatat saat perpanjangan.
+4. Pilih **Judul Baru** atau **Perpanjangan** dan minimal satu tag. Isian bertahan saat kembali ke langkah berkas atau mengganti PDF selama formulir masih terbuka.
 5. Centang konfirmasi kebenaran berkas dan persetujuan pembimbing.
 6. Kirim pengajuan dan lihat bukti berisi identitas, judul, pembimbing, periode, waktu, nama berkas, dan ukurannya.
 
@@ -64,7 +67,7 @@ Validasi pengajuan mencakup isian wajib, minimal satu tag, pembimbing yang berbe
 
 Kuota mengikuti pengaturan periode, semester, dan dosen. Pilihan pembimbing menampilkan jumlah mahasiswa aktif dibanding kapasitas dosen, misalnya `3/4`. Saat kapasitas tercapai, misalnya `4/4`, pilihan dosen dinonaktifkan dan simulasi isi otomatis melewatinya. Perhitungan memasukkan pembimbing dan co-pembimbing, dengan satu tempat per mahasiswa unik pada program studi dan periode terkait.
 
-Tenggat diperiksa saat pengajuan disimpan, termasuk ketika formulir dibuka sebelum tenggat. Judul dan pembimbing perpanjangan terkunci setelah pengajuan dikirim. Di halaman mahasiswa, panel nilai sidang muncul jika nilai tersedia dan pengajuan telah melewati tahap verifikasi. Pengajuan judul baru memiliki catatan dan hasil sidang sendiri. Hasil serta berkas pengajuan sebelumnya tersedia melalui pilihan riwayat.
+Tenggat diperiksa saat pengajuan disimpan, termasuk ketika formulir dibuka sebelum tenggat. Judul dan pembimbing perpanjangan terkunci setelah pengajuan dikirim. Pengajuan judul baru memiliki catatan dan hasil sidang sendiri. Hasil serta berkas pengajuan sebelumnya tersedia melalui pilihan riwayat.
 
 Bukti pengajuan disimpan sebagai notifikasi lokal yang membuka berkas pengajuan terkait.
 
@@ -81,14 +84,16 @@ Bukti pengajuan disimpan sebagai notifikasi lokal yang membuka berkas pengajuan 
 
 ## Hasil Sidang Proposal
 
-- Identitas, periode, judul terbaru, pembimbing, status keputusan, nilai, dan jadwal sidang.
+- Identitas, periode, judul terbaru, pembimbing, status keputusan, dan jadwal sidang.
 - Judul sebelum penyesuaian tersedia dalam detail yang dapat dibuka.
 - Empat status keputusan mengikuti data, yaitu **Diterima**, **Diperbaiki**, **Perbaikan Bersyarat**, dan **Ditolak**.
 - Maksimal empat penilai berbeda ditampilkan beserta status, catatan, saran, waktu penilaian, dan lampiran koreksi yang tersedia.
 - Daftar syarat perbaikan dapat dibuka dari ringkasan.
-- Tindakan mengarah ke unggah revisi untuk pengajuan aktif yang membutuhkan revisi atau ke berkas pengajuan yang dipilih.
+- Pengajuan aktif yang membutuhkan revisi menyediakan tombol **Unggah Revisi Sidang**.
+- Setelah hasil terbit, **Minta TTD** mengirim satu notifikasi portal ke dosen penilai, Kaprodi, dan Dekan. Pengiriman dilakukan sekali per versi proposal, dan status terkirim tampil kembali setelah halaman dimuat ulang.
+- **Unduh Proposal dan Hasil Sidang** menambahkan lembar hasil tanpa tanda tangan ke salinan PDF proposal.
 - Pilihan riwayat memungkinkan pembacaan hasil pengajuan sebelumnya.
-- Keadaan belum mengajukan dan belum dinilai memiliki pesan serta tindakan yang sesuai.
+- Mahasiswa yang belum mengajukan proposal mendapat tautan ke formulir unggah.
 
 ## Download Proposal
 
@@ -109,6 +114,7 @@ Bukti pengajuan disimpan sebagai notifikasi lokal yang membuka berkas pengajuan 
 - Filter lanjutan mencakup periode, jurusan/program studi, dan tag. Seluruh tag terpilih harus cocok.
 - Hasil menggunakan kombinasi filter yang diisi dan menyediakan tombol menghapus semua filter.
 - Tabel memuat tujuh kolom, yaitu NRP, nama, judul, pembimbing, co-pembimbing, periode, dan aksi. Daftar, dialog **Detail**, dan PDF arsip yang dibuat dari pencarian menyajikan metadata karya tanpa IPK atau status perpanjangan.
+- Klik header NRP, Nama, Judul, Pembimbing, Co-Pembimbing, atau Periode untuk mengurutkan seluruh hasil. Klik lagi untuk membalik urutan. Periode diurutkan menurut tahun akademik dan semester.
 - Jumlah baris dapat dipilih 5, 10, atau 25. Input nomor halaman dibatasi ke rentang halaman yang tersedia.
 - Detail dokumen memuat metadata dan abstrak serta tindakan pratinjau dan unduh.
 - Hasil kosong ditampilkan dengan pesan yang jelas.
@@ -119,7 +125,7 @@ Program studi arsip berasal dari data yang tersedia. Entri yang belum memiliki d
 
 - Melihat judul, bidang, dosen pengusul, status, dan sisa kuota topik. Dialog detail juga menampilkan rasio kuota bimbingan dosen.
 - Memfilter bidang serta status dan membuka deskripsi serta prasyarat teknis.
-- Mengambil topik yang tersedia untuk menyarankan judul, bidang, dan pembimbing pada langkah data proposal. Mahasiswa mengisi abstrak sendiri.
+- Mengambil topik yang tersedia untuk menyarankan judul, bidang, dan pembimbing pada langkah data proposal.
 - Pilihan topik bertahan setelah memuat ulang dan menggunakan satu jatah selama proses pengajuan.
 - Mengganti topik atau memilih **Bersihkan Pilihan** melepas jatah pilihan sebelumnya. Mengirim proposal dengan judul, bidang, atau pembimbing utama yang berbeda dari topik rekomendasi juga melepas reservasi topik itu.
 - Perpindahan ke akun mahasiswa lain juga melepas reservasi draf akun sebelumnya.
@@ -152,16 +158,16 @@ npm.cmd run test:mahasiswa
 
 | Kelompok | Jumlah skenario | Berkas pengujian |
 | --- | --- | --- |
-| Login, profil, navigasi, dashboard, hasil sidang, kalender, dan kondisi kosong | 20 | [akses-dan-sidang.spec.mjs](tests/mahasiswa/akses-dan-sidang.spec.mjs) |
+| Login, profil, navigasi, dashboard, hasil sidang, permintaan TTD, kalender, akun siap revisi, dan kondisi kosong | 22 | [akses-dan-sidang.spec.mjs](tests/mahasiswa/akses-dan-sidang.spec.mjs) |
 | Pengajuan, simulasi isi otomatis, PDF resmi, kuota, perpanjangan, rekomendasi, tenggat, bukti lokal | 17 | [pengajuan.spec.mjs](tests/mahasiswa/pengajuan.spec.mjs) |
 | Revisi, perubahan data, PDF, tenggat, versi, dan pembacaan QR | 8 | [revisi.spec.mjs](tests/mahasiswa/revisi.spec.mjs) |
-| Berkas, pratinjau, unduhan, pencarian, dan pagination | 7 | [berkas.spec.mjs](tests/mahasiswa/berkas.spec.mjs) |
+| Berkas, pratinjau, unduhan, pencarian, pengurutan, dan pagination | 8 | [berkas.spec.mjs](tests/mahasiswa/berkas.spec.mjs) |
 | Akun baru, penyimpanan lama, keadaan kosong, dan pemisahan data | 3 | [akun-baru.spec.mjs](tests/mahasiswa/akun-baru.spec.mjs) |
 | Integrasi login mahasiswa, dekan, dan kaprodi setelah merge | 2 | [integrasi-login.spec.mjs](tests/mahasiswa/integrasi-login.spec.mjs) |
 | Akun skenario kuota penuh, migrasi data, penolakan, dan pembimbing alternatif | 3 | [kuota-penuh.spec.mjs](tests/mahasiswa/kuota-penuh.spec.mjs) |
 | Akun terlambat, penutupan formulir, reservasi, dan pengiriman setelah tenggat | 2 | [terlambat.spec.mjs](tests/mahasiswa/terlambat.spec.mjs) |
 | Akun revisi terlambat, migrasi data, catatan, dan berkas pengajuan lama | 2 | [terlambat-revisi.spec.mjs](tests/mahasiswa/terlambat-revisi.spec.mjs) |
-| Total | 64 | Antarmuka mahasiswa dan integrasi login |
+| Total | 67 | Antarmuka mahasiswa dan integrasi login |
 
 Pengujian navigasi mencakup viewport desktop 1440 px dan ponsel 390 px. PDF unggahan dibandingkan byte demi byte dengan unduhannya. F-048 diperiksa ukuran serta sidik berkasnya. QR pada layar didekode untuk memeriksa token. Tenggat diuji pada formulir tertutup dan formulir yang sudah terbuka. Skenario kuota, status, dan batas waktu menggunakan variasi terisolasi dari data proyek pada konteks browser pengujian.
 
