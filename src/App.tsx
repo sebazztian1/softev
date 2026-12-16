@@ -120,6 +120,16 @@ const PortalShell: React.FC = () => {
         return <SettingMaksimumPage />;
       case 'laporan':
         return <LaporanKaprodiPage />;
+      case 'tulis-review':
+        return <TulisReviewPage />;
+      case 'sidang-proposal':
+        return <SidangPenilaianPage />;
+      case 'rekomendasi-judul':
+        return <DosenRekomendasiPage />;
+      case 'sinkronisasi-jadwal':
+        return <SinkronisasiJadwalPage />;
+      case 'promotor-s3':
+        return <PromotorS3Page />;
       case 'cari-dokumen':
         return <CariProposalPage pageTitle="Cari Dokumen TA & Tesis" />;
       default:

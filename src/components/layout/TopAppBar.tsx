@@ -27,6 +27,10 @@ const KAPRODI_NAV: NavItem[] = [
   { id: 'penjadwalan-sidang', label: 'Penjadwalan Sidang' },
   { id: 'setting-maksimum', label: 'Setting Maksimum' },
   { id: 'laporan', label: 'Laporan' },
+  { id: 'tulis-review', label: 'Tulis Review' },
+  { id: 'sidang-proposal', label: 'Sidang Proposal' },
+  { id: 'rekomendasi-judul', label: 'Rekomendasi Judul' },
+  { id: 'sinkronisasi-jadwal', label: 'Kalender Jadwal' },
   { id: 'cari-dokumen', label: 'Cari Dokumen' },
 ];
 
@@ -418,7 +422,7 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({ onOpenProfile }) => {
         aria-label="Navigasi utama"
         className={`border-t border-border bg-surface ${mobileMenuOpen ? 'absolute inset-x-0 max-h-[70dvh] overflow-auto border-b lg:static lg:border-b-0' : 'hidden lg:block'}`}
       >
-        <div className="flex flex-col gap-1 workspace-gutter py-2 lg:flex-row lg:gap-4 lg:py-0">
+        <div className="flex flex-col gap-1 workspace-gutter py-2 lg:flex-row lg:flex-wrap lg:gap-x-4 lg:gap-y-0 lg:py-0">
           {navItems.map(item => {
             const isActive = activeTab === item.id;
             return (

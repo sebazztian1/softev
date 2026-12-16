@@ -1,6 +1,7 @@
 # Portal Upload Tugas Akhir ISTTS
 
 Prototype React/Vite untuk alur Mahasiswa, Dosen, Kaprodi, dan Dekan. Data disimpan secara lokal di browser dan tidak memerlukan backend.
+Email penugasan dosen pada prototype ditampilkan sebagai notifikasi simulasi lokal; tidak ada email eksternal yang dikirim.
 
 ## Menjalankan aplikasi
 

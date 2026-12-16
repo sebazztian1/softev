@@ -3,7 +3,8 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
 import { formatDateId } from '../../utils/format';
-import { isRejectedStatus } from '../../utils/revision';
+import { isThesisAdvisor, isThesisExaminer } from '../../utils/lecturerScope';
+import { isRejectedStatus, needsRevision } from '../../utils/revision';
 import { getAdvisorActiveCount, getAdvisorQuotaLimit } from '../../utils/studentSubmission';
 
 export const KaprodiDashboard: React.FC = () => {
@@ -21,6 +22,16 @@ export const KaprodiDashboard: React.FC = () => {
   const awaitingPlotting = theses.filter((t) => t.proposalReviewers.length === 0);
   const readyForSchedule = theses.filter(
     (t) => t.proposalReviewers.length > 0 && !t.defenseSchedule && !isRejectedStatus(t.status),
+  );
+  const myPendingReviews = theses.filter(
+    (t) =>
+      isThesisAdvisor(t, currentUser.id) &&
+      (t.status === 'Menunggu Verifikasi' || needsRevision(t.status)),
+  );
+  const myAssignedDefenses = theses.filter(
+    (t) =>
+      (isThesisAdvisor(t, currentUser.id) || isThesisExaminer(t, currentUser.id)) &&
+      (Boolean(t.defenseSchedule) || t.stage !== 'Pengajuan Proposal'),
   );
 
   const stageCounts = [
@@ -60,10 +71,26 @@ export const KaprodiDashboard: React.FC = () => {
         </button>
       </div>
 
-      {(awaitingPlotting.length > 0 || readyForSchedule.length > 0) && (
-        <dl aria-label="Antrean kaprodi" className="flex flex-wrap gap-x-10 gap-y-3 border-y border-border py-4">
+      {(awaitingPlotting.length > 0 || readyForSchedule.length > 0 || myPendingReviews.length > 0 || myAssignedDefenses.length > 0) && (
+        <dl aria-label="Antrean kaprodi dan dosen" className="flex flex-wrap gap-x-10 gap-y-3 border-y border-border py-4">
           <div className="flex flex-col-reverse"><dt className="label-md text-ink-secondary">Menunggu reviewer</dt><dd className="headline-lg tabular-nums">{awaitingPlotting.length}</dd></div>
           <div className="flex flex-col-reverse"><dt className="label-md text-ink-secondary">Siap dijadwalkan</dt><dd className="headline-lg tabular-nums">{readyForSchedule.length}</dd></div>
+          <div className="flex flex-col-reverse">
+            <dt className="label-md text-ink-secondary">
+              <button type="button" onClick={() => setActiveTab('tulis-review')} className="hover:text-navy hover:underline cursor-pointer">
+                Perlu review dosen
+              </button>
+            </dt>
+            <dd className="headline-lg tabular-nums">{myPendingReviews.length}</dd>
+          </div>
+          <div className="flex flex-col-reverse">
+            <dt className="label-md text-ink-secondary">
+              <button type="button" onClick={() => setActiveTab('sidang-proposal')} className="hover:text-navy hover:underline cursor-pointer">
+                Sidang ditugaskan
+              </button>
+            </dt>
+            <dd className="headline-lg tabular-nums">{myAssignedDefenses.length}</dd>
+          </div>
         </dl>
       )}
 

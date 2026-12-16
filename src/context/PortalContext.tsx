@@ -67,7 +67,12 @@ import {
 } from '../utils/format';
 import { createSignedRevisionPdf } from '../utils/pdfSignature';
 import { findThesisByQrScan } from '../utils/qrScanner';
-import { getAdvisorQuotaError, getProposalDeadline, validateStudentPdf } from '../utils/studentSubmission';
+import {
+  getAdvisorQuotaError,
+  getExaminerQuotaError,
+  getProposalDeadline,
+  validateStudentPdf,
+} from '../utils/studentSubmission';
 
 const STORAGE_KEY = 'istts_portal_ta_state_v3';
 
@@ -155,7 +160,7 @@ function loadState(): PersistedState {
       ? Array.from(new Map([
           ...parsed.lecturers,
           ...(missingExaminer ? fallback.lecturers : []),
-        ].map(l => [l.id, l])).values())
+        ].map(l => [l.id, { ...l, maxExaminerQuota: l.maxExaminerQuota ?? 4 }])).values())
       : fallback.lecturers;
     const mergedThesesBase = parsed.theses
       ? [...parsed.theses, ...(!parsed.studentAccounts?.some(account => account.id === SEED_QUOTA_STUDENT.id) &&
@@ -331,7 +336,7 @@ interface PortalContextValue {
   ) => Promise<void>;
   saveProposalReviewers: (thesisId: string, reviewerIds: string[]) => void;
   saveTaExaminers: (thesisId: string, examinerIds: string[]) => boolean;
-  issueSkForThesis: (thesisId: string) => void;
+  assignThesisAdvisors: (thesisId: string, advisor1Id: string, advisor2Id: string) => boolean;
   kaprodiScheduleDefense: (thesisId: string, schedule: DefenseSchedule) => void;
   updateMaxQuotaSetting: (
     department: string,
@@ -1174,11 +1179,20 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         `${dosen.name} menetapkan keputusan "${decision}" pada hasil sidang proposal Anda.`,
         'hasil-sidang',
       );
+      const kaprodiNotifs = pushNotification(
+        notifs,
+        'kaprodi',
+        'Hasil Sidang Direview',
+        `${dosen.name} (${evaluatorRole}) mengirim hasil sidang ${target.studentName}: ${decision}. Catatan: ${notes}`,
+        'laporan',
+        undefined,
+        thesisId,
+      );
 
       return {
         ...prev,
         theses: updatedTheses,
-        notifications: notifs,
+        notifications: kaprodiNotifs,
       };
     });
 
@@ -1201,17 +1215,20 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           : item,
       );
 
-      let notifs = pushNotification(
-        prev.notifications,
-        'dosen',
-        `Penugasan Reviewer Proposal: ${target.studentName}`,
-        `Kaprodi menetapkan Anda pada tim reviewer proposal (${capped.length} dosen).`,
-        'tulis-review',
-        'review-list',
-        thesisId,
-        target.advisor1Id || capped[0],
-        'pembimbing',
-      );
+      let notifs = prev.notifications;
+      for (const reviewerId of capped) {
+        const reviewerEmail = prev.dosenAccounts.find((account) => account.id === reviewerId)?.email;
+        notifs = pushNotification(
+          notifs,
+          'dosen',
+          `Simulasi Email Penugasan Reviewer: ${target.studentName}`,
+          `Kepada: ${reviewerEmail ?? 'akun dosen terplot'} · Kaprodi menugaskan Anda sebagai reviewer proposal untuk ${target.studentName} (${target.studentNim}), "${target.newTitle ?? target.title}" — ${target.programStudi}, ${target.semester}. Ini simulasi email pada portal lokal.`,
+          'tulis-review',
+          'review-list',
+          thesisId,
+          reviewerId,
+        );
+      }
       notifs = pushNotification(
         notifs,
         'mahasiswa',
@@ -1246,6 +1263,11 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         return false;
       }
     }
+    const quotaError = getExaminerQuotaError(target, capped, state.lecturers, state.theses);
+    if (quotaError) {
+      showToast(quotaError, 'error');
+      return false;
+    }
 
     setState((prev) => {
       let notifications = prev.notifications;
@@ -1254,13 +1276,12 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         notifications = pushNotification(
           notifications,
           'dosen',
-          `Penugasan Penguji Sidang TA: ${target.studentName}`,
-          `Kaprodi menetapkan ${capped.length} dosen penguji TA (minimal 2 dari reviewer proposal).`,
+          `Simulasi Email Penugasan Penguji TA: ${target.studentName}`,
+          `Kepada: ${prev.dosenAccounts.find((account) => account.id === examinerId)?.email ?? 'akun dosen terplot'} · Kaprodi menugaskan Anda sebagai penguji TA untuk ${target.studentName} (${target.studentNim}), "${target.newTitle ?? target.title}" — ${target.programStudi}, ${target.semester}. Ini simulasi email pada portal lokal.`,
           'sidang-proposal',
           undefined,
           thesisId,
           examinerId,
-          'penguji',
         );
       }
       return {
@@ -1277,14 +1298,75 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return true;
   };
 
-  const issueSkForThesis = (thesisId: string) => {
-    setState((prev) => ({
-      ...prev,
-      theses: prev.theses.map((t) =>
-        t.id === thesisId ? { ...t, skIssued: true, updatedAt: new Date().toISOString() } : t,
-      ),
-    }));
-    showToast('Status penerbitan SK Tugas Akhir diperbarui');
+  const assignThesisAdvisors = (
+    thesisId: string,
+    advisor1Id: string,
+    advisor2Id: string,
+  ): boolean => {
+    const target = state.theses.find((item) => item.id === thesisId);
+    if (!target) return false;
+    const student = state.studentAccounts.find((account) => account.id === target.studentId) ??
+      { department: target.programStudi };
+    const quotaError = getAdvisorQuotaError(
+      advisor1Id,
+      advisor2Id,
+      state.lecturers,
+      state.theses,
+      student,
+      state.period,
+      state.maxQuotas,
+      [target.advisor1Id, target.advisor2Id].filter(Boolean),
+    );
+    if (quotaError) {
+      showToast(quotaError, 'error');
+      return false;
+    }
+
+    setState((prev) => {
+      const thesis = prev.theses.find((item) => item.id === thesisId);
+      if (!thesis) return prev;
+      let notifications = prev.notifications;
+      for (const lecturerId of [advisor1Id, advisor2Id].filter(Boolean)) {
+        const email = prev.dosenAccounts.find((account) => account.id === lecturerId)?.email;
+        notifications = pushNotification(
+          notifications,
+          'dosen',
+          `Simulasi Email Penugasan Pembimbing: ${thesis.studentName}`,
+          `Kepada: ${email ?? 'akun dosen terplot'} · Kaprodi menetapkan Anda sebagai ${lecturerId === advisor1Id ? 'pembimbing utama' : 'co-pembimbing'} ${thesis.studentName} (${thesis.studentNim}), "${thesis.newTitle ?? thesis.title}". Ini simulasi email pada portal lokal.`,
+          'tulis-review',
+          'review-list',
+          thesisId,
+          lecturerId,
+        );
+      }
+      notifications = pushNotification(
+        notifications,
+        'mahasiswa',
+        'Pembimbing Proposal Ditetapkan',
+        `Kaprodi menetapkan ${prev.lecturers.find((item) => item.id === advisor1Id)?.name ?? 'pembimbing utama'}${advisor2Id ? ` dan ${prev.lecturers.find((item) => item.id === advisor2Id)?.name ?? 'co-pembimbing'}` : ''} sebagai tim pembimbing Anda.`,
+        'dashboard',
+        undefined,
+        thesisId,
+      );
+      return {
+        ...prev,
+        theses: prev.theses.map((item) =>
+          item.id === thesisId
+            ? {
+                ...item,
+                advisor1Id,
+                advisor2Id,
+                proposedAdvisor1Id: advisor1Id,
+                proposedAdvisor2Id: advisor2Id,
+                updatedAt: new Date().toISOString(),
+              }
+            : item,
+        ),
+        notifications,
+      };
+    });
+    showToast('Pembimbing dan co-pembimbing berhasil disimpan');
+    return true;
   };
 
   const kaprodiScheduleDefense = (thesisId: string, schedule: DefenseSchedule) => {
@@ -1679,7 +1761,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     submitDefenseScore,
     saveProposalReviewers,
     saveTaExaminers,
-    issueSkForThesis,
+    assignThesisAdvisors,
     kaprodiScheduleDefense,
     updateMaxQuotaSetting,
     addTopicRecommendation,

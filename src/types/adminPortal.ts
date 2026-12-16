@@ -1,4 +1,4 @@
-export type AdminRole = 'KAPRODI' | 'DEKAN';
+﻿export type AdminRole = 'KAPRODI' | 'DEKAN';
 export type ProposalStatus =
   | 'Diajukan'
   | 'Dalam Review'

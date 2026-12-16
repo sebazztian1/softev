@@ -157,6 +157,7 @@ export const SEED_LECTURERS: LecturerProfile[] = [
     expertise: 'Kecerdasan Buatan & Computer Vision',
     tags: ['Computer Vision', 'Deep Learning', 'NLP'],
     maxQuota: 4,
+    maxExaminerQuota: 4,
   },
   {
     id: 'lec-02',
@@ -165,6 +166,7 @@ export const SEED_LECTURERS: LecturerProfile[] = [
     expertise: 'Rekayasa Perangkat Lunak & Arsitektur Sistem',
     tags: ['Rekayasa Perangkat Lunak', 'NLP', 'Sistem Terdistribusi'],
     maxQuota: 4,
+    maxExaminerQuota: 4,
   },
   {
     id: 'lec-03',
@@ -173,6 +175,7 @@ export const SEED_LECTURERS: LecturerProfile[] = [
     expertise: 'Jaringan Komputer, Cloud & Keamanan Siber',
     tags: ['Keamanan Siber', 'IoT', 'Sistem Terdistribusi'],
     maxQuota: 4,
+    maxExaminerQuota: 4,
   },
   {
     id: 'lec-04',
@@ -181,6 +184,7 @@ export const SEED_LECTURERS: LecturerProfile[] = [
     expertise: 'Sistem Terdistribusi & Data Engineering',
     tags: ['Data Engineering', 'Sistem Terdistribusi', 'Deep Learning'],
     maxQuota: 4,
+    maxExaminerQuota: 4,
   },
   {
     id: 'lec-05',
@@ -189,6 +193,7 @@ export const SEED_LECTURERS: LecturerProfile[] = [
     expertise: 'Arsitektur Enterprise & Pengujian Perangkat Lunak',
     tags: ['Rekayasa Perangkat Lunak', 'Sistem Terdistribusi'],
     maxQuota: 4,
+    maxExaminerQuota: 4,
   },
 ];
 

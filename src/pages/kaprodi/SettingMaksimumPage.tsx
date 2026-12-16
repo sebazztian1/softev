@@ -26,10 +26,6 @@ export const SettingMaksimumPage: React.FC = () => {
     <div className="space-y-8">
       <div>
         <h1 className="headline-lg text-ink">Setting Maksimum Proposal</h1>
-        <p className="body-base text-ink-secondary mt-1">
-          Pemerataan batas maksimum mahasiswa bimbingan per dosen dalam setiap periode dan
-          semester
-        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

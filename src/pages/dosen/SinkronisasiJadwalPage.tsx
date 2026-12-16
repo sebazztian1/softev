@@ -123,10 +123,6 @@ export const SinkronisasiJadwalPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="headline-lg text-ink">Kalender &amp; Ketersediaan Jadwal Dosen</h1>
-          <p className="body-base text-ink-secondary mt-1">
-            Pemindaian ketersediaan mengajar dan bimbingan terhadap alokasi ruang sidang BAA serta
-            agenda sidang terkonfirmasi dari Kaprodi
-          </p>
         </div>
 
         <button

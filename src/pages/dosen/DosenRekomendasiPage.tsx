@@ -51,9 +51,6 @@ export const DosenRekomendasiPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="headline-lg text-ink">Rekomendasi Judul Proposal</h1>
-          <p className="body-base text-ink-secondary mt-1">
-            Tambahkan ide topik penelitian baru dan pantau status Reserved saat diambil mahasiswa
-          </p>
         </div>
         <button type="button" onClick={() => setModalOpen(true)} className="btn-primary shrink-0">
           <Plus className="w-4 h-4 stroke-[1.75]" />

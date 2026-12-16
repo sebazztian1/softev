@@ -34,8 +34,9 @@ export const HasilSidangPage: React.FC = () => {
     );
   }
 
-  const reviewerEvaluations = studentThesis.evaluations
-    .filter(ev => ev.evaluatorRole !== 'Kaprodi' && ev.stage !== 'Revisi Proposal')
+  const reviewerEvaluations = [...studentThesis.evaluations]
+    .filter(ev => ev.evaluatorRole.startsWith('Penguji'))
+    .sort((a, b) => Date.parse(b.evaluatedAt) - Date.parse(a.evaluatedAt))
     .filter((ev, index, list) => list.findIndex(other => other.evaluatorId === ev.evaluatorId) === index)
     .slice(0, 4);
   const requirements = [...new Set(reviewerEvaluations.flatMap(ev => ev.requirements ?? []))];
@@ -82,67 +83,71 @@ export const HasilSidangPage: React.FC = () => {
         )}
       </section>
 
-      {/* Evaluation Detail Table (Max 4 Penguji, No Penguji ke-5, No Revisi Kaprodi) */}
-      {reviewerEvaluations.length > 0 && <section className="student-panel overflow-hidden">
-        <div className="px-[var(--panel-inset)] py-4 border-b border-border flex items-center justify-between">
-          <h2 className="headline-sm text-ink">
-            Catatan penguji
-          </h2>
+      <section className="student-panel overflow-hidden">
+        <div className="px-[var(--panel-inset)] py-4 border-b border-border flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="headline-sm text-ink">Catatan &amp; hasil review dosen penguji</h2>
+            <p className="code-meta text-ink-secondary mt-1">Review ditampilkan per penguji; hasil terbaru dari penguji yang sama digunakan.</p>
+          </div>
           <span className="code-meta text-ink-secondary">{reviewerEvaluations.length} penguji</span>
         </div>
 
-            <table className="block w-full text-left sm:table">
-              <thead className="sr-only sm:not-sr-only sm:table-header-group">
-                <tr className="bg-surface-subtle text-ink-secondary">
-                  <th scope="col" className="py-2 px-6 label-md">Penguji</th>
-                  <th scope="col" className="py-2 px-4 label-md">Catatan &amp; Saran Perbaikan</th>
-                  <th scope="col" className="py-2 px-6 label-md text-right">Berkas koreksi</th>
-                </tr>
-              </thead>
-              <tbody className="block divide-y divide-border sm:table-row-group">
-                {reviewerEvaluations.map((ev) => (
-                  <tr key={ev.id} className="block space-y-2 p-4 sm:table-row sm:space-y-0">
-                    <td className="block align-top sm:table-cell sm:px-6 sm:py-4 sm:w-1/4">
-                      <p className="body-semibold text-ink">{ev.evaluatorName}</p>
-                      <p className="code-meta text-ink-secondary">{ev.evaluatorRole}</p>
-                      <p className="mt-2"><StatusBadge status={ev.status} /></p>
-                    </td>
-                    <td className="block align-top sm:table-cell sm:px-4 sm:py-4">
+        {reviewerEvaluations.length === 0 ? (
+          <p className="body-base text-ink-secondary p-[var(--panel-inset)]">
+            Belum ada catatan dari dosen penguji.
+          </p>
+        ) : (
+          <table className="w-full border-collapse text-left">
+            <tbody className="divide-y divide-border">
+            {reviewerEvaluations.map((ev) => (
+              <tr key={ev.id}>
+                <td className="p-[var(--panel-inset)]">
+                  <div className="grid gap-3 md:grid-cols-[minmax(12rem,0.8fr)_minmax(0,2fr)_auto] md:items-start">
+                    <div>
+                      <p className="body-semibold text-ink">{ev.evaluatorRole}</p>
+                      <p className="body-base text-ink-secondary mt-0.5">{ev.evaluatorName}</p>
+                      <div className="mt-2"><StatusBadge status={ev.status} /></div>
+                      <time dateTime={ev.evaluatedAt} className="mt-2 block code-meta text-ink-secondary">
+                        {formatDateTimeId(ev.evaluatedAt)}
+                      </time>
+                    </div>
+                    <div className="min-w-0 rounded-lg bg-canvas p-3">
+                      <p className="label-md text-ink-secondary mb-1">Catatan &amp; saran perbaikan</p>
                       <p className="body-base text-ink [overflow-wrap:anywhere]">{ev.notes}</p>
-                      <time dateTime={ev.evaluatedAt} className="mt-1 block text-xs text-ink-secondary">{formatDateTimeId(ev.evaluatedAt)}</time>
-                    </td>
-                    <td className="block align-top sm:table-cell sm:py-4 sm:px-6 sm:text-right sm:whitespace-nowrap">
-                      {ev.correctionFile ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openFilePreview({
-                              id: ev.correctionFile!.id,
-                              fileName: ev.correctionFile!.fileName,
-                              title: `Catatan Koreksi — ${ev.evaluatorName}`,
-                              subtitle: `${studentThesis.studentName} (${studentThesis.studentNim})`,
-                              lines: [
-                                `Penilai: ${ev.evaluatorName} (${ev.evaluatorRole})`,
-                                `Status: ${ev.status}`,
-                                `Catatan: ${ev.notes}`,
-                              ],
-                              hasRealBlob: ev.correctionFile!.hasRealBlob,
-                            })
-                          }
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 label-md text-ink hover:bg-surface-subtle cursor-pointer"
-                        >
-                          <Eye className="w-3.5 h-3.5 stroke-[1.5]" />
-                          Lihat Koreksi
-                        </button>
-                      ) : (
-                        <span className="code-meta text-ink-muted">Tidak ada lampiran</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-      </section>}
+                    </div>
+                    {ev.correctionFile ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openFilePreview({
+                            id: ev.correctionFile!.id,
+                            fileName: ev.correctionFile!.fileName,
+                            title: `Catatan Koreksi — ${ev.evaluatorName}`,
+                            subtitle: `${studentThesis.studentName} (${studentThesis.studentNim})`,
+                            lines: [
+                              `Penilai: ${ev.evaluatorName} (${ev.evaluatorRole})`,
+                              `Status: ${ev.status}`,
+                              `Catatan: ${ev.notes}`,
+                            ],
+                            hasRealBlob: ev.correctionFile!.hasRealBlob,
+                          })
+                        }
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 label-md text-ink hover:bg-surface-subtle cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5 stroke-[1.5]" />
+                        Lihat Koreksi
+                      </button>
+                    ) : (
+                      <span className="code-meta text-ink-muted">Tidak ada lampiran koreksi</span>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+            </tbody>
+          </table>
+        )}
+      </section>
     </div>
   );
 };

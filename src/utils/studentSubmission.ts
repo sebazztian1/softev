@@ -46,6 +46,44 @@ export function getAdvisorQuotaLimit(
   );
 }
 
+export function getExaminerActiveCount(
+  lecturerId: string,
+  theses: ThesisRecord[],
+  department: string,
+  semester: string,
+  excludeThesisId?: string,
+): number {
+  return theses.filter((thesis) =>
+    thesis.id !== excludeThesisId &&
+    !thesis.isArchived && !isRejectedStatus(thesis.status) &&
+    thesis.programStudi === department && thesis.semester === semester &&
+    thesis.taExaminers.includes(lecturerId),
+  ).length;
+}
+
+export function getExaminerQuotaError(
+  thesis: ThesisRecord,
+  examinerIds: string[],
+  lecturers: LecturerProfile[],
+  theses: ThesisRecord[],
+): string | null {
+  for (const id of new Set(examinerIds)) {
+    const lecturer = lecturers.find((item) => item.id === id);
+    if (!lecturer) return 'Dosen penguji yang dipilih tidak tersedia.';
+    const used = getExaminerActiveCount(
+      id,
+      theses,
+      thesis.programStudi,
+      thesis.semester,
+      thesis.id,
+    );
+    if (used >= lecturer.maxExaminerQuota) {
+      return `Kuota penguji ${lecturer.name} sudah penuh (${used}/${lecturer.maxExaminerQuota}) untuk periode ini.`;
+    }
+  }
+  return null;
+}
+
 export function getAdvisorQuota(
   lecturer: LecturerProfile,
   theses: ThesisRecord[],

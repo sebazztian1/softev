@@ -57,6 +57,7 @@ export interface LecturerProfile {
   expertise: string;
   tags: string[];
   maxQuota: number;
+  maxExaminerQuota: number;
 }
 
 export interface SubmissionFile {

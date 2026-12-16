@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Download, FileCheck } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
 import { exportThesesToCsv, formatDateTimeId } from '../../utils/format';
@@ -11,7 +11,7 @@ import {
 } from '../../utils/revision';
 
 export const LaporanKaprodiPage: React.FC = () => {
-  const { theses, lecturers, issueSkForThesis, showToast } = usePortal();
+  const { theses, lecturers, showToast } = usePortal();
   const [tab, setTab] = useState<'bimbingan' | 'review' | 'upload'>('bimbingan');
   const [periodFilter, setPeriodFilter] = useState('Semua');
 
@@ -75,10 +75,6 @@ export const LaporanKaprodiPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="headline-lg text-ink">Laporan Akademik Kaprodi</h1>
-          <p className="body-base text-ink-secondary mt-1">
-            Laporan akumulasi bimbingan dosen, catatan review proposal, serta statistik unggahan dan
-            penerbitan SK
-          </p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -302,9 +298,8 @@ export const LaporanKaprodiPage: React.FC = () => {
                     <tr className="bg-surface-subtle border-b border-border">
                       <th className="py-2.5 px-4 label-md text-ink-secondary">Mahasiswa</th>
                       <th className="py-2.5 px-4 label-md text-ink-secondary">Status</th>
-                      <th className="py-2.5 px-4 label-md text-ink-secondary">Status SK</th>
                       <th className="py-2.5 px-4 label-md text-ink-secondary text-right">
-                        Aksi
+                        Status SK
                       </th>
                     </tr>
                   </thead>
@@ -318,20 +313,8 @@ export const LaporanKaprodiPage: React.FC = () => {
                         <td className="py-3 px-4">
                           <StatusBadge status={item.status} />
                         </td>
-                        <td className="py-3 px-4 code-meta text-ink">
+                        <td className="py-3 px-4 code-meta text-ink text-right">
                           {item.skIssued ? 'SK Sudah Diterbitkan' : 'Belum Diterbitkan'}
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          {!item.skIssued && (
-                            <button
-                              type="button"
-                              onClick={() => issueSkForThesis(item.id)}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 label-md text-ink hover:bg-surface-subtle cursor-pointer"
-                            >
-                              <FileCheck className="w-3.5 h-3.5 stroke-[1.5]" />
-                              Terbitkan SK
-                            </button>
-                          )}
                         </td>
                       </tr>
                     ))}

@@ -1,25 +1,34 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Eye, QrCode, Sparkles, Upload, UserCheck, XCircle } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { CheckCircle2, Eye, QrCode, Upload, XCircle } from 'lucide-react';
 import { AlertBanner } from '../../components/ui/AlertBanner';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { Modal } from '../../components/ui/Modal';
 import { QrCodeSvg } from '../../components/ui/QrCodeSvg';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { usePortal } from '../../context/PortalContext';
 import { ThesisRecord } from '../../types/portal';
 import { getLecturerName } from '../../utils/format';
 import { decodeQrFromImageFile, findThesisByQrScan } from '../../utils/qrScanner';
+import {
+  getAdvisorActiveCount,
+  getAdvisorQuotaLimit,
+  getExaminerActiveCount,
+} from '../../utils/studentSubmission';
+import { isRejectedStatus } from '../../utils/revision';
 
 export const PlottingReviewerPage: React.FC = () => {
   const {
     theses,
     lecturers,
+    period,
+    maxQuotas,
     activeSubTab,
     focusedThesisId,
     clearFocus,
     openFilePreview,
     saveProposalReviewers,
     saveTaExaminers,
+    assignThesisAdvisors,
     approveRevisionByQr,
     showToast,
   } = usePortal();
@@ -27,13 +36,15 @@ export const PlottingReviewerPage: React.FC = () => {
   const [tab, setTab] = useState<'proposal' | 'penguji-ta' | 'qr-approval'>('proposal');
   const [periodFilter, setPeriodFilter] = useState('Semua');
 
-  // Proposal Reviewer Modal
+  // Inline reviewer and examiner details
   const [plottingThesis, setPlottingThesis] = useState<ThesisRecord | null>(null);
+  const [proposalDetailCell, setProposalDetailCell] = useState<HTMLTableCellElement | null>(null);
   const [selectedReviewers, setSelectedReviewers] = useState<string[]>([]);
-
-  // TA Examiner Modal
   const [taThesis, setTaThesis] = useState<ThesisRecord | null>(null);
+  const [taDetailCell, setTaDetailCell] = useState<HTMLTableCellElement | null>(null);
   const [selectedExaminers, setSelectedExaminers] = useState<string[]>([]);
+  const [selectedAdvisor1, setSelectedAdvisor1] = useState('');
+  const [selectedAdvisor2, setSelectedAdvisor2] = useState('');
 
   // QR Approval State
   const [qrTarget, setQrTarget] = useState<ThesisRecord | null>(null);
@@ -50,8 +61,10 @@ export const PlottingReviewerPage: React.FC = () => {
       if (target) {
         if (activeSubTab === 'qr-approval') {
           setQrTarget(target);
+        } else if (activeSubTab === 'penguji-ta') {
+          openTaPlot(target);
         } else {
-          openProposalPlotModal(target);
+          openProposalPlot(target);
         }
       }
       clearFocus();
@@ -76,19 +89,56 @@ export const PlottingReviewerPage: React.FC = () => {
   const computeTagMatches = (thesis: ThesisRecord, lecturerTags: string[]) =>
     thesis.tags.filter((tag) => lecturerTags.includes(tag));
 
+  const getProposalReviewerActiveCount = (lecturerId: string, thesis: ThesisRecord) =>
+    theses.filter(
+      (item) =>
+        item.id !== thesis.id &&
+        !item.isArchived &&
+        !isRejectedStatus(item.status) &&
+        item.programStudi === thesis.programStudi &&
+        item.semester === thesis.semester &&
+        item.proposalReviewers.includes(lecturerId),
+    ).length;
+
   const getRecommendedReviewers = (thesis: ThesisRecord, targetCount: number) => {
     return [...lecturers]
-      .sort((a, b) => {
-        const matchB = computeTagMatches(thesis, b.tags).length;
-        const matchA = computeTagMatches(thesis, a.tags).length;
-        return matchB - matchA;
-      })
+      .sort(
+        (a, b) =>
+          computeTagMatches(thesis, b.tags).length - computeTagMatches(thesis, a.tags).length ||
+          getExaminerActiveCount(a.id, theses, thesis.programStudi, thesis.semester, thesis.id) -
+            getExaminerActiveCount(b.id, theses, thesis.programStudi, thesis.semester, thesis.id) ||
+          getProposalReviewerActiveCount(a.id, thesis) - getProposalReviewerActiveCount(b.id, thesis) ||
+          a.name.localeCompare(b.name),
+      )
       .slice(0, Math.min(4, targetCount))
       .map((l) => l.id);
   };
 
-  const openProposalPlotModal = (thesis: ThesisRecord) => {
+  const getLecturersByExpertise = (thesis: ThesisRecord) =>
+    [...lecturers].sort(
+      (a, b) =>
+        computeTagMatches(thesis, b.tags).length - computeTagMatches(thesis, a.tags).length ||
+        getExaminerActiveCount(a.id, theses, thesis.programStudi, thesis.semester, thesis.id) -
+          getExaminerActiveCount(b.id, theses, thesis.programStudi, thesis.semester, thesis.id) ||
+        getProposalReviewerActiveCount(a.id, thesis) - getProposalReviewerActiveCount(b.id, thesis) ||
+        a.name.localeCompare(b.name),
+    );
+
+  const getExaminerCandidates = (thesis: ThesisRecord) =>
+    [...lecturers].sort((a, b) => {
+      const matchDifference =
+        computeTagMatches(thesis, b.tags).length - computeTagMatches(thesis, a.tags).length;
+      if (matchDifference !== 0) return matchDifference;
+      const loadA = getExaminerActiveCount(a.id, theses, thesis.programStudi, thesis.semester, thesis.id);
+      const loadB = getExaminerActiveCount(b.id, theses, thesis.programStudi, thesis.semester, thesis.id);
+      return loadA - loadB || a.name.localeCompare(b.name);
+    });
+
+  const openProposalPlot = (thesis: ThesisRecord) => {
     setPlottingThesis(thesis);
+    setTaThesis(null);
+    setSelectedAdvisor1(thesis.advisor1Id);
+    setSelectedAdvisor2(thesis.advisor2Id);
     if (thesis.proposalReviewers.length > 0) {
       setSelectedReviewers(thesis.proposalReviewers);
     } else {
@@ -97,20 +147,28 @@ export const PlottingReviewerPage: React.FC = () => {
     }
   };
 
-  const openTaPlotModal = (thesis: ThesisRecord) => {
+  const openTaPlot = (thesis: ThesisRecord) => {
     setTaThesis(thesis);
+    setPlottingThesis(null);
     if (thesis.taExaminers.length > 0) {
       setSelectedExaminers(thesis.taExaminers);
     } else {
-      // Automatically recommend at least 2 from proposalReviewers + tag match
-      const fromProposal = thesis.proposalReviewers.slice(0, 2);
-      const others = lecturers
-        .filter((l) => !fromProposal.includes(l.id))
-        .sort(
-          (a, b) =>
-            computeTagMatches(thesis, b.tags).length -
-            computeTagMatches(thesis, a.tags).length,
-        )
+      const availableLecturers = lecturers.filter(
+        (lecturer) =>
+          getExaminerActiveCount(
+            lecturer.id,
+            theses,
+            thesis.programStudi,
+            thesis.semester,
+            thesis.id,
+          ) < lecturer.maxExaminerQuota,
+      );
+      const availableIds = new Set(availableLecturers.map((lecturer) => lecturer.id));
+      const fromProposal = thesis.proposalReviewers
+        .filter((id) => availableIds.has(id))
+        .slice(0, 2);
+      const others = getLecturersByExpertise(thesis)
+        .filter((lecturer) => availableIds.has(lecturer.id) && !fromProposal.includes(lecturer.id))
         .map((l) => l.id);
       setSelectedExaminers([...fromProposal, ...others].slice(0, 3));
     }
@@ -148,6 +206,11 @@ export const PlottingReviewerPage: React.FC = () => {
     if (!taThesis) return;
     const ok = saveTaExaminers(taThesis.id, selectedExaminers);
     if (ok) setTaThesis(null);
+  };
+
+  const handleSaveAdvisors = () => {
+    if (!plottingThesis) return;
+    assignThesisAdvisors(plottingThesis.id, selectedAdvisor1, selectedAdvisor2);
   };
 
   const handleLookupQr = (scannedValue: string) => {
@@ -206,10 +269,6 @@ export const PlottingReviewerPage: React.FC = () => {
           <h1 className="headline-lg text-ink">
             Plotting Reviewer Proposal &amp; Penguji TA
           </h1>
-          <p className="body-base text-ink-secondary mt-1">
-            Rekomendasi otomatis berbasis tag topik proposal, plotting penguji (maksimal 4 dosen),
-            serta verifikasi revisi QR
-          </p>
         </div>
 
         <div className="w-full sm:w-56">
@@ -286,46 +345,53 @@ export const PlottingReviewerPage: React.FC = () => {
                   <th className="py-2.5 px-4 label-md text-ink-secondary">
                     Reviewer Terplot
                   </th>
-                  <th className="py-2.5 px-4 label-md text-ink-secondary text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {filteredTheses.map((item, idx) => (
-                  <tr key={item.id} className={idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'}>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <p className="body-semibold text-ink">{item.studentName}</p>
-                      <p className="font-mono code-meta text-ink-secondary">{item.studentNim}</p>
-                    </td>
-                    <td className="py-3 px-4 max-w-md">
-                      <p className="body-medium text-ink">{item.title}</p>
-                      <p className="code-meta text-navy mt-0.5">
-                        Tag: {item.tags.join(', ')}
-                      </p>
-                    </td>
-                    <td className="py-4 px-4">
-                      {item.proposalReviewers.length === 0 ? (
-                        <StatusBadge status="Menunggu Verifikasi" />
-                      ) : (
-                        <p className="code-meta text-ink">
-                          {item.proposalReviewers.length} dosen (
-                          {item.proposalReviewers
-                            .map((id) => getLecturerName(lecturers, id).split(',')[0])
-                            .join(', ')}
-                          )
+                  <React.Fragment key={item.id}>
+                    <tr className={idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'}>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <p className="body-semibold text-ink">{item.studentName}</p>
+                        <p className="font-mono code-meta text-ink-secondary">{item.studentNim}</p>
+                      </td>
+                      <td className="py-3 px-4 max-w-md">
+                        <button
+                          type="button"
+                          onClick={() => openProposalPlot(item)}
+                          className="body-medium text-ink text-left hover:text-navy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy cursor-pointer"
+                          aria-label={`Plot reviewer untuk proposal ${item.title}`}
+                        >
+                          {item.title}
+                        </button>
+                        <p className="code-meta text-navy mt-0.5">
+                          Tag: {item.tags.join(', ')}
                         </p>
-                      )}
-                    </td>
-                    <td className="py-4 px-6 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => openProposalPlotModal(item)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 label-md text-ink hover:bg-surface-subtle cursor-pointer"
-                      >
-                        <Sparkles className="w-3.5 h-3.5 text-navy stroke-[1.5]" />
-                        Plot Reviewer
-                      </button>
-                    </td>
-                  </tr>
+                      </td>
+                      <td className="py-4 px-4">
+                        {item.proposalReviewers.length === 0 ? (
+                          <StatusBadge status="Menunggu Verifikasi" />
+                        ) : (
+                          <p className="code-meta text-ink">
+                            {item.proposalReviewers.length} dosen (
+                            {item.proposalReviewers
+                              .map((id) => getLecturerName(lecturers, id).split(',')[0])
+                              .join(', ')}
+                            )
+                          </p>
+                        )}
+                      </td>
+                    </tr>
+                    {plottingThesis?.id === item.id && (
+                      <tr>
+                        <td
+                          ref={setProposalDetailCell}
+                          colSpan={3}
+                          className="border-t border-border bg-canvas p-4"
+                        />
+                      </tr>
+                    )}
+                  </React.Fragment>
                 ))}
               </tbody>
             </table>
@@ -343,50 +409,57 @@ export const PlottingReviewerPage: React.FC = () => {
                     Reviewer Proposal Sebelumnya
                   </th>
                   <th className="py-2.5 px-4 label-md text-ink-secondary">Penguji TA</th>
-                  <th className="py-2.5 px-4 label-md text-ink-secondary text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {filteredTheses.map((item, idx) => (
-                  <tr key={item.id} className={idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'}>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <p className="body-semibold text-ink">{item.studentName}</p>
-                      <p className="font-mono code-meta text-ink-secondary">{item.studentNim}</p>
-                    </td>
-                    <td className="py-3 px-4 max-w-sm body-medium text-ink">
-                      {item.title}
-                    </td>
-                    <td className="py-4 px-4 code-meta text-ink-secondary max-w-xs">
-                      {item.proposalReviewers.length > 0
-                        ? item.proposalReviewers
-                            .map((id) => getLecturerName(lecturers, id).split(',')[0])
-                            .join(', ')
-                        : 'Belum di-plot'}
-                    </td>
-                    <td className="py-4 px-4">
-                      {item.taExaminers.length === 0 ? (
-                        <StatusBadge status="Menunggu Verifikasi" />
-                      ) : (
-                        <p className="code-meta text-navy font-semibold">
-                          {item.taExaminers.length} penguji (
-                          {item.taExaminers
-                            .map((id) => getLecturerName(lecturers, id).split(',')[0])
-                            .join(', ')}
-                          )
-                        </p>
-                      )}
-                    </td>
-                    <td className="py-4 px-6 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => openTaPlotModal(item)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 label-md text-ink hover:bg-surface-subtle cursor-pointer"
-                      >
-                        <UserCheck className="w-3.5 h-3.5 stroke-[1.5]" />
-                        Plot Penguji TA
-                      </button>
-                    </td>
-                  </tr>
+                  <React.Fragment key={item.id}>
+                    <tr className={idx % 2 === 1 ? 'bg-canvas' : 'bg-surface'}>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <p className="body-semibold text-ink">{item.studentName}</p>
+                        <p className="font-mono code-meta text-ink-secondary">{item.studentNim}</p>
+                      </td>
+                      <td className="py-3 px-4 max-w-sm">
+                        <button
+                          type="button"
+                          onClick={() => openTaPlot(item)}
+                          className="body-medium text-ink text-left hover:text-navy hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy cursor-pointer"
+                          aria-label={`Plot penguji TA untuk ${item.title}`}
+                        >
+                          {item.title}
+                        </button>
+                      </td>
+                      <td className="py-4 px-4 code-meta text-ink-secondary max-w-xs">
+                        {item.proposalReviewers.length > 0
+                          ? item.proposalReviewers
+                              .map((id) => getLecturerName(lecturers, id).split(',')[0])
+                              .join(', ')
+                          : 'Belum di-plot'}
+                      </td>
+                      <td className="py-4 px-4">
+                        {item.taExaminers.length === 0 ? (
+                          <StatusBadge status="Menunggu Verifikasi" />
+                        ) : (
+                          <p className="code-meta text-navy font-semibold">
+                            {item.taExaminers.length} penguji (
+                            {item.taExaminers
+                              .map((id) => getLecturerName(lecturers, id).split(',')[0])
+                              .join(', ')}
+                            )
+                          </p>
+                        )}
+                      </td>
+                    </tr>
+                    {taThesis?.id === item.id && (
+                      <tr>
+                        <td
+                          ref={setTaDetailCell}
+                          colSpan={4}
+                          className="border-t border-border bg-canvas p-4"
+                        />
+                      </tr>
+                    )}
+                  </React.Fragment>
                 ))}
               </tbody>
             </table>
@@ -513,14 +586,16 @@ export const PlottingReviewerPage: React.FC = () => {
         )}
       </section>
 
-      {/* Modal Plotting Reviewer Proposal */}
-      <Modal
-        open={Boolean(plottingThesis)}
-        onClose={() => setPlottingThesis(null)}
-        title="Rekomendasi & Plotting Reviewer Proposal"
-      >
-        {plottingThesis && (
-          <form onSubmit={handleSaveProposalPlot} className="space-y-5">
+      {plottingThesis && proposalDetailCell && createPortal(
+      <section className="rounded-lg border border-border bg-surface p-4 sm:p-6 space-y-5">
+        <div className="flex items-start justify-between gap-3 border-b border-border pb-3">
+          <div>
+            <h2 className="headline-sm text-ink">Rekomendasi &amp; Plotting Reviewer Proposal</h2>
+            <p className="code-meta text-ink-secondary mt-1">Detail tampil langsung di halaman ini; rekomendasi mempertimbangkan kecocokan topik dan beban dosen.</p>
+          </div>
+          <button type="button" onClick={() => setPlottingThesis(null)} className="btn-secondary shrink-0">Tutup detail</button>
+        </div>
+        <form onSubmit={handleSaveProposalPlot} className="space-y-5">
             <div className="pb-3 border-b border-border">
               <p className="code-meta text-ink-secondary">
                 {plottingThesis.studentName} ({plottingThesis.studentNim})
@@ -557,6 +632,41 @@ export const PlottingReviewerPage: React.FC = () => {
               </div>
             )}
 
+            <details className="rounded-lg border border-border bg-canvas px-4 py-3">
+              <summary className="cursor-pointer label-md text-navy">
+                Pilih pembimbing dan co-pembimbing Kaprodi
+              </summary>
+              <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                <div>
+                  <label htmlFor="kap-advisor-primary" className="block label-md text-ink mb-1.5">Pembimbing utama</label>
+                  <select id="kap-advisor-primary" value={selectedAdvisor1} onChange={(e) => {
+                    const advisorId = e.target.value;
+                    setSelectedAdvisor1(advisorId);
+                    if (advisorId === selectedAdvisor2) setSelectedAdvisor2('');
+                  }} className="input-field" required>
+                    <option value="">Pilih dosen</option>
+                    {lecturers.map((lecturer) => {
+                      const used = getAdvisorActiveCount(lecturer.id, theses, plottingThesis.programStudi, plottingThesis.semester);
+                      const limit = getAdvisorQuotaLimit(lecturer, plottingThesis.programStudi, period, maxQuotas);
+                      return <option key={lecturer.id} value={lecturer.id}>{lecturer.name} · beban {used}/{limit}</option>;
+                    })}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="kap-advisor-co" className="block label-md text-ink mb-1.5">Co-pembimbing (opsional)</label>
+                  <select id="kap-advisor-co" value={selectedAdvisor2} onChange={(e) => setSelectedAdvisor2(e.target.value)} className="input-field">
+                    <option value="">Tanpa co-pembimbing</option>
+                    {lecturers.filter((lecturer) => lecturer.id !== selectedAdvisor1).map((lecturer) => {
+                      const used = getAdvisorActiveCount(lecturer.id, theses, plottingThesis.programStudi, plottingThesis.semester);
+                      const limit = getAdvisorQuotaLimit(lecturer, plottingThesis.programStudi, period, maxQuotas);
+                      return <option key={lecturer.id} value={lecturer.id}>{lecturer.name} · beban {used}/{limit}</option>;
+                    })}
+                  </select>
+                </div>
+                <button type="button" onClick={handleSaveAdvisors} className="btn-secondary">Simpan pembimbing</button>
+              </div>
+            </details>
+
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="label-md text-ink">
@@ -579,7 +689,7 @@ export const PlottingReviewerPage: React.FC = () => {
               </div>
 
               <div className="rounded-lg border border-border divide-y divide-border">
-                {lecturers.map((lec) => {
+                {getLecturersByExpertise(plottingThesis).map((lec) => {
                   const checked = selectedReviewers.includes(lec.id);
                   const matchedTags = computeTagMatches(plottingThesis, lec.tags);
                   return (
@@ -599,6 +709,13 @@ export const PlottingReviewerPage: React.FC = () => {
                         <div>
                           <p className="body-semibold text-ink">{lec.name}</p>
                           <p className="code-meta text-ink-secondary">{lec.expertise}</p>
+                          <p className="code-meta text-ink-secondary mt-1">
+                            Keahlian: {lec.tags.join(', ')}
+                          </p>
+                          <p className="code-meta text-ink-secondary mt-1">
+                            Beban penguji {getExaminerActiveCount(lec.id, theses, plottingThesis.programStudi, plottingThesis.semester, plottingThesis.id)}/{lec.maxExaminerQuota}
+                            {' · '}Reviewer proposal {getProposalReviewerActiveCount(lec.id, plottingThesis)}
+                          </p>
                         </div>
                       </div>
                       <span
@@ -630,18 +747,20 @@ export const PlottingReviewerPage: React.FC = () => {
                 Konfirmasi Reviewer ({selectedReviewers.length})
               </button>
             </div>
-          </form>
-        )}
-      </Modal>
+        </form>
+      </section>
+      , proposalDetailCell)}
 
-      {/* Modal Plotting Penguji TA */}
-      <Modal
-        open={Boolean(taThesis)}
-        onClose={() => setTaThesis(null)}
-        title="Rekomendasi & Plotting Penguji Tugas Akhir"
-      >
-        {taThesis && (
-          <form onSubmit={handleSaveTaPlot} className="space-y-5">
+      {taThesis && taDetailCell && createPortal(
+      <section className="rounded-lg border border-border bg-surface p-4 sm:p-6 space-y-5">
+        <div className="flex items-start justify-between gap-3 border-b border-border pb-3">
+          <div>
+            <h2 className="headline-sm text-ink">Rekomendasi &amp; Plotting Penguji Tugas Akhir</h2>
+            <p className="code-meta text-ink-secondary mt-1">Urutan rekomendasi mengutamakan kecocokan bidang dan beban penguji aktif.</p>
+          </div>
+          <button type="button" onClick={() => setTaThesis(null)} className="btn-secondary shrink-0">Tutup detail</button>
+        </div>
+        <form onSubmit={handleSaveTaPlot} className="space-y-5">
             <div className="pb-3 border-b border-border">
               <p className="code-meta text-ink-secondary">
                 {taThesis.studentName} ({taThesis.studentNim})
@@ -652,22 +771,37 @@ export const PlottingReviewerPage: React.FC = () => {
             <AlertBanner
               variant="info"
               title="Aturan Recommender System Penguji TA"
-              description="Minimal 2 dosen penguji TA wajib berasal dari tim reviewer proposal mahasiswa yang bersangkutan (maksimal 4 penguji)."
+              description="Minimal 2 dosen penguji TA wajib berasal dari tim reviewer proposal mahasiswa yang bersangkutan (maksimal 4 penguji). Beban kuota dihitung per program studi dan semester."
             />
 
             <div className="rounded-lg border border-border divide-y divide-border">
-              {lecturers.map((lec) => {
+              {getExaminerCandidates(taThesis).map((lec) => {
                 const checked = selectedExaminers.includes(lec.id);
                 const wasProposalReviewer = taThesis.proposalReviewers.includes(lec.id);
+                const matchedTags = computeTagMatches(taThesis, lec.tags);
+                const usedQuota = getExaminerActiveCount(
+                  lec.id,
+                  theses,
+                  taThesis.programStudi,
+                  taThesis.semester,
+                  taThesis.id,
+                );
+                const proposedLoad = usedQuota + (checked ? 1 : 0);
+                const quotaFull = usedQuota >= lec.maxExaminerQuota;
+                const selectionDisabled = !checked && quotaFull;
                 return (
                   <label
                     key={lec.id}
-                    className="p-3.5 flex items-start justify-between gap-3 cursor-pointer hover:bg-canvas"
+                    className={`p-3.5 flex items-start justify-between gap-3 ${
+                      selectionDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:bg-canvas'
+                    }`}
                   >
                     <div className="flex items-start gap-3">
                       <input
                         type="checkbox"
                         checked={checked}
+                        disabled={selectionDisabled}
+                        title={selectionDisabled ? 'Kuota penguji periode ini sudah penuh.' : undefined}
                         onChange={() =>
                           toggleSelection(lec.id, selectedExaminers, setSelectedExaminers)
                         }
@@ -676,13 +810,44 @@ export const PlottingReviewerPage: React.FC = () => {
                       <div>
                         <p className="body-semibold text-ink">{lec.name}</p>
                         <p className="code-meta text-ink-secondary">{lec.expertise}</p>
+                        <p className="code-meta text-ink-secondary mt-1">
+                          Keahlian: {lec.tags.join(', ')}
+                        </p>
+                        {matchedTags.length > 0 && (
+                          <p className="code-meta text-success mt-1">
+                            Sesuai bidang proposal: {matchedTags.join(', ')}
+                          </p>
+                        )}
                       </div>
                     </div>
-                    {wasProposalReviewer && (
-                      <span className="label-sm px-2.5 py-1 rounded-full bg-info-soft text-info border border-info-border whitespace-nowrap">
-                        Reviewer Proposal
+                    <div className="flex flex-col items-end gap-1.5 shrink-0">
+                      <span
+                        className={`label-sm px-2.5 py-1 rounded-full border whitespace-nowrap ${
+                          matchedTags.length > 0
+                            ? 'bg-success-soft text-success border-success-border'
+                            : 'bg-surface-subtle text-ink-secondary border-border-strong'
+                        }`}
+                      >
+                        {matchedTags.length > 0
+                          ? `Cocok ${matchedTags.length} Tag`
+                          : 'Lintas Bidang'}
                       </span>
-                    )}
+                      <span
+                        className={`label-sm px-2.5 py-1 rounded-full border whitespace-nowrap ${
+                          quotaFull
+                            ? 'bg-danger-soft text-danger border-danger-border'
+                            : 'bg-surface-subtle text-ink-secondary border-border-strong'
+                        }`}
+                      >
+                        Penguji {proposedLoad}/{lec.maxExaminerQuota}
+                        {quotaFull && !checked ? ' · Penuh' : ''}
+                      </span>
+                      {wasProposalReviewer && (
+                        <span className="label-sm px-2.5 py-1 rounded-full bg-info-soft text-info border border-info-border whitespace-nowrap">
+                          Reviewer Proposal
+                        </span>
+                      )}
+                    </div>
                   </label>
                 );
               })}
@@ -700,9 +865,9 @@ export const PlottingReviewerPage: React.FC = () => {
                 Konfirmasi Penguji TA ({selectedExaminers.length})
               </button>
             </div>
-          </form>
-        )}
-      </Modal>
+        </form>
+      </section>
+      , taDetailCell)}
     </div>
   );
 };

@@ -117,10 +117,6 @@ export const PenjadwalanSidangPage: React.FC = () => {
         <h1 className="headline-lg text-ink">
           Penjadwalan Otomatis Berbasis Ketersediaan
         </h1>
-        <p className="body-base text-ink-secondary mt-1">
-          Pemindaian silang jadwal mengajar dosen, jadwal bimbingan, dan alokasi ruang sidang dari
-          BAA
-        </p>
       </div>
 
       <section className="min-w-0 rounded-lg border border-border bg-surface overflow-hidden">

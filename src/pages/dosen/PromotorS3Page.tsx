@@ -135,10 +135,6 @@ export const PromotorS3Page: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="headline-lg text-ink">Promotor &amp; Ko-Promotor (S3)</h1>
-          <p className="body-base text-ink-secondary mt-1">
-            Administrasi riset program doktoral: sidang bertingkat, log book riset, penguji
-            eksternal, dan pelacak publikasi Scopus/WoS
-          </p>
         </div>
 
         <button

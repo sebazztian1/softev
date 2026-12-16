@@ -26,7 +26,9 @@ export const MahasiswaDashboard: React.FC = () => {
       : { tab: 'hasil-sidang', label: 'Lihat Hasil Sidang', closed: false };
   const stageIndex = thesis ? stages.indexOf(thesis.stage) : -1;
   const latestFile = thesis?.submissions[0];
-  const latestReview = thesis?.evaluations.find(ev => ev.evaluatorRole !== 'Kaprodi');
+  const reviewerNotes = thesis?.evaluations
+    .filter(ev => ev.evaluatorRole.startsWith('Penguji'))
+    .slice(0, 3) ?? [];
   const periods = [
     { label: 'Pengajuan proposal', date: period.proposalDeadline, countdown: proposal, tab: 'upload-proposal', action: 'Upload Proposal' },
     { label: 'Unggah revisi', date: revisionDate, countdown: revision, tab: 'upload-revisi', action: 'Upload Revisi' },
@@ -117,11 +119,24 @@ export const MahasiswaDashboard: React.FC = () => {
           </div> : <p className="body-base text-ink-secondary mt-2">Belum ada berkas yang diunggah.</p>}
         </section>
         <section className="min-w-0 border-t border-border pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="headline-sm">Catatan penilai terbaru</h2>
-            {latestReview && <button className="student-link" onClick={() => setActiveTab('hasil-sidang')}>Lihat hasil sidang</button>}
+          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="headline-sm">Catatan dosen penguji</h2>
+            {reviewerNotes.length > 0 && <button className="student-link" onClick={() => setActiveTab('hasil-sidang')}>Lihat semua review</button>}
           </div>
-          <p className="body-base mt-2">{latestReview?.notes ?? 'Belum ada catatan penilai.'}</p>
-          {latestReview && <p className="code-meta text-ink-secondary mt-1">{latestReview.evaluatorName}</p>}
+          {reviewerNotes.length === 0 ? (
+            <p className="body-base text-ink-secondary mt-2">Belum ada catatan dari dosen penguji.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-border">
+              {reviewerNotes.map(review => (
+                <li key={review.id} className="py-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="body-semibold text-ink">{review.evaluatorRole} · {review.evaluatorName}</p>
+                    <StatusBadge status={review.status} />
+                  </div>
+                  <p className="body-base mt-1 [overflow-wrap:anywhere]">{review.notes}</p>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
       <details className="border-t border-border py-4 body-base">

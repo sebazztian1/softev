@@ -149,9 +149,6 @@ export const SidangPenilaianPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="headline-lg text-ink">Sidang Proposal &amp; Rekapitulasi</h1>
-          <p className="body-base text-ink-secondary mt-1">
-            Penulisan hasil sidang proposal serta rekap status kelulusan per periode dan jurusan
-          </p>
         </div>
 
         {tab === 'rekap-hasil' && (
