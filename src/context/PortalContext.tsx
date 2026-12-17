@@ -82,8 +82,10 @@ import {
 } from '../utils/studentSubmission';
 
 const STORAGE_KEY = 'istts_portal_ta_state_v3';
+const PERIOD_SCHEDULE_VERSION = 2;
 
 interface PersistedState {
+  scheduleVersion?: number;
   accounts: Record<UserRole, UserAccount>;
   studentAccounts: UserAccount[];
   dosenAccounts: UserAccount[];
@@ -116,6 +118,7 @@ function releaseDraftTopic(state: PersistedState): TopicRecommendation[] {
 
 function buildInitialState(): PersistedState {
   return {
+    scheduleVersion: PERIOD_SCHEDULE_VERSION,
     accounts: SEED_ACCOUNTS,
     studentAccounts: [SEED_ACCOUNTS.mahasiswa, SEED_NEW_STUDENT, SEED_QUOTA_STUDENT, SEED_LATE_STUDENT, SEED_REVISION_STUDENT, SEED_LATE_REVISION_STUDENT],
     dosenAccounts: [SEED_ACCOUNTS.dosen, SEED_EXAMINER_DOSEN],
@@ -130,7 +133,11 @@ function buildInitialState(): PersistedState {
     archive: SEED_ARCHIVE,
     templates: SEED_TEMPLATES,
     notifications: SEED_NOTIFICATIONS,
-    period: SEED_PERIOD,
+    period: {
+      ...SEED_PERIOD,
+      proposalDeadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      revisionDeadline: new Date(Date.now() + (3 * 24 + 14) * 60 * 60 * 1000).toISOString(),
+    },
     maxQuotas: SEED_MAX_QUOTAS,
     baaRoomSlots: SEED_BAA_ROOM_SLOTS,
     doctoralStudents: SEED_DOCTORAL_STUDENTS,
@@ -204,8 +211,24 @@ function loadState(): PersistedState {
     const mergedDoctoral = parsed.doctoralStudents
       ? parsed.doctoralStudents.map(s => ({ ...s, promoterId: s.promoterId ?? SEED_ACCOUNTS.dosen.id }))
       : fallback.doctoralStudents;
+    const needsScheduleRefresh = (parsed.scheduleVersion ?? 1) < PERIOD_SCHEDULE_VERSION;
+    const savedPeriod = parsed.period ?? fallback.period;
+    const period: AcademicPeriod = needsScheduleRefresh
+      ? {
+          ...savedPeriod,
+          proposalDeadline:
+            Date.parse(savedPeriod.proposalDeadline) <= Date.now()
+              ? fallback.period.proposalDeadline
+              : savedPeriod.proposalDeadline,
+          defenseWindow:
+            savedPeriod.defenseWindow === '1 - 12 Desember 2026'
+              ? fallback.period.defenseWindow
+              : savedPeriod.defenseWindow,
+        }
+      : savedPeriod;
 
     return {
+      scheduleVersion: PERIOD_SCHEDULE_VERSION,
       accounts: {
         ...fallback.accounts,
         ...parsed.accounts,
@@ -253,7 +276,7 @@ function loadState(): PersistedState {
       archive: parsed.archive ?? fallback.archive,
       templates: parsed.templates ?? fallback.templates,
       notifications: mergedNotifications,
-      period: parsed.period ?? fallback.period,
+      period,
       maxQuotas: parsed.maxQuotas ?? fallback.maxQuotas,
       baaRoomSlots: parsed.baaRoomSlots ?? fallback.baaRoomSlots,
       doctoralStudents: mergedDoctoral,

@@ -212,8 +212,8 @@ export const SEED_LECTURERS: LecturerProfile[] = [
 
 export const SEED_PERIOD: AcademicPeriod = {
   semesterLabel: 'Gasal 2026/2027',
-  proposalDeadline: hoursFromNowIso(24 * 14),
-  defenseWindow: '1 - 12 Desember 2026',
+  proposalDeadline: hoursFromNowIso(24 * 30),
+  defenseWindow: '18 Desember 2026 - 16 Januari 2027',
   revisionDeadline: hoursFromNowIso(3 * 24 + 14),
   maxAdvisorQuota: 4,
   managedBy: 'BAA ISTTS',
